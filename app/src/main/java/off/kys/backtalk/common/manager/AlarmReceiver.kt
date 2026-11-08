@@ -35,29 +35,37 @@ class AlarmReceiver : BroadcastReceiver(), KoinComponent {
         if (messageIdValue == -1L) return
         val messageId = MessageId(messageIdValue)
 
+        // onReceive returns immediately, so without goAsync() the process can be killed before the
+        // message is written and the delivery is silently lost.
+        val pendingResult = goAsync()
         scope.launch {
-            val scheduledMessage = repository.getScheduledMessageById(messageId) ?: return@launch
+            try {
+                val scheduledMessage = repository.getScheduledMessageById(messageId)
+                    ?: return@launch
 
-            // Create real message from scheduled one
-            val messageEntity = MessageEntity(
-                id = scheduledMessage.id,
-                text = scheduledMessage.text,
-                timestamp = System.currentTimeMillis(), // Delivery time
-                repliedToId = scheduledMessage.repliedToId,
-                isReminder = true,
-                originalCreationTimestamp = scheduledMessage.creationTimestamp,
-                scheduledTimestamp = scheduledMessage.scheduledTimestamp,
-                mediaPath = scheduledMessage.mediaPath,
-                mediaPaths = scheduledMessage.mediaPaths,
-                mediaType = scheduledMessage.mediaType
-            )
+                // Create real message from scheduled one
+                val messageEntity = MessageEntity(
+                    id = scheduledMessage.id,
+                    text = scheduledMessage.text,
+                    timestamp = System.currentTimeMillis(), // Delivery time
+                    repliedToId = scheduledMessage.repliedToId,
+                    isReminder = true,
+                    originalCreationTimestamp = scheduledMessage.creationTimestamp,
+                    scheduledTimestamp = scheduledMessage.scheduledTimestamp,
+                    mediaPath = scheduledMessage.mediaPath,
+                    mediaPaths = scheduledMessage.mediaPaths,
+                    mediaType = scheduledMessage.mediaType
+                )
 
-            // Insert into messages and delete from scheduled
-            repository.insertMessage(messageEntity)
-            repository.deleteScheduledMessageById(messageId)
+                // Insert into messages and delete from scheduled
+                repository.insertMessage(messageEntity)
+                repository.deleteScheduledMessageById(messageId)
 
-            // Show notification
-            showNotification(context, messageEntity.text)
+                // Show notification
+                showNotification(context, messageEntity.text)
+            } finally {
+                pendingResult.finish()
+            }
         }
     }
 

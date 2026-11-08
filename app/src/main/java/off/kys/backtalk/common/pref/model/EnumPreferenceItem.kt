@@ -1,9 +1,12 @@
 package off.kys.backtalk.common.pref.model
 
 import android.content.SharedPreferences
+import android.util.Log
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.edit
+
+private const val TAG = "EnumPreferenceItem"
 
 /**
  * Preference item for Enum values.
@@ -21,7 +24,8 @@ class EnumPreferenceItem<E : Enum<E>>(
         return try {
             java.lang.Enum.valueOf(enumClass, name)
         } catch (e: Exception) {
-            e.printStackTrace()
+            // A preference written by a version that knew more enum constants must not crash startup
+            Log.w(TAG, "Stored $key is not a ${enumClass.simpleName}, falling back to the default", e)
             defaultValue
         }
     }
@@ -32,7 +36,7 @@ class EnumPreferenceItem<E : Enum<E>>(
         this.value = try {
             java.lang.Enum.valueOf(enumClass, value)
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.w(TAG, "Imported $value is not a ${enumClass.simpleName}, falling back to the default", e)
             defaultValue
         }
     }

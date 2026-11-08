@@ -19,10 +19,15 @@ value class MessageId(val value: Long) : java.io.Serializable {
 
     companion object {
         /**
-         * Generates a new random [MessageId] within the range of 10,000,000 to 99,999,999.
+         * Generates a new random [MessageId].
+         *
+         * The full positive [Long] range is used on purpose: ids are the primary key and messages
+         * are inserted with a REPLACE conflict strategy, so a birthday collision between two ids
+         * silently deletes the older entry. A 8-digit range collides about once for every 10k
+         * entries a long-running journal accumulates.
          *
          * @return A randomly generated [MessageId].
          */
-        fun generate(): MessageId = MessageId(Random.nextLong(10000000L , 99999999L))
+        fun generate(): MessageId = MessageId(Random.nextLong(1L, Long.MAX_VALUE))
     }
 }

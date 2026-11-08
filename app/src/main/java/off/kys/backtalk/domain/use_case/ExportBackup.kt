@@ -40,23 +40,22 @@ class ExportBackup(
             val bays = ByteArrayOutputStream()
             ZipOutputStream(bays).use { zos ->
                 zos.putNextEntry(ZipEntry("backup.json"))
-                zos.write(json.toByteArray())
+                zos.write(json.toByteArray(Charsets.UTF_8))
                 zos.closeEntry()
 
                 val allMediaPaths = messages.flatMap { message ->
                     listOfNotNull(message.voicePath, message.mediaPath) + (message.mediaPaths ?: emptyList())
                 }.filter { it.isNotBlank() }.distinct()
 
+                // Zip entry names are the file names import looks the bytes up by, so two
+                // different files sharing a base name must not both be attempted.
+                val writtenEntries = mutableSetOf<String>()
                 allMediaPaths.forEach { path ->
                     val file = File(path)
-                    if (file.exists()) {
-                        try {
-                            zos.putNextEntry(ZipEntry("media/${file.name}"))
-                            zos.write(file.readBytes())
-                            zos.closeEntry()
-                        } catch (e: Exception) {
-                            e.printStackTrace()
-                        }
+                    if (file.exists() && writtenEntries.add(file.name)) {
+                        zos.putNextEntry(ZipEntry("media/${file.name}"))
+                        file.inputStream().use { it.copyTo(zos) }
+                        zos.closeEntry()
                     }
                 }
             }

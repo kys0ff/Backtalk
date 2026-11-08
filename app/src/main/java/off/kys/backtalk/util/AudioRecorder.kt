@@ -6,12 +6,12 @@ import android.os.Build
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
-import java.io.FileOutputStream
 
 /**
  * Utility class for recording audio and providing real-time amplitude data.
@@ -40,7 +40,7 @@ class AudioRecorder(private val context: Context) {
             setAudioSource(MediaRecorder.AudioSource.MIC)
             setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-            setOutputFile(FileOutputStream(file).fd)
+            setOutputFile(file.absolutePath)
 
             prepare()
             start()
@@ -94,5 +94,19 @@ class AudioRecorder(private val context: Context) {
         recordingFile?.delete()
         recordingFile = null
         _amplitudes.value = emptyList()
+    }
+
+    /**
+     * Releases the microphone and the amplitude polling loop when the owner goes away mid
+     * recording; without this the mic stays hot after the screen that started it is destroyed.
+     */
+    fun dispose() {
+        amplitudeJob?.cancel()
+        amplitudeJob = null
+        scope.cancel()
+        recorder?.release()
+        recorder = null
+        recordingFile?.delete()
+        recordingFile = null
     }
 }

@@ -120,7 +120,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import off.kys.backtalk.R
 import off.kys.backtalk.presentation.components.status_scaffold.LocalStatusController
@@ -247,16 +246,22 @@ fun StatelessInputBar(
 
     suspend fun performShake() {
         isShaking = true
-        repeat(4) {
-            shakeOffset.animateTo(10f, tween(40))
-            shakeOffset.animateTo(-10f, tween(40))
+        try {
+            repeat(4) {
+                shakeOffset.animateTo(10f, tween(40))
+                shakeOffset.animateTo(-10f, tween(40))
+            }
+            shakeOffset.animateTo(0f, tween(40))
+        } finally {
+            isShaking = false
+            shakeOffset.snapTo(0f)
         }
-        shakeOffset.animateTo(0f, tween(40))
-        isShaking = false
     }
 
     LaunchedEffect(effect) {
-        effect.collectLatest { effect ->
+        // collect (not collectLatest): cancelling a running shake would leave isShaking stuck on
+        // and the bar painted as an error until the next recomposition.
+        effect.collect { effect ->
             when (effect) {
                 InputBarEffect.TriggerShake -> performShake()
                 is InputBarEffect.ShowError -> statusController.error(effect.messageRes.toStatusMessageRes())

@@ -20,15 +20,22 @@ class BootReceiver : BroadcastReceiver(), KoinComponent {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-            val alarmScheduler = AlarmScheduler(context)
-            scope.launch {
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
+
+        val alarmScheduler = AlarmScheduler(context)
+        // The re-registration reads the database, so the receiver has to stay alive until it
+        // completes or every pending alarm is lost after the reboot.
+        val pendingResult = goAsync()
+        scope.launch {
+            try {
                 val scheduledMessages = repository.getAllScheduledMessagesSync()
                 scheduledMessages.forEach {
                     if (it.scheduledTimestamp > System.currentTimeMillis()) {
                         alarmScheduler.schedule(it)
                     }
                 }
+            } finally {
+                pendingResult.finish()
             }
         }
     }

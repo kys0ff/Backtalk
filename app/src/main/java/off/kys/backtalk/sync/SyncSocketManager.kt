@@ -16,6 +16,7 @@ import java.io.PrintWriter
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.security.SecureRandom
 
 private const val TAG = "SyncSocketManager"
 
@@ -133,5 +134,13 @@ class SyncSocketManager {
         serverSocket = null
     }
 
-    fun generatePin(): String = (100000..999999).random().toString()
+    fun generatePin(): String = (PIN_RANGE_START + PIN_RANDOM.nextInt(PIN_RANGE_SIZE)).toString()
+
+    companion object {
+        // The pairing code authorises a peer to read and write the whole message database,
+        // so it must not come from the predictable kotlin.random generator.
+        private val PIN_RANDOM = SecureRandom()
+        private const val PIN_RANGE_START = 100000
+        private const val PIN_RANGE_SIZE = 900000
+    }
 }

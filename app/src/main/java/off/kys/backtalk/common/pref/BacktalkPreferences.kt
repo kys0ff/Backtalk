@@ -250,7 +250,15 @@ class BacktalkPreferences(private val context: Context) {
     }
 
     fun getExportablePreferences(): Map<String, String> {
-        val excludedKeys = setOf(KEY_DEVICE_ID, KEY_AUTO_EXPORT_URI, KEY_PAIRED_DEVICES, KEY_FIRST_LAUNCH)
+        // KEY_AUTO_EXPORT_PASSWORD must never leave the device: it is the key that unlocks the
+        // encrypted backups this very file is written into.
+        val excludedKeys = setOf(
+            KEY_DEVICE_ID,
+            KEY_AUTO_EXPORT_URI,
+            KEY_AUTO_EXPORT_PASSWORD,
+            KEY_PAIRED_DEVICES,
+            KEY_FIRST_LAUNCH
+        )
         return registry.filter { it.key !in excludedKeys }
             .mapValues { it.value.serialize() ?: "" }
     }

@@ -20,6 +20,10 @@ class SyncViewModel(
     private val _state = MutableStateFlow(SyncUiState())
     val state = _state.asStateFlow()
 
+    private val incomingPairingCallback: (DeviceInfo) -> Unit = { device ->
+        _state.value = _state.value.copy(incomingRequest = device)
+    }
+
     init {
         viewModelScope.launch {
             syncRepository.discoveredDevices.collect { devices ->
@@ -46,9 +50,7 @@ class SyncViewModel(
                 }
             }
         }
-        syncRepository.onIncomingPairingRequest { device ->
-            _state.value = _state.value.copy(incomingRequest = device)
-        }
+        syncRepository.onIncomingPairingRequest(incomingPairingCallback)
     }
 
     fun onEvent(event: SyncEvent) {
@@ -237,6 +239,7 @@ class SyncViewModel(
     }
 
     override fun onCleared() {
+        syncRepository.removeIncomingPairingRequestCallback(incomingPairingCallback)
         syncRepository.stopDiscovery()
         syncRepository.stopServer()
     }

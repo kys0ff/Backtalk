@@ -21,6 +21,7 @@ interface SyncRepository {
     fun cleanupInvalidDevices()
 
     fun onIncomingPairingRequest(callback: (DeviceInfo) -> Unit)
+    fun removeIncomingPairingRequestCallback(callback: (DeviceInfo) -> Unit)
     fun acceptPairingRequest(pin: String)
     fun refusePairingRequest()
     fun generatePin(): String

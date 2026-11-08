@@ -51,6 +51,8 @@ object CryptoUtils {
      * Decrypts the [encryptedData] using the [password].
      */
     fun decrypt(encryptedData: ByteArray, password: CharArray): ByteArray {
+        require(encryptedData.size > SALT_LENGTH + IV_LENGTH) { "Encrypted payload is truncated" }
+
         val salt = encryptedData.sliceArray(0 until SALT_LENGTH)
         val iv = encryptedData.sliceArray(SALT_LENGTH until SALT_LENGTH + IV_LENGTH)
         val cipherText = encryptedData.sliceArray(SALT_LENGTH + IV_LENGTH until encryptedData.size)
@@ -65,7 +67,11 @@ object CryptoUtils {
     private fun deriveKey(password: CharArray, salt: ByteArray): SecretKeySpec {
         val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
         val spec = PBEKeySpec(password, salt, ITERATION_COUNT, KEY_LENGTH)
-        val tmp = factory.generateSecret(spec)
-        return SecretKeySpec(tmp.encoded, "AES")
+        try {
+            val tmp = factory.generateSecret(spec)
+            return SecretKeySpec(tmp.encoded, "AES")
+        } finally {
+            spec.clearPassword()
+        }
     }
 }

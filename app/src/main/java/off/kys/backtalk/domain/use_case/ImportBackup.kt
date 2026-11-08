@@ -2,6 +2,7 @@ package off.kys.backtalk.domain.use_case
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -15,6 +16,8 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.zip.ZipInputStream
 
+private const val TAG = "ImportBackup"
+
 /**
  * Use case to import messages and preferences from a backup file.
  */
@@ -24,6 +27,8 @@ class ImportBackup(
     private val preferences: BacktalkPreferences,
     private val backupRepository: BackupRepository
 ) {
+    private val backupJson = Json { ignoreUnknownKeys = true }
+
     /**
      * Represents the result of an import operation.
      */
@@ -48,7 +53,7 @@ class ImportBackup(
             val bytes = backupRepository.readBackupBytes(uri).getOrThrow()
             var isOldFormat = false
 
-            val (json, mediaMap) = if (isZip(bytes) || !isJson(String(bytes))) {
+            val (json, mediaMap) = if (isZip(bytes) || !isJson(bytes.decodeToString())) {
                 // Potential ZIP format or Encrypted binary
                 if (isZip(bytes)) {
                     // Unencrypted ZIP
@@ -63,7 +68,8 @@ class ImportBackup(
                     val decryptedBytes = try {
                         CryptoUtils.decrypt(bytes, password.toCharArray())
                     } catch (e: Exception) {
-                        e.printStackTrace()
+                        // Expected when the archive is a legacy encrypted JSON backup
+                        Log.v(TAG, "Not a binary encrypted backup, trying the legacy format", e)
                         null
                     }
 
@@ -72,7 +78,7 @@ class ImportBackup(
                         extractZip(decryptedBytes)
                     } else {
                         // It might be a legacy encrypted JSON (Base64 encoded)
-                        val content = String(bytes).trim()
+                        val content = bytes.decodeToString().trim()
                         val decryptedJson = CryptoUtils.decrypt(content, password.toCharArray())
                         isOldFormat = true
                         decryptedJson to emptyMap()
@@ -81,14 +87,12 @@ class ImportBackup(
             } else {
                 // Plain JSON format (Old)
                 isOldFormat = true
-                String(bytes) to emptyMap()
+                bytes.decodeToString() to emptyMap()
             }
 
-            val backupData = Json.decodeFromString<BackupData>(json)
-
-            if (clearExisting) {
-                messagesDao.deleteAllMessages()
-            }
+            // Backups written by newer app versions carry extra entity fields; refusing to decode
+            // them would make a user's own archive unrestoreable.
+            val backupData = backupJson.decodeFromString<BackupData>(json)
 
             // Restore Preferences
             preferences.importPreferences(backupData.preferences)
@@ -96,7 +100,7 @@ class ImportBackup(
             // Restore Media and Messages
             val mediaDir = File(context.filesDir, "media").apply { mkdirs() }
             val voiceDir = File(context.filesDir, "voice").apply { mkdirs() }
-            backupData.messages.forEach { message ->
+            val restoredMessages = backupData.messages.map { message ->
                 var updatedMessage = message
 
                 message.voicePath?.let { oldPath ->
@@ -134,7 +138,15 @@ class ImportBackup(
                     updatedMessage = updatedMessage.copy(mediaPaths = newPaths)
                 }
 
-                messagesDao.insertMessage(updatedMessage)
+                updatedMessage
+            }
+
+            // A replace that dies half way through would leave the ledger with only part of the
+            // backup, so both the delete and the insert have to share one transaction.
+            if (clearExisting) {
+                messagesDao.replaceAllMessages(restoredMessages)
+            } else {
+                messagesDao.insertMessages(restoredMessages)
             }
 
             if (isOldFormat) ImportResult.SuccessWithWarning else ImportResult.Success

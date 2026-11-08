@@ -44,6 +44,12 @@ interface ScheduledMessagesDao {
     suspend fun getAllScheduledMessagesSync(): List<ScheduledMessageEntity>
 
     /**
+     * Deletes all scheduled messages.
+     */
+    @Query("DELETE FROM scheduled_messages")
+    suspend fun deleteAllScheduledMessages()
+
+    /**
      * Counts how many scheduled messages use a specific media path.
      *
      * @param path The path to check.

@@ -306,12 +306,12 @@ class MessagesViewModel(
                 }
 
                 if (mediaPaths.isNotEmpty()) {
-                    mediaPaths.chunked(4).forEachIndexed { index, chunk ->
-                        val isLastChunk = index == (mediaPaths.size / 4)
+                    val chunks = mediaPaths.chunked(4)
+                    chunks.forEachIndexed { index, chunk ->
                         useCases.insertMessage(
                             MessageEntity(
                                 id = MessageId.generate(),
-                                text = if (isLastChunk) description
+                                text = if (index == chunks.lastIndex) description
                                     ?: emptyString() else emptyString(),
                                 timestamp = System.currentTimeMillis() + index,
                                 repliedToId = replyTo?.id,

@@ -23,6 +23,7 @@ import off.kys.backtalk.presentation.event.MessagesUiEvent
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.koin.core.context.startKoin
@@ -119,10 +120,7 @@ class MessagesViewModelTest : KoinTest {
         // Given
         val messageId = MessageId.generate()
         val message = createMessageEntity(messageId, "test")
-        
-        every { useCases.getAllMessages() } returns flowOf(listOf(message))
-        coEvery { useCases.getMessageById(messageId) } returns message
-        viewModel.onEvent(MessagesUiEvent.LoadMessages)
+        givenStoredMessages(listOf(message))
 
         viewModel.onEvent(MessagesUiEvent.ToggleSelection(messageId))
         viewModel.onEvent(MessagesUiEvent.DeleteSelected)
@@ -165,10 +163,7 @@ class MessagesViewModelTest : KoinTest {
         val path1 = "/path/to/image1.jpg"
         val path2 = "/path/to/image2.jpg"
         val message = createMessageEntity(messageId, "test")
-
-        every { useCases.getAllMessages() } returns flowOf(listOf(message))
-        coEvery { useCases.getMessageById(messageId) } returns message
-        viewModel.onEvent(MessagesUiEvent.LoadMessages)
+        givenStoredMessages(listOf(message))
 
         viewModel.onEvent(MessagesUiEvent.ToggleImageSelection(messageId, path1))
         viewModel.onEvent(MessagesUiEvent.ToggleImageSelection(messageId, path2))
@@ -181,7 +176,7 @@ class MessagesViewModelTest : KoinTest {
         viewModel.onEvent(MessagesUiEvent.ConfirmDeleteSelected)
 
         // Then verify
-        coVerify(timeout = 2000) { removeUseCase(messageId, match { it.contains(path1) && it.contains(path2) }) }
+        coVerify { removeUseCase(messageId, match { it.contains(path1) && it.contains(path2) }) }
     }
 
     @Test
@@ -204,15 +199,13 @@ class MessagesViewModelTest : KoinTest {
         // Given
         val messageId = MessageId.generate()
         val message = createMessageEntity(messageId, "test to undo")
-        
-        every { useCases.getAllMessages() } returns flowOf(listOf(message))
-        coEvery { useCases.getMessageById(messageId) } returns message
-        viewModel.onEvent(MessagesUiEvent.LoadMessages)
+        givenStoredMessages(listOf(message))
 
+        val deleteUseCase = useCases.deleteMessageById
         viewModel.onEvent(MessagesUiEvent.ToggleSelection(messageId))
         viewModel.onEvent(MessagesUiEvent.ConfirmDeleteSelected)
 
-        coVerify { useCases.deleteMessageById(messageId) }
+        coVerify { deleteUseCase(messageId) }
         assertTrue(viewModel.uiState.value.recentlyDeletedMessages.isNotEmpty())
 
         // When
@@ -221,5 +214,29 @@ class MessagesViewModelTest : KoinTest {
         // Then
         coVerify { useCases.insertMessage(message) }
         assertTrue(viewModel.uiState.value.recentlyDeletedMessages.isEmpty())
+    }
+
+    /**
+     * Makes [messages] the state the view model reads.
+     *
+     * Why this rebuilds the subject: loadMessages() maps the flow on Dispatchers.Default, which
+     * the test dispatcher does not control, so re-stubbing getAllMessages() after construction
+     * leaves the assertions racing an already running collector.
+     */
+    private fun givenStoredMessages(messages: List<MessageEntity>) {
+        viewModel.viewModelScope.cancel()
+        every { useCases.getAllMessages() } returns flowOf(messages)
+        messages.forEach { message ->
+            coEvery { useCases.getMessageById(message.id) } returns message
+        }
+        viewModel = MessagesViewModel(useCases, preferences, application)
+
+        val deadline = System.currentTimeMillis() + 5_000
+        while (viewModel.uiState.value.messages.size != messages.size) {
+            if (System.currentTimeMillis() > deadline) {
+                fail("the view model never loaded ${messages.size} message(s) into its state")
+            }
+            Thread.sleep(10)
+        }
     }
 }

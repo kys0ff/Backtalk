@@ -134,6 +134,7 @@ dependencies {
     testImplementation(libs.mockk)
     testImplementation(libs.koin.test)
 
+    androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

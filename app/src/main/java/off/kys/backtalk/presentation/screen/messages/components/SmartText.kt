@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -122,40 +123,53 @@ private fun SmartTextContent(
     val highlightColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f)
     val rippleColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.15f)
 
-    val linkStyles = TextLinkStyles(
-        style = SpanStyle(
-            color = MaterialTheme.colorScheme.inversePrimary,
-            textDecoration = TextDecoration.Underline
+    val latestOnMentionClicked by rememberUpdatedState(onMentionClicked)
+    val linkColor = MaterialTheme.colorScheme.inversePrimary
+    val linkStyles = remember(linkColor) {
+        TextLinkStyles(
+            style = SpanStyle(
+                color = linkColor,
+                textDecoration = TextDecoration.Underline
+            )
         )
-    )
+    }
 
-    val annotatedString = ComposeTextParser.toAnnotatedString(
-        text = text,
-        linkStyles = linkStyles,
-        onAnnotationClicked = { annotation ->
-            when (annotation) {
-                is LinkAnnotation.Url -> {
-                    if (clickableLink) {
-                        if (externalLinkWarningEnabled) {
-                            pendingUrl = annotation.url
-                            showSafetyDialog.value = true
+    // Parsing is not cheap and the result is the key of the pointerInput below: an unparsed
+    // instance on every recomposition restarts the gesture detector mid-press.
+    val annotatedString = remember(
+        text,
+        linkStyles,
+        clickableLink,
+        externalLinkWarningEnabled
+    ) {
+        ComposeTextParser.toAnnotatedString(
+            text = text,
+            linkStyles = linkStyles,
+            onAnnotationClicked = { annotation ->
+                when (annotation) {
+                    is LinkAnnotation.Url -> {
+                        if (clickableLink) {
+                            if (externalLinkWarningEnabled) {
+                                pendingUrl = annotation.url
+                                showSafetyDialog.value = true
+                            } else {
+                                uriHandler.openUri(annotation.url)
+                            }
+                        }
+                    }
+
+                    is LinkAnnotation.Clickable -> {
+                        if (annotation.tag.startsWith("hashtag:")) {
+                            val tag = annotation.tag.removePrefix("hashtag:")
+                            latestOnMentionClicked(tag)
                         } else {
-                            uriHandler.openUri(annotation.url)
+                            latestOnMentionClicked(annotation.tag)
                         }
                     }
                 }
-
-                is LinkAnnotation.Clickable -> {
-                    if (annotation.tag.startsWith("hashtag:")) {
-                        val tag = annotation.tag.removePrefix("hashtag:")
-                        onMentionClicked(tag) // Reusing onMentionClicked for hashtags for now
-                    } else {
-                        onMentionClicked(annotation.tag)
-                    }
-                }
             }
-        }
-    )
+        )
+    }
 
     Text(
         text = annotatedString,

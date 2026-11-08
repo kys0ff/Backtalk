@@ -64,7 +64,9 @@ class InputBarViewModel(
     )
     val uiState: StateFlow<InputBarUiState> = _uiState.asStateFlow()
 
-    private val _effect = MutableSharedFlow<InputBarEffect>()
+    // A zero-capacity SharedFlow suspends the emitting coroutine until the input bar happens to
+    // subscribe, and drops the event entirely when it is composed out (dialog open, app paused).
+    private val _effect = MutableSharedFlow<InputBarEffect>(extraBufferCapacity = EFFECT_BUFFER)
     val effect: SharedFlow<InputBarEffect> = _effect.asSharedFlow()
 
     private val audioRecorder = AudioRecorder(application)
@@ -362,5 +364,20 @@ class InputBarViewModel(
                 handleSendSharedImages(processedUris, "")
             }
         }
+    }
+
+    override fun onCleared() {
+        // The screen can be destroyed while a recording is still in progress, which would leave
+        // the microphone held and the amplitude loop running with no owner.
+        audioRecorder.dispose()
+        // Only the preview player is owned here: [audioPlayer] is a singleton that message
+        // bubbles keep using for recorded notes.
+        if (_uiState.value.voicePreview != null) {
+            audioPlayer.stop()
+        }
+    }
+
+    private companion object {
+        const val EFFECT_BUFFER = 16
     }
 }

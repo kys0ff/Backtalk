@@ -31,21 +31,27 @@ class AudioPlayer {
 
     fun playFile(file: File, onCompletion: () -> Unit = {}) {
         stop()
-        _currentPath.value = file.absolutePath
-        player = MediaPlayer().apply {
-            setDataSource(file.absolutePath)
-            prepare()
-            start()
-            _isPlaying.value = true
-            startProgressUpdate()
-            
-            setOnCompletionListener {
-                _isPlaying.value = false
-                _progress.value = 1f
-                stopProgressUpdate()
-                onCompletion()
-            }
+        val mediaPlayer = MediaPlayer()
+        try {
+            mediaPlayer.setDataSource(file.absolutePath)
+            mediaPlayer.prepare()
+        } catch (e: Exception) {
+            // A truncated or unreadable voice note must not crash the tap handler, and the
+            // instance has to be released here because it is never assigned to [player].
+            mediaPlayer.release()
+            return
         }
+        player = mediaPlayer
+        _currentPath.value = file.absolutePath
+        mediaPlayer.setOnCompletionListener {
+            _isPlaying.value = false
+            _progress.value = 1f
+            stopProgressUpdate()
+            onCompletion()
+        }
+        mediaPlayer.start()
+        _isPlaying.value = true
+        startProgressUpdate()
     }
 
     private fun startProgressUpdate() {

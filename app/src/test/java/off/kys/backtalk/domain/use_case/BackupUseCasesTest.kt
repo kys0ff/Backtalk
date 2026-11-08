@@ -5,7 +5,6 @@ import android.net.Uri
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
-import off.kys.backtalk.common.ThemeMode
 import off.kys.backtalk.common.pref.BacktalkPreferences
 import off.kys.backtalk.data.local.dao.MessagesDao
 import off.kys.backtalk.data.local.entity.MessageEntity
@@ -60,7 +59,8 @@ class BackupUseCasesTest {
     @Test
     fun exportBackupSerializesDataCorrectly() = runTest {
         Mockito.`when`(messagesRepository.getAllMessages()).thenReturn(flowOf(testMessages))
-        Mockito.`when`(preferences.themeMode).thenReturn(ThemeMode.DARK)
+        Mockito.`when`(preferences.getExportablePreferences())
+            .thenReturn(mapOf(BacktalkPreferences.KEY_THEME_MODE to "DARK"))
         Mockito.`when`(backupRepository.writeBackup(eq(testUri), any<ByteArray>())).thenReturn(Result.success(Unit))
 
         val result = exportBackup(testUri, null)
@@ -83,7 +83,42 @@ class BackupUseCasesTest {
 
         Assert.assertTrue(result.isSuccess)
         Assert.assertEquals(ImportBackup.ImportResult.SuccessWithWarning, result.getOrThrow())
-        Mockito.verify(messagesDao).deleteAllMessages()
-        Mockito.verify(messagesDao).insertMessage(any())
+        Mockito.verify(messagesDao).replaceAllMessages(testMessages)
+    }
+
+    @Test
+    fun importBackupKeepsExistingMessagesWhenNotClearing() = runTest {
+        val backupData = BackupData(
+            messages = testMessages,
+            preferences = mapOf(BacktalkPreferences.KEY_THEME_MODE to "DARK")
+        )
+        val json = Json.encodeToString(backupData)
+
+        Mockito.`when`(backupRepository.readBackupBytes(testUri)).thenReturn(Result.success(json.toByteArray()))
+
+        val result = importBackup(testUri, null, clearExisting = false)
+
+        Assert.assertTrue(result.isSuccess)
+        Mockito.verify(messagesDao).insertMessages(testMessages)
+        Mockito.verify(messagesDao, Mockito.never()).replaceAllMessages(any())
+    }
+
+    @Test
+    fun importBackupAcceptsArchivesWrittenByNewerVersions() = runTest {
+        val backupData = BackupData(
+            messages = testMessages,
+            preferences = mapOf(BacktalkPreferences.KEY_THEME_MODE to "DARK")
+        )
+        val futureFormatJson = Json.encodeToString(backupData)
+            .removeSuffix("}")
+            .plus(""","futureSection":[1,2,3]}""")
+
+        Mockito.`when`(backupRepository.readBackupBytes(testUri))
+            .thenReturn(Result.success(futureFormatJson.toByteArray()))
+
+        val result = importBackup(testUri, null, clearExisting = false)
+
+        Assert.assertTrue(result.isSuccess)
+        Mockito.verify(messagesDao).insertMessages(testMessages)
     }
 }

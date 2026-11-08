@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 import off.kys.backtalk.data.local.entity.MessageEntity
 import off.kys.backtalk.domain.model.MessageId
@@ -40,6 +41,24 @@ interface MessagesDao {
      */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMessage(messageEntity: MessageEntity)
+
+    /**
+     * Inserts many messages in one statement. Used by restore paths, where inserting row by row
+     * would commit a partial backup if the process dies half way through.
+     *
+     * @param messages The messages to insert.
+     */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMessages(messages: List<MessageEntity>)
+
+    /**
+     * Replaces the whole table with [messages] atomically.
+     */
+    @Transaction
+    suspend fun replaceAllMessages(messages: List<MessageEntity>) {
+        deleteAllMessages()
+        insertMessages(messages)
+    }
 
     /**
      * Deletes a message from the database by its unique identifier.
