@@ -1,0 +1,260 @@
+-- Backtalk view mode: Threads
+--
+-- The alternative reading of your journal that the app used to hardcode, reimplemented as a plugin.
+-- It is also the reference example of the plugin API: read-only access to the messages, and a view
+-- document the app draws with its own widgets, in your language, with your date formats.
+--
+-- Grouping rules, kept exactly as the app shipped them for years:
+--   * messages are read oldest first;
+--   * a reply joins the group whose *first* message it replies to;
+--   * otherwise it joins the newest group while it stays inside host.timeGap() of that group's last
+--     message (only the last group is ever considered);
+--   * anything else opens a new group, and the feed shows the newest group first.
+
+meta = {
+    id = "threads",
+    title = "@string/threads_title",
+    description = "@string/onboarding_threads_desc",
+    icon = "round_thread_24px",
+    order = 10,
+    enabledByDefault = true,
+    apiVersion = 1,
+}
+
+local PLUGIN = "threads"
+local FEED_TEXT_LINES = 5
+local EMPTY = {}
+
+-- Sorting has to be stable and table.sort is not, so the journal's incoming order (seq) breaks ties
+-- exactly like the stable sort the app used before.
+local function by_time(messages)
+    local sorted = {}
+    for index = 1, #messages do
+        sorted[index] = messages[index]
+    end
+    table.sort(sorted, function(a, b)
+        if a.timestamp == b.timestamp then
+            return a.seq < b.seq
+        end
+        return a.timestamp < b.timestamp
+    end)
+    return sorted
+end
+
+local function index_by_id(messages)
+    local by_id = {}
+    for _, message in ipairs(messages) do
+        by_id[message.id] = message
+    end
+    return by_id
+end
+
+local function children_by_parent(messages)
+    local children = {}
+    for _, message in ipairs(messages) do
+        local parent = message.repliedToId
+        if parent then
+            local list = children[parent]
+            if not list then
+                list = {}
+                children[parent] = list
+            end
+            list[#list + 1] = message
+        end
+    end
+    return children
+end
+
+--- How many messages hang below this one, transitively, counted without recursion.
+local function reply_count(root_id, children)
+    local stack = { root_id }
+    local seen = { [root_id] = true }
+    local count = 0
+
+    while #stack > 0 do
+        local current = table.remove(stack)
+        for _, child in ipairs(children[current] or EMPTY) do
+            if not seen[child.id] then
+                seen[child.id] = true
+                count = count + 1
+                stack[#stack + 1] = child.id
+            end
+        end
+    end
+
+    return count
+end
+
+local function group_messages(messages)
+    local groups = {}
+
+    for _, message in ipairs(messages) do
+        local placed = false
+
+        if message.repliedToId then
+            for _, group in ipairs(groups) do
+                if group[1].id == message.repliedToId then
+                    group[#group + 1] = message
+                    placed = true
+                    break
+                end
+            end
+        end
+
+        if not placed then
+            local last = groups[#groups]
+            if last and message.timestamp - last[#last].timestamp < host.timeGap() then
+                last[#last + 1] = message
+                placed = true
+            end
+        end
+
+        if not placed then
+            groups[#groups + 1] = { message }
+        end
+    end
+
+    return groups
+end
+
+local function replies_label(count)
+    return {
+        act = "label",
+        label = { text = "@string/threads_replies_count", args = { count } },
+    }
+end
+
+--- The row of icons under a message: how many replies it has, then copy and share.
+local function feed_actions(group, children)
+    return {
+        replies_label(#group - 1),
+        { act = "copy", from = group[1].id, label = "@string/common_copy" },
+        { act = "share", from = group[1].id, label = "@string/common_share" },
+    }
+end
+
+local function reply_actions(message, children)
+    local count = reply_count(message.id, children)
+    local opening = count > 0 and {
+        act = "open",
+        plugin = PLUGIN,
+        focus = message.id,
+        label = { text = "@string/threads_replies_count", args = { count } },
+    } or replies_label(count)
+
+    return {
+        opening,
+        { act = "copy", from = message.id },
+        { act = "share", from = message.id },
+    }
+end
+
+local function text_block(message_id, max_lines, style)
+    return { kind = "text", from = message_id, maxLines = max_lines, style = style }
+end
+
+local function media_block(message_id)
+    return { kind = "media", from = message_id }
+end
+
+local function quoted_block(message, children)
+    return {
+        kind = "quoted",
+        from = message.id,
+        replyCount = reply_count(message.id, children),
+        onClick = { plugin = PLUGIN, focus = message.id },
+    }
+end
+
+local function thread_date(message_id)
+    return { text = "@string/threads_at_you_timestamp", args = { { ts = message_id, date = "thread" } } }
+end
+
+local function message_time(message_id)
+    return { text = "@string/threads_at_you_timestamp", args = { { ts = message_id, date = "time" } } }
+end
+
+local function full_date(message_id)
+    return { text = "%1$s", args = { { ts = message_id, date = "full" } } }
+end
+
+local function document(body)
+    return {
+        kind = "doc",
+        title = "@string/threads_title",
+        empty = "@string/threads_empty",
+        body = body,
+    }
+end
+
+-- Feed: one card per group, newest group first.
+function build_feed()
+    local messages = by_time(journal.all())
+    local by_id = index_by_id(messages)
+    local children = children_by_parent(messages)
+    local groups = group_messages(messages)
+    local cards = {}
+
+    for index = #groups, 1, -1 do
+        local group = groups[index]
+        local root = group[1]
+        local quoted = root.repliedToId and by_id[root.repliedToId]
+
+        cards[#cards + 1] = {
+            id = root.id,
+            title = "@string/threads_you",
+            subtitle = thread_date(root.id),
+            text = text_block(root.id, FEED_TEXT_LINES),
+            media = media_block(root.id),
+            quoted = quoted and quoted_block(quoted, children),
+            onClick = { plugin = PLUGIN, focus = root.id },
+            actions = feed_actions(group, children),
+        }
+    end
+
+    return document({ { kind = "list", items = cards } })
+end
+
+-- Detail: one conversation, its head first and every reply hanging below it.
+function build_detail(focus_id)
+    local root = focus_id and journal.byId(focus_id)
+
+    if not root then
+        return document({})
+    end
+
+    local children = children_by_parent(journal.all())
+    local replies = by_time(journal.subthread(root.id))
+    local quoted = root.repliedToId and journal.byId(root.repliedToId)
+    local items = {}
+
+    items[#items + 1] = {
+        id = root.id,
+        variant = "head",
+        title = "@string/threads_you",
+        subtitle = "@string/threads_at_you",
+        text = text_block(root.id, nil, "headline"),
+        media = media_block(root.id),
+        quoted = quoted and quoted_block(quoted, children),
+        badge = full_date(root.id),
+        actions = {
+            replies_label(#replies),
+            { act = "copy", from = root.id, label = "@string/common_copy" },
+            { act = "share", from = root.id, label = "@string/common_share" },
+        },
+    }
+
+    for index, reply in ipairs(replies) do
+        items[#items + 1] = {
+            id = reply.id,
+            title = "@string/threads_you",
+            subtitle = message_time(reply.id),
+            text = text_block(reply.id),
+            media = media_block(reply.id),
+            connector = index < #replies,
+            actions = reply_actions(reply, children),
+        }
+    end
+
+    return document({ { kind = "thread", items = items } })
+end

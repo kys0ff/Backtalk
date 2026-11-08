@@ -40,7 +40,8 @@ object LuaCoercion {
 
     fun manifest(
         meta: LuaValue,
-        source: PluginSource
+        source: PluginSource,
+        limits: ApiLimits = ApiLimits()
     ): PluginResult<PluginManifest> {
         val expectedId = source.pluginId
 
@@ -54,30 +55,34 @@ object LuaCoercion {
         if (!id.matches(ID_PATTERN)) {
             return invalid("meta.id '$id' must be lowercase letters, digits, '_' or '-'")
         }
-        val title = string("title") ?: return invalid("meta.title is required")
+        val titleValue = table.get("title")
+        if (titleValue.isnil()) return invalid("meta.title is required")
         val apiVersion = table.get("apiVersion").takeIf { it.isnumber() }?.toint() ?: 1
         if (apiVersion > MAX_API_VERSION) {
             return invalid("plugin requires apiVersion $apiVersion, this build supports $MAX_API_VERSION")
         }
         if (id != expectedId) return invalid("meta.id '$id' does not match '$expectedId'")
 
-        val description = string("description")
+        // A menu label may name a string resource, be a literal, or carry the plugin's own
+        // translations, so it is read with the same care as the text of a document.
+        val reader = Reader(id, limits)
         return try {
             PluginResult.Success(
                 PluginManifest(
                     id = id,
-                    title = Text(textRef(title, expectedId)),
+                    title = reader.textValue(titleValue, "meta.title"),
                     icon = string("icon") ?: PluginIcons.DEFAULT,
                     order = table.get("order").takeIf { it.isnumber() }?.toint() ?: 100,
                     enabledByDefault = table.get("enabledByDefault").takeIf { it.isboolean() }
                         ?.toboolean() ?: true,
                     apiVersion = apiVersion,
-                    description = description?.let { Text(textRef(it, expectedId)) },
+                    description = table.get("description").takeUnless(LuaValue::isnil)
+                        ?.let { reader.textValue(it, "meta.description") },
                     source = source
                 )
             )
         } catch (failure: CoercionFailure) {
-            PluginResult.Failure(failure.error)
+            PluginResult.Failure(PluginError.InvalidManifest(expectedId, failure.reason))
         }
     }
 
@@ -91,7 +96,14 @@ object LuaCoercion {
         PluginResult.Failure(failure.error)
     }
 
-    private class CoercionFailure(val error: PluginError) : RuntimeException(error.toString())
+    private class CoercionFailure(val error: PluginError) : RuntimeException(error.toString()) {
+        val reason: String
+            get() = when (val current = error) {
+                is PluginError.InvalidDocument -> current.reason
+                is PluginError.TooLarge -> "${current.what} exceeds ${current.limit}"
+                else -> current.toString()
+            }
+    }
 
     private class Reader(private val pluginId: String, private val limits: ApiLimits) {
 
@@ -229,14 +241,17 @@ object LuaCoercion {
             focusId = table.requireString("focus")
         )
 
+        /** A plugin label, whether it came from a document field or from `meta`. */
+        fun textValue(value: LuaValue, field: String): Text = when {
+            value.isnumber() -> Text(TextRef.Literal(value.tojstring().cut()))
+            value.isstring() -> Text(textRef(value.tojstring().cut(), pluginId))
+            value.istable() -> structuredText(value.asTable(field))
+            else -> invalid("'$field' must be text, a number or a table")
+        }
+
         private fun LuaTable.textOrNull(name: String): Text? = when (val value = get(name)) {
             LuaValue.NIL, LuaValue.NONE -> null
-            else -> when {
-                value.isnumber() -> Text(TextRef.Literal(value.tojstring().cut()))
-                value.isstring() -> Text(textRef(value.tojstring().cut(), pluginId))
-                value.istable() -> structuredText(value.asTable(name))
-                else -> invalid("'$name' must be text, a number or a table")
-            }
+            else -> textValue(value, name)
         }
 
         private fun structuredText(table: LuaTable): Text {

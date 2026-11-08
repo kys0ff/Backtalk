@@ -52,7 +52,7 @@ class LuaRuntimeFactory(
         }
         if (error != null) return PluginResult.Failure(error)
 
-        return LuaCoercion.manifest(globals.get("meta"), source)
+        return LuaCoercion.manifest(globals.get("meta"), source, limits)
             .map { manifest -> PluginRuntime(manifest, globals, watchdog, journal, limits) }
     }
 }
