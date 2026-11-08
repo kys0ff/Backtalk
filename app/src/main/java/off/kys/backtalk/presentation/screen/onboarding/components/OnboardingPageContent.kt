@@ -59,7 +59,7 @@ fun OnboardingPageContent(
                 OnboardingPage.Welcome -> WelcomeMock()
                 OnboardingPage.Messaging -> MessagingMock()
                 OnboardingPage.Voice -> VoiceMock()
-                OnboardingPage.Threads -> ThreadsMock()
+                OnboardingPage.ViewModes -> ViewModesMock()
                 OnboardingPage.Rules -> RulesMock()
                 OnboardingPage.ReminderInteractive -> ReminderInteractiveMock()
                 OnboardingPage.SyncBackup -> SyncMock()

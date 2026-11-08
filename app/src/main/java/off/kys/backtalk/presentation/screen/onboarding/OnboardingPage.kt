@@ -19,7 +19,7 @@ enum class OnboardingPage(
         title = R.string.onboarding_voice_title,
         description = R.string.onboarding_voice_desc
     ),
-    Threads(
+    ViewModes(
         title = R.string.onboarding_threads_title,
         description = R.string.onboarding_threads_desc
     ),

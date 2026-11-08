@@ -6,7 +6,6 @@ import androidx.compose.ui.res.stringResource
 import off.kys.backtalk.R
 import off.kys.backtalk.data.local.entity.MessageEntity
 import off.kys.backtalk.domain.model.MessageId
-import off.kys.backtalk.domain.model.Thread
 import off.kys.backtalk.util.emptyString
 import off.kys.backtalk.util.getAssetFile
 
@@ -101,10 +100,4 @@ object OnboardingMocks {
                 mediaPath = context.getAssetFile("duck.jpg").absolutePath
             )
         }
-
-    val threadMock
-        @Composable get() = Thread(
-            root = message1,
-            replies = listOf(message2)
-        )
 }

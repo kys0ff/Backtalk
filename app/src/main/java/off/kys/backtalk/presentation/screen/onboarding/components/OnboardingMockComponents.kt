@@ -44,10 +44,24 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import off.kys.backtalk.R
+import off.kys.backtalk.plugin.model.ActionItem
+import off.kys.backtalk.plugin.model.Avatar
+import off.kys.backtalk.plugin.model.Card
+import off.kys.backtalk.plugin.model.CardVariant
+import off.kys.backtalk.plugin.model.DateStyle
+import off.kys.backtalk.plugin.model.Layout
+import off.kys.backtalk.plugin.model.OpenTarget
+import off.kys.backtalk.plugin.model.PluginIcons
+import off.kys.backtalk.plugin.model.Text as DocumentText
+import off.kys.backtalk.plugin.model.TextArg
+import off.kys.backtalk.plugin.model.TextBlock
+import off.kys.backtalk.plugin.model.TextRef
+import off.kys.backtalk.plugin.model.TextTier
+import off.kys.backtalk.plugin.model.ViewDocument
 import off.kys.backtalk.presentation.event.InputBarEvent
 import off.kys.backtalk.presentation.screen.messages.components.MessageBubble
 import off.kys.backtalk.presentation.screen.messages.components.StatelessInputBar
-import off.kys.backtalk.presentation.screen.threads.components.ThreadItem
+import off.kys.backtalk.presentation.screen.viewmode.components.DocumentRenderer
 import off.kys.backtalk.presentation.state.messages.InputBarEffect
 import off.kys.backtalk.presentation.state.messages.InputBarUiState
 import off.kys.backtalk.presentation.status.SchedulingStage
@@ -189,20 +203,72 @@ fun VoiceMock() {
     }
 }
 
+/** The alternative-reading page: the plugin renderer drawing a canned document, with no VM involved. */
 @Composable
-fun ThreadsMock() {
+fun ViewModesMock() {
     Box(
-        modifier = Modifier.height(320.dp),
+        modifier = Modifier
+            .height(320.dp)
+            .fillMaxWidth(),
         contentAlignment = Alignment.Center
     ) {
-        ThreadItem(
-            thread = OnboardingMocks.threadMock,
-            onClick = {},
-            onThreadCopy = {},
-            onThreadShare = {}
+        DocumentRenderer(
+            document = remember { viewModesMockDocument() },
+            messages = mapOf("1" to OnboardingMocks.message1),
+            onOpen = {},
+            onCopy = {},
+            onShare = {},
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
+
+private fun viewModesMockDocument() = ViewDocument(
+    title = null,
+    emptyText = null,
+    body = listOf(
+        Layout.Feed(
+            items = listOf(
+                Card(
+                    id = "1",
+                    variant = CardVariant.FEED,
+                    avatar = Avatar.PERSON_PRIMARY,
+                    title = DocumentText(TextRef.Res("threads_you")),
+                    subtitle = DocumentText(
+                        ref = TextRef.Res("threads_at_you_timestamp"),
+                        args = listOf(TextArg.Timestamp(sourceId = "1", style = DateStyle.THREAD_DATE))
+                    ),
+                    connector = false,
+                    divider = true,
+                    text = TextBlock(sourceId = "1", maxLines = 5, tier = TextTier.BODY),
+                    media = null,
+                    quoted = null,
+                    badge = null,
+                    actions = listOf(
+                        ActionItem.Label(
+                            icon = PluginIcons.CHAT,
+                            label = DocumentText(
+                                ref = TextRef.Res("threads_replies_count"),
+                                args = listOf(TextArg.Number(value = 1L))
+                            )
+                        ),
+                        ActionItem.Copy(
+                            icon = PluginIcons.COPY,
+                            label = DocumentText(TextRef.Res("common_copy")),
+                            sourceId = "1"
+                        ),
+                        ActionItem.Share(
+                            icon = PluginIcons.SHARE,
+                            label = DocumentText(TextRef.Res("common_share")),
+                            sourceId = "1"
+                        )
+                    ),
+                    onClick = OpenTarget(pluginId = "threads", focusId = "1")
+                )
+            )
+        )
+    )
+)
 
 @Composable
 fun RulesMock() {

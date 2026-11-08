@@ -61,7 +61,6 @@ import off.kys.backtalk.presentation.viewmodel.SharedMediaViewModel
 import off.kys.backtalk.presentation.viewmodel.StatisticsViewModel
 import off.kys.backtalk.presentation.viewmodel.ViewModeViewModel
 import off.kys.backtalk.presentation.viewmodel.SyncViewModel
-import off.kys.backtalk.presentation.viewmodel.ThreadsViewModel
 import off.kys.backtalk.sync.NsdHelper
 import off.kys.backtalk.sync.SyncSocketManager
 import off.kys.backtalk.util.AudioPlayer
@@ -188,7 +187,6 @@ private fun Module.useCaseModule() {
 private fun Module.viewModelModule() {
     viewModel { MainViewModel(get(), get(), get()) }
     viewModel { MessagesViewModel(get(), get(), androidApplication()) }
-    viewModel { ThreadsViewModel(get()) }
     viewModel { SettingsViewModel(androidApplication(), get(), get(), get()) }
     viewModel { SyncViewModel(get()) }
     viewModel { OnboardingViewModel(androidApplication(), get(), get()) }
