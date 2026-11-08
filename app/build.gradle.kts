@@ -126,6 +126,7 @@ dependencies {
     implementation(libs.coil.svg)
     implementation(libs.coil.gif)
     implementation(libs.gau)
+    implementation(libs.luaj.jse)
 
     testImplementation(libs.junit)
     testImplementation(libs.mockito.core)

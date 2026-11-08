@@ -30,6 +30,7 @@ documentfile = "1.1.0"
 exifinterface = "1.4.2"
 camerax = "1.6.1"
 coil = "2.7.0"
+luaj = "3.0.1"
 
 [libraries]
 androidx-concurrent-futures = { module = "androidx.concurrent:concurrent-futures", version.ref = "concurrentFutures" }
@@ -79,6 +80,7 @@ mockito-kotlin = { group = "org.mockito.kotlin", name = "mockito-kotlin", versio
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines-test" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 koin-test = { module = "io.insert-koin:koin-test" }
+luaj-jse = { group = "org.luaj", name = "luaj-jse", version.ref = "luaj" }
 kotlinx-collections-immutable = { module = "org.jetbrains.kotlinx:kotlinx-collections-immutable", version.ref = "kotlinxCollectionsImmutableVersion" }
 
 [plugins]
