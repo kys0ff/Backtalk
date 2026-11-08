@@ -273,7 +273,7 @@ class LuaCoercionTest {
         ).manifest()
 
         assertEquals("tester", manifest.id)
-        assertEquals(TextRef.Literal("T"), manifest.title)
+        assertEquals(Text(TextRef.Literal("T")), manifest.title)
         assertEquals(100, manifest.order)
         assertEquals(true, manifest.enabledByDefault)
         assertEquals(1, manifest.apiVersion)

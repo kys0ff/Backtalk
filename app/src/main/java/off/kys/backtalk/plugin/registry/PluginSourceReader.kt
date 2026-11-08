@@ -16,4 +16,7 @@ interface PluginSourceReader {
 
     /** Directory a user plugin is imported into, as `<dir>/<id>/plugin.lua`. */
     fun userDirectory(): File
+
+    /** Stores an imported plugin under [pluginId]; false when it cannot be written. */
+    fun writeUserPlugin(pluginId: String, text: String): Boolean
 }

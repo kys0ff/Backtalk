@@ -3,11 +3,11 @@ package off.kys.backtalk.plugin.model
 /** Menu entry harvested from a plugin's `meta` table without running any of its code. */
 data class PluginManifest(
     val id: String,
-    val title: TextRef,
+    val title: Text,
     val icon: String,
     val order: Int,
     val enabledByDefault: Boolean,
     val apiVersion: Int,
-    val description: TextRef?,
+    val description: Text?,
     val source: PluginSource
 )

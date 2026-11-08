@@ -273,6 +273,16 @@
     <string name="pinned_messages_empty">No hay mensajes fijados</string>
     <string name="pinned_messages_title">Mensajes fijados</string>
     <string name="pinned_messages_unpin_cd">Desfijar mensaje</string>
+    <!-- Plugin -->
+    <string name="plugin_empty">No hay nada que mostrar</string>
+    <string name="plugin_error_budget">El modo de vista tardó demasiado y se detuvo</string>
+    <string name="plugin_error_compile">No se pudo cargar el modo de vista</string>
+    <string name="plugin_error_document">El modo de vista devolvió una vista no válida</string>
+    <string name="plugin_error_manifest">El modo de vista no está configurado correctamente</string>
+    <string name="plugin_error_not_found">No se encontró el modo de vista</string>
+    <string name="plugin_error_script">El modo de vista se detuvo con un error</string>
+    <string name="plugin_error_too_large">Demasiados elementos para mostrar</string>
+    <string name="plugin_error_unreadable">No se pudo leer el archivo del modo de vista</string>
     <!-- Reminder -->
     <string name="reminder_message_1">¿Cómo estuvo tu día? Tómate un momento para hablar contigo mismo.</string>
     <string name="reminder_message_10">Reflexiona sobre una pequeña victoria de tu día.</string>

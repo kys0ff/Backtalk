@@ -279,6 +279,16 @@
     <string name="pinned_messages_empty">لا توجد رسائل مثبتة</string>
     <string name="pinned_messages_title">الرسائل المثبتة</string>
     <string name="pinned_messages_unpin_cd">إلغاء تثبيت الرسالة</string>
+    <!-- Plugin -->
+    <string name="plugin_empty">لا يوجد ما يُعرض</string>
+    <string name="plugin_error_budget">استغرق نمط العرض وقتًا طويلاً وتم إيقافه</string>
+    <string name="plugin_error_compile">تعذّر تحميل نمط العرض</string>
+    <string name="plugin_error_document">أعاد نمط العرض عرضًا غير صالح</string>
+    <string name="plugin_error_manifest">نمط العرض غير مُعدّ بشكل صحيح</string>
+    <string name="plugin_error_not_found">لم يتم العثور على نمط العرض</string>
+    <string name="plugin_error_script">توقف نمط العرض بسبب خطأ</string>
+    <string name="plugin_error_too_large">هناك عناصر كثيرة جدًا للعرض</string>
+    <string name="plugin_error_unreadable">تعذّر قراءة ملف نمط العرض</string>
     <!-- Reminder -->
     <string name="reminder_message_1">كيف كان يومك؟ خذ لحظة للتحدث مع نفسك.</string>
     <string name="reminder_message_10">فكر في فوز صغير حققته في يومك.</string>

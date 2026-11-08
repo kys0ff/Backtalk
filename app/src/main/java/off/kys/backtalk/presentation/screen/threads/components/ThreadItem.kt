@@ -31,6 +31,9 @@ import off.kys.backtalk.data.local.entity.MessageEntity
 import off.kys.backtalk.domain.model.Thread
 import off.kys.backtalk.presentation.screen.messages.components.SmartText
 import org.koin.compose.koinInject
+import off.kys.backtalk.presentation.screen.viewmode.components.ActionIcon
+import off.kys.backtalk.presentation.screen.viewmode.components.MediaView
+import off.kys.backtalk.presentation.screen.viewmode.components.QuotedMessage
 
 @Composable
 fun ThreadItem(
@@ -106,7 +109,7 @@ fun ThreadItem(
                     )
                 }
 
-                ThreadMediaContent(message = rootMessage)
+                MediaView(message = rootMessage)
 
                 thread.repliedTo?.let { repliedTo ->
                     QuotedMessage(

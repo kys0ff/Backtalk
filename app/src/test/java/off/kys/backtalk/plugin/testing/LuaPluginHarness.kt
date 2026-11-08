@@ -20,6 +20,8 @@ class MemorySourceReader(private val text: String) : PluginSourceReader {
     override fun read(source: PluginSource): String = text
 
     override fun userDirectory(): File = File("/tmp/plugins")
+
+    override fun writeUserPlugin(pluginId: String, text: String): Boolean = false
 }
 
 /** Builds a real sandboxed runtime around a plugin source, exactly as the app does. */

@@ -1,4 +1,4 @@
-package off.kys.backtalk.presentation.screen.threads.components
+package off.kys.backtalk.presentation.screen.viewmode.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +23,7 @@ import org.koin.compose.koinInject
 import java.io.File
 
 @Composable
-fun ThreadMediaContent(
+fun MediaView(
     message: MessageEntity,
     modifier: Modifier = Modifier,
     contentColor: Color = Color.Unspecified

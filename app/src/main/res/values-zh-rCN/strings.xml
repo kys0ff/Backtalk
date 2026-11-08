@@ -269,6 +269,16 @@
     <string name="pinned_messages_empty">无置顶消息</string>
     <string name="pinned_messages_title">置顶消息</string>
     <string name="pinned_messages_unpin_cd">取消置顶消息</string>
+    <!-- Plugin -->
+    <string name="plugin_empty">暂无内容</string>
+    <string name="plugin_error_budget">视图模式耗时过长，已停止</string>
+    <string name="plugin_error_compile">无法加载视图模式</string>
+    <string name="plugin_error_document">视图模式返回了无效的视图</string>
+    <string name="plugin_error_manifest">视图模式配置不正确</string>
+    <string name="plugin_error_not_found">未找到视图模式</string>
+    <string name="plugin_error_script">视图模式运行出错并已停止</string>
+    <string name="plugin_error_too_large">显示的项目过多</string>
+    <string name="plugin_error_unreadable">无法读取视图模式文件</string>
     <!-- Reminder -->
     <string name="reminder_message_1">今天过得怎么样？花点时间跟自己聊聊。</string>
     <string name="reminder_message_10">反思一下你今天取得的一个小进步。</string>

@@ -271,6 +271,16 @@
     <string name="pinned_messages_empty">No pinned messages</string>
     <string name="pinned_messages_title">Pinned Messages</string>
     <string name="pinned_messages_unpin_cd">Unpin message</string>
+    <!-- Plugin -->
+    <string name="plugin_empty">Nothing to show</string>
+    <string name="plugin_error_budget">The view mode took too long and was stopped</string>
+    <string name="plugin_error_compile">The view mode could not be loaded</string>
+    <string name="plugin_error_document">The view mode returned an invalid view</string>
+    <string name="plugin_error_manifest">The view mode is not configured correctly</string>
+    <string name="plugin_error_not_found">View mode not found</string>
+    <string name="plugin_error_script">The view mode stopped with an error</string>
+    <string name="plugin_error_too_large">Too many items to show</string>
+    <string name="plugin_error_unreadable">The view mode file could not be read</string>
     <!-- Reminder -->
     <string name="reminder_message_1">How was your day? Take a moment to talk to yourself.</string>
     <string name="reminder_message_10">Reflect on a small win from your day.</string>

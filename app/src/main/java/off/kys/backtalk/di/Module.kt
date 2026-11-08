@@ -25,6 +25,12 @@ import off.kys.backtalk.domain.repository.ChangelogRepository
 import off.kys.backtalk.domain.repository.MediaRepository
 import off.kys.backtalk.domain.repository.MessagesRepository
 import off.kys.backtalk.domain.repository.SyncRepository
+import off.kys.backtalk.plugin.api.ApiLimits
+import off.kys.backtalk.plugin.engine.LuaRuntimeFactory
+import off.kys.backtalk.plugin.registry.AndroidPluginSourceReader
+import off.kys.backtalk.plugin.registry.PluginManifestIndexer
+import off.kys.backtalk.plugin.registry.PluginRepository
+import off.kys.backtalk.plugin.registry.PluginSourceReader
 import off.kys.backtalk.domain.use_case.CancelScheduledMessage
 import off.kys.backtalk.domain.use_case.CheckAppUpdate
 import off.kys.backtalk.domain.use_case.CopyMessagesByIds
@@ -53,6 +59,7 @@ import off.kys.backtalk.presentation.viewmodel.RemindersViewModel
 import off.kys.backtalk.presentation.viewmodel.SettingsViewModel
 import off.kys.backtalk.presentation.viewmodel.SharedMediaViewModel
 import off.kys.backtalk.presentation.viewmodel.StatisticsViewModel
+import off.kys.backtalk.presentation.viewmodel.ViewModeViewModel
 import off.kys.backtalk.presentation.viewmodel.SyncViewModel
 import off.kys.backtalk.presentation.viewmodel.ThreadsViewModel
 import off.kys.backtalk.sync.NsdHelper
@@ -79,6 +86,7 @@ val appModule = module {
     useCaseModule()
     viewModelModule()
     systemModule()
+    pluginModule()
 }
 
 /**
@@ -185,6 +193,15 @@ private fun Module.viewModelModule() {
     viewModel { SyncViewModel(get()) }
     viewModel { OnboardingViewModel(androidApplication(), get(), get()) }
     viewModel { StatisticsViewModel(get(), androidApplication()) }
+    viewModel {
+        ViewModeViewModel(
+            pluginId = it.get(),
+            focusId = it.get<String>().takeIf(String::isNotEmpty),
+            useCases = get(),
+            plugins = get(),
+            limits = get()
+        )
+    }
     viewModel { RemindersViewModel(get()) }
     viewModel { ChangelogViewModel(get()) }
     viewModel { SharedMediaViewModel(get(), get()) }
@@ -220,4 +237,18 @@ private fun Module.systemModule() {
     single { AlarmScheduler(get()) }
     single { NsdHelper(get()) }
     single { SyncSocketManager() }
+}
+
+/**
+ * Configures the Lua view-mode plugin engine.
+ *
+ * Every entry here is a factory or a lazily used registry: no plugin source is read and no LuaJ
+ * runtime is created until a view mode screen or the plugin list asks for one.
+ */
+private fun Module.pluginModule() {
+    single<PluginSourceReader> { AndroidPluginSourceReader(androidContext()) }
+    single { ApiLimits() }
+    single { LuaRuntimeFactory(get(), get()) }
+    single { PluginManifestIndexer(get(), get()) }
+    single { PluginRepository(get(), get(), get(), get()) }
 }

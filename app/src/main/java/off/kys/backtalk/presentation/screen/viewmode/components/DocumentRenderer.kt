@@ -1,0 +1,164 @@
+package off.kys.backtalk.presentation.screen.viewmode.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import off.kys.backtalk.data.local.entity.MessageEntity
+import off.kys.backtalk.plugin.model.Card
+import off.kys.backtalk.plugin.model.Layout
+import off.kys.backtalk.plugin.model.OpenTarget
+import off.kys.backtalk.plugin.model.Text as DocumentText
+import off.kys.backtalk.plugin.model.ViewDocument
+
+/**
+ * Draws a whole view document in a single scrolling list. Layouts are flattened rather than nested, so
+ * a plugin can ask for any combination of feeds, threads, grids and timelines without ever creating a
+ * scrollable inside a scrollable.
+ */
+@Composable
+fun DocumentRenderer(
+    document: ViewDocument,
+    messages: Map<String, MessageEntity>,
+    onOpen: (OpenTarget) -> Unit,
+    onCopy: (String) -> Unit,
+    onShare: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    emptyMessage: String? = null,
+    listState: LazyListState = rememberLazyListState()
+) {
+    val rows = remember(document) { document.renderRows() }
+
+    if (rows.isEmpty()) {
+        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(
+                text = emptyMessage.orEmpty(),
+                style = MaterialTheme.typography.bodyLarge
+            )
+        }
+        return
+    }
+
+    LazyColumn(modifier = modifier, state = listState) {
+        items(items = rows, key = { it.key }) { row ->
+            when (row) {
+                is RenderRow.Header -> Text(
+                    text = documentString(row.title, messages).orEmpty(),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
+                )
+
+                is RenderRow.CardRow -> DocumentCard(
+                    card = row.card,
+                    messages = messages,
+                    onOpen = onOpen,
+                    onCopy = onCopy,
+                    onShare = onShare
+                )
+
+                is RenderRow.GridRow -> RowOfCells(row, messages, onOpen, onCopy, onShare)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowOfCells(
+    row: RenderRow.GridRow,
+    messages: Map<String, MessageEntity>,
+    onOpen: (OpenTarget) -> Unit,
+    onCopy: (String) -> Unit,
+    onShare: (String) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        repeat(row.columns) { index ->
+            val card = row.cards.getOrNull(index)
+            if (card == null) {
+                Box(modifier = Modifier.weight(1f))
+            } else {
+                Box(modifier = Modifier.weight(1f)) {
+                    DocumentCard(
+                        card = card,
+                        messages = messages,
+                        onOpen = onOpen,
+                        onCopy = onCopy,
+                        onShare = onShare
+                    )
+                }
+            }
+        }
+    }
+}
+
+private sealed interface RenderRow {
+    val key: String
+
+    data class Header(val title: DocumentText, override val key: String) : RenderRow
+    data class CardRow(val card: Card, override val key: String) : RenderRow
+    data class GridRow(val cards: List<Card>, val columns: Int, override val key: String) : RenderRow
+}
+
+private fun ViewDocument.renderRows(): List<RenderRow> {
+    val rows = mutableListOf<RenderRow>()
+    body.forEachIndexed { layoutIndex, layout ->
+        when (layout) {
+            is Layout.Feed -> layout.items.forEachIndexed { index, card ->
+                rows += RenderRow.CardRow(card, cardKey(layoutIndex, index, card))
+            }
+
+            is Layout.Thread -> layout.items.forEachIndexed { index, card ->
+                rows += RenderRow.CardRow(card, cardKey(layoutIndex, index, card))
+            }
+
+            is Layout.Grid -> layout.items.chunked(layout.columns).forEachIndexed { chunk, cards ->
+                rows += RenderRow.GridRow(cards, layout.columns, "g$layoutIndex-$chunk")
+            }
+
+            is Layout.Timeline -> layout.groups.forEachIndexed { groupIndex, group ->
+                group.title?.let { title -> rows += RenderRow.Header(title, "h$layoutIndex-$groupIndex") }
+                group.items.forEachIndexed { index, card ->
+                    rows += RenderRow.CardRow(card, cardKey(layoutIndex, groupIndex * 1000 + index, card))
+                }
+            }
+        }
+    }
+    return distinctKeys(rows)
+}
+
+private fun cardKey(layoutIndex: Int, index: Int, card: Card) = "c$layoutIndex-$index-${card.id}"
+
+/** LazyColumn refuses duplicate keys, and a plugin is allowed to repeat a message in one document. */
+private fun distinctKeys(rows: List<RenderRow>): List<RenderRow> {
+    val seen = mutableSetOf<String>()
+    return rows.map { row ->
+        var key = row.key
+        var suffix = 1
+        while (!seen.add(key)) {
+            key = "${row.key}#$suffix"
+            suffix++
+        }
+        when (row) {
+            is RenderRow.Header -> row.copy(key = key)
+            is RenderRow.CardRow -> row.copy(key = key)
+            is RenderRow.GridRow -> row.copy(key = key)
+        }
+    }
+}

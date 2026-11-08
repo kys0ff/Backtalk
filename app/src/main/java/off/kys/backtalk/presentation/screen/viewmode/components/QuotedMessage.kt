@@ -1,4 +1,4 @@
-package off.kys.backtalk.presentation.screen.threads.components
+package off.kys.backtalk.presentation.screen.viewmode.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable

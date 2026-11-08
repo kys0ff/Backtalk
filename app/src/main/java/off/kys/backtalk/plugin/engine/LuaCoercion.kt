@@ -10,6 +10,7 @@ import off.kys.backtalk.plugin.model.Layout
 import off.kys.backtalk.plugin.model.MediaBlock
 import off.kys.backtalk.plugin.model.OpenTarget
 import off.kys.backtalk.plugin.model.PluginError
+import off.kys.backtalk.plugin.model.PluginIcons
 import off.kys.backtalk.plugin.model.PluginManifest
 import off.kys.backtalk.plugin.model.PluginSource
 import off.kys.backtalk.plugin.model.QuotedBlock
@@ -65,13 +66,13 @@ object LuaCoercion {
             PluginResult.Success(
                 PluginManifest(
                     id = id,
-                    title = textRef(title, expectedId),
-                    icon = string("icon") ?: Icons.THREAD,
+                    title = Text(textRef(title, expectedId)),
+                    icon = string("icon") ?: PluginIcons.DEFAULT,
                     order = table.get("order").takeIf { it.isnumber() }?.toint() ?: 100,
                     enabledByDefault = table.get("enabledByDefault").takeIf { it.isboolean() }
                         ?.toboolean() ?: true,
                     apiVersion = apiVersion,
-                    description = description?.let { textRef(it, expectedId) },
+                    description = description?.let { Text(textRef(it, expectedId)) },
                     source = source
                 )
             )
@@ -212,10 +213,10 @@ object LuaCoercion {
             countNode()
             val label = table.textOrNull("label")
             return when (val kind = table.requireString("act")) {
-                "label" -> ActionItem.Label(icon(table, Icons.CHAT), label)
-                "copy" -> ActionItem.Copy(icon(table, Icons.COPY), label, table.requireString("from"))
-                "share" -> ActionItem.Share(icon(table, Icons.SHARE), label, table.requireString("from"))
-                "open" -> ActionItem.Open(icon(table, Icons.CHAT), label, open(table))
+                "label" -> ActionItem.Label(icon(table, PluginIcons.CHAT), label)
+                "copy" -> ActionItem.Copy(icon(table, PluginIcons.COPY), label, table.requireString("from"))
+                "share" -> ActionItem.Share(icon(table, PluginIcons.SHARE), label, table.requireString("from"))
+                "open" -> ActionItem.Open(icon(table, PluginIcons.CHAT), label, open(table))
                 else -> invalid("unknown action '$kind'")
             }
         }
@@ -380,13 +381,6 @@ object LuaCoercion {
         } else {
             TextRef.Literal(raw)
         }
-
-    private object Icons {
-        const val CHAT = "round_chat_bubble_outline_24"
-        const val COPY = "round_content_copy_24"
-        const val SHARE = "round_share_24"
-        const val THREAD = "round_thread_24px"
-    }
 
     /** Renderer defaults per card variant, so plugins stay terse. */
     private data class Defaults(val avatar: String, val connector: Boolean, val divider: Boolean) {

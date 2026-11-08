@@ -114,6 +114,14 @@ class BacktalkPreferences(private val context: Context) {
     /** The maximum number of auto-exports to keep. 0 means unlimited. */
     var autoExportMaxCount by preference(LongPreferenceItem(prefs, KEY_AUTO_EXPORT_MAX_COUNT, 10L))
 
+    /** Plugin ids in the order the user wants them, comma separated. Unknown ids are ignored. */
+    var pluginOrder by preference(StringPreferenceItem(prefs, KEY_PLUGIN_ORDER, null))
+
+    /** Plugin ids whose enabled state is the opposite of what the plugin itself declares. */
+    var pluginEnabledOverrides by preference(
+        StringPreferenceItem(prefs, KEY_PLUGIN_ENABLED_OVERRIDES, null)
+    )
+
     /** The password used for auto-export encryption. */
     var autoExportPassword by preference(StringPreferenceItem(prefs, KEY_AUTO_EXPORT_PASSWORD, null))
 
@@ -244,6 +252,8 @@ class BacktalkPreferences(private val context: Context) {
         const val KEY_DISABLE_CONTEXT_MENU = "disable_context_menu"
         const val KEY_SWIPE_HINT_SHOWN = "swipe_hint_shown"
         const val KEY_PAIRED_DEVICES = "paired_devices"
+        const val KEY_PLUGIN_ORDER = "plugin_order"
+        const val KEY_PLUGIN_ENABLED_OVERRIDES = "plugin_enabled_overrides"
         const val KEY_FIRST_LAUNCH = "first_launch"
         const val KEY_DEVICE_ID = "device_id"
         const val KEY_LAST_SEEN_CHANGELOG_VERSION = "last_seen_changelog_version"
