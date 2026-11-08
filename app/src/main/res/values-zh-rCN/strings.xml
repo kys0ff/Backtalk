@@ -279,6 +279,17 @@
     <string name="plugin_error_script">视图模式运行出错并已停止</string>
     <string name="plugin_error_too_large">显示的项目过多</string>
     <string name="plugin_error_unreadable">无法读取视图模式文件</string>
+    <string name="plugin_import">导入视图模式</string>
+    <string name="plugin_import_failed">无法保存该视图模式</string>
+    <string name="plugin_import_replaced">你的文件已替换内置的视图模式</string>
+    <string name="plugin_import_success">已导入视图模式</string>
+    <string name="plugin_import_too_large">文件过大，无法作为视图模式</string>
+    <string name="plugin_import_unreadable">无法读取该文件</string>
+    <string name="plugin_move_down">下移</string>
+    <string name="plugin_move_up">上移</string>
+    <string name="plugin_settings_desc">视图模式是一段 Lua 脚本，它只读取你的消息并换一种方式展示。它仅在你查看时运行，无法修改你写下的内容。</string>
+    <string name="plugin_source_bundled">随 Backtalk 附带</string>
+    <string name="plugin_source_installed">由你导入</string>
     <!-- Reminder -->
     <string name="reminder_message_1">今天过得怎么样？花点时间跟自己聊聊。</string>
     <string name="reminder_message_10">反思一下你今天取得的一个小进步。</string>
@@ -363,6 +374,8 @@
     <string name="settings_lock_on_screen_off_desc">手机熄屏时立即锁定应用</string>
     <string name="settings_lock_timeout">锁定超时</string>
     <string name="settings_lock_timeout_desc">应用在后台保持解锁状态的时长</string>
+    <string name="settings_plugins">视图模式</string>
+    <string name="settings_plugins_desc">选择在聊天菜单中显示的替代视图</string>
     <string name="settings_privacy_security">隐私与安全</string>
     <string name="settings_reminder_interval">频率</string>
     <string name="settings_reminders">提醒</string>

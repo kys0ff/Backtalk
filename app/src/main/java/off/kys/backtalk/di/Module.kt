@@ -28,6 +28,7 @@ import off.kys.backtalk.domain.repository.SyncRepository
 import off.kys.backtalk.plugin.api.ApiLimits
 import off.kys.backtalk.plugin.engine.LuaRuntimeFactory
 import off.kys.backtalk.plugin.registry.AndroidPluginSourceReader
+import off.kys.backtalk.plugin.registry.PluginImporter
 import off.kys.backtalk.plugin.registry.PluginManifestIndexer
 import off.kys.backtalk.plugin.registry.PluginRepository
 import off.kys.backtalk.plugin.registry.PluginSourceReader
@@ -58,6 +59,7 @@ import off.kys.backtalk.presentation.viewmodel.OnboardingViewModel
 import off.kys.backtalk.presentation.viewmodel.RemindersViewModel
 import off.kys.backtalk.presentation.viewmodel.SettingsViewModel
 import off.kys.backtalk.presentation.viewmodel.SharedMediaViewModel
+import off.kys.backtalk.presentation.viewmodel.PluginsViewModel
 import off.kys.backtalk.presentation.viewmodel.StatisticsViewModel
 import off.kys.backtalk.presentation.viewmodel.ViewModeViewModel
 import off.kys.backtalk.presentation.viewmodel.SyncViewModel
@@ -191,6 +193,7 @@ private fun Module.viewModelModule() {
     viewModel { SyncViewModel(get()) }
     viewModel { OnboardingViewModel(androidApplication(), get(), get()) }
     viewModel { StatisticsViewModel(get(), androidApplication()) }
+    viewModel { PluginsViewModel(androidApplication(), get(), get()) }
     viewModel {
         ViewModeViewModel(
             pluginId = it.get(),
@@ -249,4 +252,11 @@ private fun Module.pluginModule() {
     single { LuaRuntimeFactory(get(), get()) }
     single { PluginManifestIndexer(get(), get()) }
     single { PluginRepository(get(), get(), get(), get()) }
+    single {
+        PluginImporter(
+            sources = get(),
+            factory = get(),
+            repository = get()
+        )
+    }
 }

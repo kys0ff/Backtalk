@@ -22,8 +22,8 @@ class AndroidPluginSourceReader(private val context: Context) : PluginSourceRead
             .orEmpty()
             .sortedBy { it.pluginId }
 
-        val bundledIds = bundled.mapTo(mutableSetOf()) { it.pluginId }
-        return bundled + installed.filterNot { it.pluginId in bundledIds }
+        val installedIds = installed.mapTo(mutableSetOf()) { it.pluginId }
+        return bundled.filterNot { it.pluginId in installedIds } + installed
     }
 
     override fun read(source: PluginSource): String? = when (source) {
@@ -62,7 +62,7 @@ class AndroidPluginSourceReader(private val context: Context) : PluginSourceRead
         private const val ASSET_DIR = "plugins"
         private const val USER_DIR = "plugins"
         private const val PLUGIN_FILE = "plugin.lua"
-        private const val MAX_SOURCE_BYTES = 512L * 1024L
+        private const val MAX_SOURCE_BYTES = PluginSourceReader.MAX_SOURCE_BYTES
         private val ID_PATTERN = "[a-z0-9][a-z0-9_-]{0,39}".toRegex()
     }
 }

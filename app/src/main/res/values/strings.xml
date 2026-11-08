@@ -281,6 +281,17 @@
     <string name="plugin_error_script">The view mode stopped with an error</string>
     <string name="plugin_error_too_large">Too many items to show</string>
     <string name="plugin_error_unreadable">The view mode file could not be read</string>
+    <string name="plugin_import">Import a view mode</string>
+    <string name="plugin_import_failed">The view mode could not be saved</string>
+    <string name="plugin_import_replaced">Your file now replaces the built-in view mode</string>
+    <string name="plugin_import_success">View mode imported</string>
+    <string name="plugin_import_too_large">That file is too big to be a view mode</string>
+    <string name="plugin_import_unreadable">That file could not be read</string>
+    <string name="plugin_move_down">Move down</string>
+    <string name="plugin_move_up">Move up</string>
+    <string name="plugin_settings_desc">A view mode is a Lua script that reads your messages and lays them out another way. It runs only while you are looking at it, and it can never change what you wrote.</string>
+    <string name="plugin_source_bundled">Bundled with Backtalk</string>
+    <string name="plugin_source_installed">Imported by you</string>
     <!-- Reminder -->
     <string name="reminder_message_1">How was your day? Take a moment to talk to yourself.</string>
     <string name="reminder_message_10">Reflect on a small win from your day.</string>
@@ -365,6 +376,8 @@
     <string name="settings_lock_on_screen_off_desc">Lock the app immediately when the phone screen is turned off</string>
     <string name="settings_lock_timeout">Lock timeout</string>
     <string name="settings_lock_timeout_desc">How long the app stays unlocked in the background</string>
+    <string name="settings_plugins">View modes</string>
+    <string name="settings_plugins_desc">Choose which alternative readings appear in the chat menu</string>
     <string name="settings_privacy_security">Privacy &amp; Security</string>
     <string name="settings_reminder_interval">Frequency</string>
     <string name="settings_reminders">Reminders</string>

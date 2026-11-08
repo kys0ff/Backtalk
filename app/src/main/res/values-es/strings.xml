@@ -283,6 +283,17 @@
     <string name="plugin_error_script">El modo de vista se detuvo con un error</string>
     <string name="plugin_error_too_large">Demasiados elementos para mostrar</string>
     <string name="plugin_error_unreadable">No se pudo leer el archivo del modo de vista</string>
+    <string name="plugin_import">Importar un modo de vista</string>
+    <string name="plugin_import_failed">No se pudo guardar el modo de vista</string>
+    <string name="plugin_import_replaced">Tu archivo sustituye al modo de vista integrado</string>
+    <string name="plugin_import_success">Modo de vista importado</string>
+    <string name="plugin_import_too_large">El archivo es demasiado grande para ser un modo de vista</string>
+    <string name="plugin_import_unreadable">No se pudo leer ese archivo</string>
+    <string name="plugin_move_down">Bajar</string>
+    <string name="plugin_move_up">Subir</string>
+    <string name="plugin_settings_desc">Un modo de vista es un script de Lua que lee tus mensajes y los muestra de otra manera. Solo se ejecuta mientras lo estás viendo y nunca puede cambiar lo que escribiste.</string>
+    <string name="plugin_source_bundled">Incluido con Backtalk</string>
+    <string name="plugin_source_installed">Importado por ti</string>
     <!-- Reminder -->
     <string name="reminder_message_1">¿Cómo estuvo tu día? Tómate un momento para hablar contigo mismo.</string>
     <string name="reminder_message_10">Reflexiona sobre una pequeña victoria de tu día.</string>
@@ -367,6 +378,8 @@
     <string name="settings_lock_on_screen_off_desc">Bloquear la aplicación inmediatamente cuando se apaga la pantalla del teléfono</string>
     <string name="settings_lock_timeout">Tiempo de espera de bloqueo</string>
     <string name="settings_lock_timeout_desc">Cuánto tiempo permanece la aplicación desbloqueada en segundo plano</string>
+    <string name="settings_plugins">Modos de vista</string>
+    <string name="settings_plugins_desc">Elige qué lecturas alternativas aparecen en el menú del chat</string>
     <string name="settings_privacy_security">Privacidad y Seguridad</string>
     <string name="settings_reminder_interval">Frecuencia</string>
     <string name="settings_reminders">Recordatorios</string>

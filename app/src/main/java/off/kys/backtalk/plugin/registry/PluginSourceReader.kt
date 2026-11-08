@@ -19,4 +19,9 @@ interface PluginSourceReader {
 
     /** Stores an imported plugin under [pluginId]; false when it cannot be written. */
     fun writeUserPlugin(pluginId: String, text: String): Boolean
+
+    companion object {
+        /** A plugin bigger than this is refused on the way in and unreadable on the way out. */
+        const val MAX_SOURCE_BYTES = 512L * 1024L
+    }
 }

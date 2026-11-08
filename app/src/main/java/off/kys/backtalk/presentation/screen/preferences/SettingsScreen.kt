@@ -13,6 +13,7 @@ import off.kys.backtalk.presentation.screen.changelog.ChangelogScreen
 import off.kys.backtalk.presentation.screen.license.LicenseScreen
 import off.kys.backtalk.presentation.screen.onboarding.OnboardingScreen
 import off.kys.backtalk.presentation.screen.preferences.components.SettingsScreenContent
+import off.kys.backtalk.presentation.screen.plugins.PluginsScreen
 import off.kys.backtalk.R
 import off.kys.backtalk.presentation.screen.sync.SyncScreen
 import off.kys.backtalk.presentation.state.preferences.SettingsUiState
@@ -37,6 +38,7 @@ class SettingsScreen : Screen {
             onEvent = viewModel::onEvent,
             onNavigateBack = { navigator.pop() },
             onSyncClicked = { navigator += SyncScreen() },
+            onPluginsClicked = { navigator += PluginsScreen() },
             onChangelogClick = { navigator += ChangelogScreen() },
             onSeeOnboarding = { navigator.replaceAll(OnboardingScreen()) },
             onLicenseClicked = { navigator += LicenseScreen() },

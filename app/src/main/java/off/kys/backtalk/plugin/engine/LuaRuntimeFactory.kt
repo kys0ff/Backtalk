@@ -4,8 +4,10 @@ import off.kys.backtalk.plugin.api.ApiLimits
 import off.kys.backtalk.plugin.api.HostLib
 import off.kys.backtalk.plugin.api.JournalLib
 import off.kys.backtalk.plugin.model.PluginError
+import off.kys.backtalk.plugin.model.PluginManifest
 import off.kys.backtalk.plugin.model.PluginSource
 import off.kys.backtalk.plugin.registry.PluginSourceReader
+import org.luaj.vm2.Globals
 import org.luaj.vm2.LuaError
 import org.luaj.vm2.LuaValue
 import java.io.StringReader
@@ -22,10 +24,40 @@ class LuaRuntimeFactory(
 ) {
 
     fun create(source: PluginSource): PluginResult<PluginRuntime> {
-        val pluginId = source.pluginId
         val text = sources.read(source)
-            ?: return PluginResult.Failure(PluginError.Unreadable(pluginId))
+            ?: return PluginResult.Failure(PluginError.Unreadable(source.pluginId))
 
+        return when (val loaded = execute(source.pluginId, text)) {
+            is Loaded.Failed -> PluginResult.Failure(loaded.error)
+            is Loaded.Ready -> LuaCoercion.manifest(loaded.globals.get("meta"), source.pluginId, limits)
+                .map { manifest ->
+                    PluginRuntime(manifest, loaded.globals, loaded.watchdog, loaded.journal, limits)
+                }
+        }
+    }
+
+    /**
+     * Runs a script that is not filed away yet and keeps only its `meta`. Importing asks here before
+     * it writes a file, because until the plugin has a home its own `meta.id` is the only real name it
+     * has, so `name` is used purely to label anything that goes wrong.
+     */
+    fun inspect(name: String, text: String): PluginResult<PluginManifest> =
+        when (val loaded = execute(name, text)) {
+            is Loaded.Failed -> PluginResult.Failure(loaded.error)
+            is Loaded.Ready -> LuaCoercion.manifest(
+                meta = loaded.globals.get("meta"),
+                pluginId = name,
+                limits = limits,
+                enforceId = false
+            )
+        }
+
+    private sealed interface Loaded {
+        data class Ready(val globals: Globals, val watchdog: Watchdog, val journal: JournalLib) : Loaded
+        data class Failed(val error: PluginError) : Loaded
+    }
+
+    private fun execute(pluginId: String, text: String): Loaded {
         val watchdog = Watchdog(instructionBudget, deadlineMillis)
         val journal = JournalLib(limits)
         val globals = SandboxGlobals.create(watchdog, journal.table, HostLib(limits).table)
@@ -33,12 +65,12 @@ class LuaRuntimeFactory(
         val chunk = try {
             globals.load(StringReader(text), "=$pluginId")
         } catch (error: LuaError) {
-            return PluginResult.Failure(
+            return Loaded.Failed(
                 PluginError.CompileFailed(pluginId, error.message.orEmpty().ifBlank { "syntax error" })
             )
         }
         if (!chunk.isfunction()) {
-            return PluginResult.Failure(PluginError.CompileFailed(pluginId, "not a Lua chunk"))
+            return Loaded.Failed(PluginError.CompileFailed(pluginId, "not a Lua chunk"))
         }
 
         val error = try {
@@ -50,9 +82,6 @@ class LuaRuntimeFactory(
         } finally {
             watchdog.disarm()
         }
-        if (error != null) return PluginResult.Failure(error)
-
-        return LuaCoercion.manifest(globals.get("meta"), source, limits)
-            .map { manifest -> PluginRuntime(manifest, globals, watchdog, journal, limits) }
+        return error?.let { Loaded.Failed(it) } ?: Loaded.Ready(globals, watchdog, journal)
     }
 }

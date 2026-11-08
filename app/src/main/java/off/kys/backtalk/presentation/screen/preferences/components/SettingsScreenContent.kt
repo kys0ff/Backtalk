@@ -62,6 +62,7 @@ fun SettingsScreenContent(
     onEvent: (SettingsUiEvent) -> Unit,
     onNavigateBack: () -> Unit,
     onSyncClicked: () -> Unit,
+    onPluginsClicked: () -> Unit,
     onChangelogClick: () -> Unit,
     onSeeOnboarding: () -> Unit,
     onLicenseClicked: () -> Unit,
@@ -352,6 +353,17 @@ fun SettingsScreenContent(
                     icon = painterResource(R.drawable.round_visibility_off_24),
                     checked = state.disableContextMenuOnLongClick,
                     onCheckedChange = { onEvent(SettingsUiEvent.OnDisableContextMenuToggle(it)) }
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+                SettingsItem(
+                    label = stringResource(R.string.settings_plugins),
+                    supportingText = stringResource(R.string.settings_plugins_desc),
+                    icon = painterResource(R.drawable.round_thread_24px),
+                    onClick = onPluginsClicked
                 )
             }
 

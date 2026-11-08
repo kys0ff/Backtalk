@@ -289,6 +289,17 @@
     <string name="plugin_error_script">توقف نمط العرض بسبب خطأ</string>
     <string name="plugin_error_too_large">هناك عناصر كثيرة جدًا للعرض</string>
     <string name="plugin_error_unreadable">تعذّر قراءة ملف نمط العرض</string>
+    <string name="plugin_import">استيراد نمط عرض</string>
+    <string name="plugin_import_failed">تعذّر حفظ نمط العرض</string>
+    <string name="plugin_import_replaced">ملفك يحلّ محلّ نمط العرض المضمّن</string>
+    <string name="plugin_import_success">تم استيراد نمط العرض</string>
+    <string name="plugin_import_too_large">الملف كبير جدًا ليكون نمط عرض</string>
+    <string name="plugin_import_unreadable">تعذّر قراءة هذا الملف</string>
+    <string name="plugin_move_down">تحريك إلى الأسفل</string>
+    <string name="plugin_move_up">تحريك إلى الأعلى</string>
+    <string name="plugin_settings_desc">نمط العرض ملف Lua يقرأ رسائلك ويعرضها بطريقة أخرى. لا يعمل إلا أثناء مشاهدته، ولا يمكنه تغيير ما كتبته.</string>
+    <string name="plugin_source_bundled">مضمّن مع Backtalk</string>
+    <string name="plugin_source_installed">استوردته بنفسك</string>
     <!-- Reminder -->
     <string name="reminder_message_1">كيف كان يومك؟ خذ لحظة للتحدث مع نفسك.</string>
     <string name="reminder_message_10">فكر في فوز صغير حققته في يومك.</string>
@@ -373,6 +384,8 @@
     <string name="settings_lock_on_screen_off_desc">قفل التطبيق فورًا عند إيقاف تشغيل شاشة الهاتف</string>
     <string name="settings_lock_timeout">مهلة القفل</string>
     <string name="settings_lock_timeout_desc">المدة التي يظل فيها التطبيق مفتوحًا في الخلفية</string>
+    <string name="settings_plugins">أنماط العرض</string>
+    <string name="settings_plugins_desc">اختر القراءات البديلة التي تظهر في قائمة المحادثة</string>
     <string name="settings_privacy_security">الخصوصية والأمان</string>
     <string name="settings_reminder_interval">التكرار</string>
     <string name="settings_reminders">التذكيرات</string>

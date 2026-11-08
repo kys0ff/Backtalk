@@ -12,7 +12,6 @@ import off.kys.backtalk.plugin.model.OpenTarget
 import off.kys.backtalk.plugin.model.PluginError
 import off.kys.backtalk.plugin.model.PluginIcons
 import off.kys.backtalk.plugin.model.PluginManifest
-import off.kys.backtalk.plugin.model.PluginSource
 import off.kys.backtalk.plugin.model.QuotedBlock
 import off.kys.backtalk.plugin.model.Text
 import off.kys.backtalk.plugin.model.TextArg
@@ -38,15 +37,19 @@ object LuaCoercion {
     private val ID_PATTERN = Regex("[a-z0-9][a-z0-9_-]{0,39}")
     private val RESOURCE_KEY = Regex("[A-Za-z][A-Za-z0-9_]{0,63}")
 
+    /**
+     * @param pluginId the id the plugin is stored under.
+     * @param enforceId whether `meta.id` has to agree with it. An import is read before it is filed
+     * away, so there the id inside the script is the one that counts.
+     */
     fun manifest(
         meta: LuaValue,
-        source: PluginSource,
-        limits: ApiLimits = ApiLimits()
+        pluginId: String,
+        limits: ApiLimits = ApiLimits(),
+        enforceId: Boolean = true
     ): PluginResult<PluginManifest> {
-        val expectedId = source.pluginId
-
         fun invalid(reason: String) =
-            PluginResult.Failure(PluginError.InvalidManifest(expectedId, reason))
+            PluginResult.Failure(PluginError.InvalidManifest(pluginId, reason))
 
         val table = meta as? LuaTable ?: return invalid("the plugin has no meta table")
         fun string(name: String): String? = table.get(name).takeIf { it.isstring() }?.tojstring()
@@ -61,7 +64,9 @@ object LuaCoercion {
         if (apiVersion > MAX_API_VERSION) {
             return invalid("plugin requires apiVersion $apiVersion, this build supports $MAX_API_VERSION")
         }
-        if (id != expectedId) return invalid("meta.id '$id' does not match '$expectedId'")
+        if (enforceId && id != pluginId) {
+            return invalid("meta.id '$id' does not match '$pluginId'")
+        }
 
         // A menu label may name a string resource, be a literal, or carry the plugin's own
         // translations, so it is read with the same care as the text of a document.
@@ -77,12 +82,11 @@ object LuaCoercion {
                         ?.toboolean() ?: true,
                     apiVersion = apiVersion,
                     description = table.get("description").takeUnless(LuaValue::isnil)
-                        ?.let { reader.textValue(it, "meta.description") },
-                    source = source
+                        ?.let { reader.textValue(it, "meta.description") }
                 )
             )
         } catch (failure: CoercionFailure) {
-            PluginResult.Failure(PluginError.InvalidManifest(expectedId, failure.reason))
+            PluginResult.Failure(PluginError.InvalidManifest(pluginId, failure.reason))
         }
     }
 
