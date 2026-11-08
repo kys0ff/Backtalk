@@ -11,7 +11,7 @@ import off.kys.backtalk.util.AudioPlayer
 data class MessagesActions(
     val onEvent: (MessagesUiEvent) -> Unit = {},
     val onSettingsClick: () -> Unit = {},
-    val onThreadsClick: () -> Unit = {},
+    val onViewModeClick: (String) -> Unit = {},
     val onRemindersClick: () -> Unit = {},
     val onStatisticsClick: () -> Unit = {},
     val onStopAudio: () -> Unit = {},

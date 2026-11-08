@@ -57,10 +57,15 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import off.kys.backtalk.R
+import off.kys.backtalk.plugin.model.PluginEntry
+import off.kys.backtalk.plugin.registry.PluginRepository
 import off.kys.backtalk.presentation.components.HintTooltip
 import off.kys.backtalk.presentation.event.MessagesUiEvent
 import off.kys.backtalk.presentation.screen.messages.LocalMessagesActions
+import off.kys.backtalk.presentation.screen.viewmode.components.documentIcon
+import off.kys.backtalk.presentation.screen.viewmode.components.documentString
 import off.kys.backtalk.util.emptyString
+import org.koin.compose.koinInject
 
 /**
  * Composable function that displays the messages top bar, which dynamically switches between
@@ -384,6 +389,13 @@ private fun DefaultTopBar(
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val actions = LocalMessagesActions.current
+    val plugins = koinInject<PluginRepository>()
+    // Opening the menu reads cached manifests only; a plugin's code runs when its screen opens.
+    var viewModes by remember { mutableStateOf<List<PluginEntry>?>(null) }
+
+    LaunchedEffect(showMenu) {
+        if (showMenu) viewModes = plugins.enabledEntries()
+    }
 
     TopAppBar(
         title = {
@@ -433,14 +445,16 @@ private fun DefaultTopBar(
                                     TransformOrigin(pivotFractionX = 1f, pivotFractionY = 0f)
                             },
                     ) {
-                        MenuOption(
-                            label = stringResource(R.string.threads_title),
-                            icon = R.drawable.round_thread_24px,
-                            onClick = {
-                                showMenu = false
-                                actions.onThreadsClick()
-                            }
-                        )
+                        viewModes?.forEach { entry ->
+                            MenuOption(
+                                label = documentString(entry.title, emptyMap()) ?: entry.id,
+                                icon = documentIcon(entry.icon, R.drawable.round_thread_24px),
+                                onClick = {
+                                    showMenu = false
+                                    actions.onViewModeClick(entry.id)
+                                }
+                            )
+                        }
                         MenuOption(
                             label = stringResource(R.string.reminders_title),
                             icon = R.drawable.round_access_alarm_24,
