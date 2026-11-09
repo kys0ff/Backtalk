@@ -240,6 +240,8 @@ object LuaCoercion {
                 sourceId = table.requireString("from"),
                 replyCount = table.get("replyCount").takeIf { it.isnumber() }
                     ?.tolong()?.coerceIn(0, MAX_REPLY_COUNT),
+                author = table.textOrNull("author"),
+                caption = table.textOrNull("caption"),
                 onClick = table.get("onClick").takeIf { it.istable() }
                     ?.let { open(it.asTable("quoted onClick")) }
             )
@@ -261,6 +263,8 @@ object LuaCoercion {
                 "copy" -> ActionItem.Copy(icon(table, PluginIcons.COPY), label, table.requireString("from"))
                 "share" -> ActionItem.Share(icon(table, PluginIcons.SHARE), label, table.requireString("from"))
                 "open" -> ActionItem.Open(icon(table, PluginIcons.CHAT), label, open(table))
+                "scroll_to" ->
+                    ActionItem.ScrollTo(icon(table, PluginIcons.SCROLL), label, table.requireString("target"))
                 else -> invalid("unknown action '$kind'")
             }
         }
@@ -268,9 +272,10 @@ object LuaCoercion {
         private fun icon(table: LuaTable, fallback: String) =
             table.stringOrNull("icon") ?: fallback
 
+        /** An `open` that names no focus points at the plugin's own feed. */
         private fun open(table: LuaTable): OpenTarget = OpenTarget(
             pluginId = table.stringOrNull("plugin") ?: pluginId,
-            focusId = table.requireString("focus")
+            focusId = table.stringOrNull("focus").orEmpty()
         )
 
         /** A plugin label, whether it came from a document field or from `meta`. */

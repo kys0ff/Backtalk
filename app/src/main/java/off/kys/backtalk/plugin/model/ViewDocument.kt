@@ -117,8 +117,19 @@ data class TextBlock(val sourceId: String, val maxLines: Int?, val tier: TextTie
 /** Images and the voice bubble of a message, including playback wiring. */
 data class MediaBlock(val sourceId: String)
 
-data class QuotedBlock(val sourceId: String, val replyCount: Long?, val onClick: OpenTarget?)
+/**
+ * A quoted message. [author] and [caption] are labels the plugin chooses; the quote body itself is
+ * always the real message, resolved by the renderer.
+ */
+data class QuotedBlock(
+    val sourceId: String,
+    val replyCount: Long?,
+    val author: Text?,
+    val caption: Text?,
+    val onClick: OpenTarget?
+)
 
+/** Where a click lands. An empty [focusId] is the plugin's own feed. */
 data class OpenTarget(val pluginId: String, val focusId: String)
 
 sealed interface ActionItem {
@@ -143,5 +154,12 @@ sealed interface ActionItem {
         override val icon: String,
         override val label: Text?,
         val target: OpenTarget
+    ) : ActionItem
+
+    /** Moves the reader to another row of the same document, without leaving it. */
+    data class ScrollTo(
+        override val icon: String,
+        override val label: Text?,
+        val sourceId: String
     ) : ActionItem
 }

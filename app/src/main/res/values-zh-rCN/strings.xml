@@ -122,6 +122,7 @@
     <string name="chat_tag_prefix">#%1$s</string>
     <string name="chat_title">消息</string>
     <string name="chat_voice_message">语音消息</string>
+    <string name="chat_you">你</string>
     <!-- Common -->
     <string name="common_attach">附件</string>
     <string name="common_back">返回</string>

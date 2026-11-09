@@ -21,6 +21,7 @@ import off.kys.backtalk.plugin.model.TextRef
 import off.kys.backtalk.plugin.model.TextTier
 import off.kys.backtalk.plugin.model.ToneToken
 import off.kys.backtalk.plugin.model.ViewDocument
+import off.kys.backtalk.plugin.model.referencedIds
 import off.kys.backtalk.plugin.testing.LuaPluginHarness
 import off.kys.backtalk.plugin.testing.error
 import org.junit.Assert.assertEquals
@@ -328,6 +329,44 @@ class LuaCoercionTest {
             limits = ApiLimits().copy(maxListLength = 2)
         )
         assertTrue("$tooMany", tooMany is PluginError.TooLarge)
+    }
+
+    @Test
+    fun `a quote block labels itself and a scroll stays inside the document`() {
+        val view = document(
+            """
+            return { kind = "doc", body = { { kind = "list", items = { {
+              kind = "card", id = "7",
+              quoted = { kind = "quoted", from = "9", author = "@string/chat_you",
+                         caption = { i18n = { en = "[Image]" } } },
+              actions = { { act = "scroll_to", target = "9" },
+                          { act = "open", plugin = "gallery" } },
+            } } } } }
+            """
+        )
+        val card = view.feedCard()
+
+        val quoted = requireNotNull(card.quoted)
+        assertEquals(TextRef.Res("chat_you"), requireNotNull(quoted.author).ref)
+        assertEquals(
+            "[Image]",
+            (requireNotNull(quoted.caption).ref as TextRef.Localized).values["en"]
+        )
+        assertNull(quoted.onClick)
+
+        val scroll = card.actions[0] as ActionItem.ScrollTo
+        assertEquals("9", scroll.sourceId)
+        assertEquals("round_arrow_downward_24", scroll.icon)
+
+        val opening = card.actions[1] as ActionItem.Open
+        assertEquals("gallery", opening.target.pluginId)
+        assertEquals("", opening.target.focusId)
+
+        // The feed an open points back to is not a message, so only the quote and the target remain.
+        assertEquals(setOf("7", "9"), view.referencedIds())
+
+        val withoutTarget = """kind = "card", id = "1", actions = { { act = "scroll_to" } }"""
+        assertInvalid(withoutTarget, "'target' is required") { cardFailure(withoutTarget) }
     }
 
     @Test

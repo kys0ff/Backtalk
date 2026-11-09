@@ -7,7 +7,8 @@ package off.kys.backtalk.plugin.model
 fun ViewDocument.referencedIds(): Set<String> {
     val ids = mutableSetOf<String>()
     body.forEach { layout -> layout.addReferencedIdsTo(ids) }
-    return ids
+    // A focusless open names the plugin's own feed, and a feed is not a message.
+    return ids.filterTo(mutableSetOf()) { it.isNotEmpty() }
 }
 
 private fun Layout.addReferencedIdsTo(ids: MutableSet<String>) {
@@ -29,6 +30,7 @@ private fun Card.addReferencedIdsTo(ids: MutableSet<String>) {
             is ActionItem.Copy -> ids.add(action.sourceId)
             is ActionItem.Share -> ids.add(action.sourceId)
             is ActionItem.Open -> ids.add(action.target.focusId)
+            is ActionItem.ScrollTo -> ids.add(action.sourceId)
             is ActionItem.Label -> Unit
         }
     }

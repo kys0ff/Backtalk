@@ -57,14 +57,15 @@ internal fun DocumentCard(
     onOpen: (OpenTarget) -> Unit,
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
+    onScrollTo: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val style = cardStyle(card.appearance)
     when (card.variant) {
-        CardVariant.FEED -> FeedCard(card, style, messages, onOpen, onCopy, onShare, modifier)
-        CardVariant.DETAIL_HEAD -> HeadCard(card, style, messages, onOpen, onCopy, onShare, modifier)
-        CardVariant.DETAIL_REPLY -> ReplyCard(card, style, messages, onOpen, onCopy, onShare, modifier)
-        CardVariant.CELL -> CellCard(card, style, messages, onOpen, onCopy, onShare, modifier)
+        CardVariant.FEED -> FeedCard(card, style, messages, onOpen, onCopy, onShare, onScrollTo, modifier)
+        CardVariant.DETAIL_HEAD -> HeadCard(card, style, messages, onOpen, onCopy, onShare, onScrollTo, modifier)
+        CardVariant.DETAIL_REPLY -> ReplyCard(card, style, messages, onOpen, onCopy, onShare, onScrollTo, modifier)
+        CardVariant.CELL -> CellCard(card, style, messages, onOpen, onCopy, onShare, onScrollTo, modifier)
     }
 }
 
@@ -76,6 +77,7 @@ private fun FeedCard(
     onOpen: (OpenTarget) -> Unit,
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
+    onScrollTo: (String) -> Unit,
     modifier: Modifier
 ) {
     Column(
@@ -98,7 +100,7 @@ private fun FeedCard(
             if (card.avatar != Avatar.NONE) Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.fillMaxWidth()) {
                 HeaderLine(card, messages, bodyLarge = true)
-                CardBody(card, style, messages, onOpen, onCopy, onShare)
+                CardBody(card, style, messages, onOpen, onCopy, onShare, onScrollTo)
             }
         }
         CardDivider(closingDivider(card, style), MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
@@ -113,6 +115,7 @@ private fun HeadCard(
     onOpen: (OpenTarget) -> Unit,
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
+    onScrollTo: (String) -> Unit,
     modifier: Modifier
 ) {
     Column(
@@ -151,16 +154,17 @@ private fun HeadCard(
             onOpen,
             onCopy,
             onShare,
+            onScrollTo,
             quotedTop = 16.dp * style.density,
             badgeStyle = BadgeStyle.TIME
         )
 
         val divider = closingDivider(card, style)
         if (divider == DividerToken.NONE) {
-            CardActions(card, messages, onOpen, onCopy, onShare, Arrangement.spacedBy(24.dp))
+            CardActions(card, messages, onOpen, onCopy, onShare, onScrollTo, Arrangement.spacedBy(24.dp))
         } else {
             CardDivider(divider, MaterialTheme.colorScheme.outlineVariant, Modifier.padding(vertical = 16.dp))
-            CardActions(card, messages, onOpen, onCopy, onShare, Arrangement.SpaceAround)
+            CardActions(card, messages, onOpen, onCopy, onShare, onScrollTo, Arrangement.SpaceAround)
             CardDivider(divider, MaterialTheme.colorScheme.outlineVariant, Modifier.padding(top = 16.dp))
         }
     }
@@ -174,6 +178,7 @@ private fun ReplyCard(
     onOpen: (OpenTarget) -> Unit,
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
+    onScrollTo: (String) -> Unit,
     modifier: Modifier
 ) {
     Row(
@@ -209,7 +214,7 @@ private fun ReplyCard(
         ) {
             HeaderLine(card, messages, bodyLarge = false)
             Spacer(modifier = Modifier.height(2.dp))
-            CardBody(card, style, messages, onOpen, onCopy, onShare)
+            CardBody(card, style, messages, onOpen, onCopy, onShare, onScrollTo)
         }
     }
 }
@@ -222,6 +227,7 @@ private fun CellCard(
     onOpen: (OpenTarget) -> Unit,
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
+    onScrollTo: (String) -> Unit,
     modifier: Modifier
 ) {
     // A cell that was given its own box needs room between that box and the media, so it stops hugging it.
@@ -249,9 +255,10 @@ private fun CellCard(
             onOpen,
             onCopy,
             onShare,
+            onScrollTo,
             textMaxLines = card.text?.maxLines ?: 3
         )
-        CardActions(card, messages, onOpen, onCopy, onShare, Arrangement.spacedBy(12.dp))
+        CardActions(card, messages, onOpen, onCopy, onShare, onScrollTo, Arrangement.spacedBy(12.dp))
     }
 }
 
@@ -290,6 +297,7 @@ private fun CardBody(
     onOpen: (OpenTarget) -> Unit,
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
+    onScrollTo: (String) -> Unit,
     quotedTop: Dp = 12.dp,
     badgeStyle: BadgeStyle = BadgeStyle.LABEL,
     textMaxLines: Int? = null
@@ -327,6 +335,8 @@ private fun CardBody(
                 message = quoted,
                 modifier = Modifier.padding(top = quotedTop),
                 replyCount = block.replyCount?.toInt() ?: 0,
+                author = documentString(block.author, messages),
+                caption = documentString(block.caption, messages),
                 onClick = block.onClick?.let { target -> { onOpen(target) } }
             )
         }
@@ -361,7 +371,7 @@ private fun CardBody(
     }
 
     if (card.actions.isNotEmpty() && card.variant != CardVariant.DETAIL_HEAD) {
-        CardActions(card, messages, onOpen, onCopy, onShare, Arrangement.SpaceBetween)
+        CardActions(card, messages, onOpen, onCopy, onShare, onScrollTo, Arrangement.SpaceBetween)
     }
 }
 
@@ -372,6 +382,7 @@ private fun CardActions(
     onOpen: (OpenTarget) -> Unit,
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
+    onScrollTo: (String) -> Unit,
     arrangement: Arrangement.Horizontal
 ) {
     if (card.actions.isEmpty()) return
@@ -396,6 +407,8 @@ private fun CardActions(
                 }
 
                 is ActionItem.Open -> ActionIcon(icon, label) { onOpen(action.target) }
+
+                is ActionItem.ScrollTo -> ActionIcon(icon, label) { onScrollTo(action.sourceId) }
             }
         }
     }
@@ -463,6 +476,7 @@ private fun CardDivider(kind: DividerToken, color: Color, modifier: Modifier = M
 private fun actionIconFallback(action: ActionItem) = when (action) {
     is ActionItem.Copy -> R.drawable.round_content_copy_24
     is ActionItem.Share -> R.drawable.round_share_24
+    is ActionItem.ScrollTo -> R.drawable.round_arrow_downward_24
     else -> R.drawable.round_chat_bubble_outline_24
 }
 

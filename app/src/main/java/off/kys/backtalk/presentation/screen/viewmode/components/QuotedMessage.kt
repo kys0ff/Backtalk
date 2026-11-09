@@ -30,11 +30,18 @@ import off.kys.backtalk.common.lock.LocalDateFormatter
 import off.kys.backtalk.data.local.entity.MessageEntity
 import off.kys.backtalk.presentation.screen.messages.components.SmartText
 
+/**
+ * The quote box of a document row. A plugin may relabel who the quote is from and what a media-only
+ * quote is, and the chat screen's own placeholders are the defaults; the quoted text itself is always
+ * the real message.
+ */
 @Composable
 fun QuotedMessage(
     message: MessageEntity,
     modifier: Modifier = Modifier,
     replyCount: Int = 0,
+    author: String? = null,
+    caption: String? = null,
     onClick: (() -> Unit)? = null
 ) {
     val dateFormatter = LocalDateFormatter.current
@@ -72,7 +79,7 @@ fun QuotedMessage(
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = stringResource(R.string.threads_you),
+                    text = author ?: stringResource(R.string.chat_you),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -94,7 +101,7 @@ fun QuotedMessage(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = stringResource(R.string.chat_voice_message),
+                        text = caption ?: stringResource(R.string.chat_media_voice),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -109,7 +116,7 @@ fun QuotedMessage(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = stringResource(R.string.statistics_images),
+                        text = caption ?: stringResource(R.string.chat_media_image),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary
                     )

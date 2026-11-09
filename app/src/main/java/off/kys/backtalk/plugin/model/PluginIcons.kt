@@ -13,4 +13,5 @@ object PluginIcons {
     const val IMAGE = "round_image_24"
     const val VOICE = "round_keyboard_voice_24"
     const val PERSON = "round_person_24"
+    const val SCROLL = "round_arrow_downward_24"
 }

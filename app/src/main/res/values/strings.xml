@@ -123,6 +123,7 @@
     <string name="chat_tag_prefix">#%1$s</string>
     <string name="chat_title">Messages</string>
     <string name="chat_voice_message">Voice Message</string>
+    <string name="chat_you">You</string>
     <!-- Common -->
     <string name="common_attach">Attach</string>
     <string name="common_back">Back</string>

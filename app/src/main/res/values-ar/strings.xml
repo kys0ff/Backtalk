@@ -127,6 +127,7 @@
     <string name="chat_tag_prefix">#%1$s</string>
     <string name="chat_title">الرسائل</string>
     <string name="chat_voice_message">رسالة صوتية</string>
+    <string name="chat_you">أنت</string>
     <!-- Common -->
     <string name="common_attach">إرفاق</string>
     <string name="common_back">رجوع</string>

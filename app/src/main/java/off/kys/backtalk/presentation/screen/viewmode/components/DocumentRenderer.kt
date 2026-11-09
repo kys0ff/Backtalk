@@ -14,9 +14,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import off.kys.backtalk.data.local.entity.MessageEntity
 import off.kys.backtalk.plugin.model.Card
 import off.kys.backtalk.plugin.model.Layout
@@ -29,6 +31,8 @@ import off.kys.backtalk.plugin.model.ViewDocument
  * a plugin can ask for any combination of feeds, threads, grids and timelines without ever creating a
  * scrollable inside a scrollable. A layout heading is a row of its own, pinned only when the plugin
  * asks for it and drawn on an opaque surface so the cards sliding under it stay hidden.
+ * A `scroll_to` action is resolved here, because this is the only place that knows which row a
+ * message id ended up in.
  */
 @Composable
 fun DocumentRenderer(
@@ -42,6 +46,11 @@ fun DocumentRenderer(
     listState: LazyListState = rememberLazyListState()
 ) {
     val rows = remember(document) { document.renderRows() }
+    val firstRowOf = remember(rows) { rows.buildRowIndex() }
+    val scrollScope = rememberCoroutineScope()
+    val onScrollTo: (String) -> Unit = { id ->
+        firstRowOf[id]?.let { index -> scrollScope.launch { listState.animateScrollToItem(index) } }
+    }
 
     if (rows.isEmpty()) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -68,12 +77,13 @@ fun DocumentRenderer(
                         messages = messages,
                         onOpen = onOpen,
                         onCopy = onCopy,
-                        onShare = onShare
+                        onShare = onShare,
+                        onScrollTo = onScrollTo
                     )
                 }
 
                 is RenderRow.GridRow -> item(key = row.key) {
-                    RowOfCells(row, messages, onOpen, onCopy, onShare)
+                    RowOfCells(row, messages, onOpen, onCopy, onShare, onScrollTo)
                 }
             }
         }
@@ -107,7 +117,8 @@ private fun RowOfCells(
     messages: Map<String, MessageEntity>,
     onOpen: (OpenTarget) -> Unit,
     onCopy: (String) -> Unit,
-    onShare: (String) -> Unit
+    onShare: (String) -> Unit,
+    onScrollTo: (String) -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -126,7 +137,8 @@ private fun RowOfCells(
                         messages = messages,
                         onOpen = onOpen,
                         onCopy = onCopy,
-                        onShare = onShare
+                        onShare = onShare,
+                        onScrollTo = onScrollTo
                     )
                 }
             }
@@ -175,6 +187,21 @@ private fun ViewDocument.renderRows(): List<RenderRow> {
 }
 
 private fun cardKey(layoutIndex: Int, index: Int, card: Card) = "c$layoutIndex-$index-${card.id}"
+
+/**
+ * The row each message first appears in. A document may repeat a message, and jumping to the copy the
+ * reader already scrolled past is the one thing a scroll target should not do.
+ */
+private fun List<RenderRow>.buildRowIndex(): Map<String, Int> {
+    val firstRowOf = mutableMapOf<String, Int>()
+    forEachIndexed { index, row ->
+        if (row is RenderRow.CardRow) {
+            val id = row.card.id
+            if (!firstRowOf.containsKey(id)) firstRowOf[id] = index
+        }
+    }
+    return firstRowOf
+}
 
 /** LazyColumn refuses duplicate keys, and a plugin is allowed to repeat a message in one document. */
 private fun distinctKeys(rows: List<RenderRow>): List<RenderRow> {

@@ -124,6 +124,7 @@
     <string name="chat_tag_prefix">#%1$s</string>
     <string name="chat_title">Mensajes</string>
     <string name="chat_voice_message">Mensaje de voz</string>
+    <string name="chat_you">Tú</string>
     <!-- Common -->
     <string name="common_attach">Adjuntar</string>
     <string name="common_back">Atrás</string>
