@@ -56,6 +56,8 @@ class ViewModeScreen(
     private val focusId: String? = null
 ) : Screen {
 
+    override val key: String = viewModeKey(pluginId, focusId)
+
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     override fun Content() {
@@ -113,7 +115,7 @@ class ViewModeScreen(
                     document = document,
                     messages = state.messages,
                     onOpen = { target ->
-                        navigator.push(ViewModeScreen(target.pluginId, target.focusId))
+                        openViewMode(navigator, target.pluginId, target.focusId)
                     },
                     onCopy = { text -> context.copyToClipboard(text) },
                     onShare = { text -> context.shareText(text) },
