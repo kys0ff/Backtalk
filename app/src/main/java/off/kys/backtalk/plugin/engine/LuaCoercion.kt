@@ -134,14 +134,24 @@ object LuaCoercion {
         private fun layout(value: LuaValue): Layout {
             val table = value.asTable("layout")
             countNode()
+            val title = table.textOrNull("title")
+            val sticky = table.boolOrNull("sticky", false)
             return when (table.requireKind()) {
-                "list" -> Layout.Feed(cards(table, CardVariant.FEED))
-                "thread" -> Layout.Thread(cards(table, CardVariant.DETAIL_REPLY, CardVariant.DETAIL_HEAD))
+                "list" -> Layout.Feed(cards(table, CardVariant.FEED), title, sticky)
+                "thread" -> Layout.Thread(
+                    items = cards(table, CardVariant.DETAIL_REPLY, CardVariant.DETAIL_HEAD),
+                    title = title,
+                    sticky = sticky
+                )
+
                 "grid" -> Layout.Grid(
                     items = cards(table, CardVariant.CELL),
-                    columns = table.intOrNull("columns", 2, 1, 6)
+                    columns = table.intOrNull("columns", 2, 1, 6),
+                    title = title,
+                    sticky = sticky
                 )
-                "timeline" -> Layout.Timeline(timelineGroups(table))
+
+                "timeline" -> Layout.Timeline(timelineGroups(table), title, sticky)
                 else -> invalid("unknown layout kind '${table.kindOrNull()}'")
             }
         }
@@ -152,7 +162,11 @@ object LuaCoercion {
             return (1..count).map { index ->
                 val group = groups.get(index).asTable("timeline group")
                 countNode()
-                TimelineGroup(title = group.textOrNull("title"), items = cards(group, CardVariant.FEED))
+                TimelineGroup(
+                    title = group.textOrNull("title"),
+                    sticky = group.boolOrNull("sticky", false),
+                    items = cards(group, CardVariant.FEED)
+                )
             }
         }
 

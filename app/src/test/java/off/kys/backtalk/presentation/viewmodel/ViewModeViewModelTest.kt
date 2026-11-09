@@ -212,7 +212,9 @@ class ViewModeViewModelTest {
                             actions = emptyList(),
                             onClick = null
                         )
-                    )
+                    ),
+                    title = null,
+                    sticky = false
                 )
             )
         )

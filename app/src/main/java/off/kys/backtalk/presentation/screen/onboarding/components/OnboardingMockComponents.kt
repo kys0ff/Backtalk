@@ -265,7 +265,9 @@ private fun viewModesMockDocument() = ViewDocument(
                     ),
                     onClick = OpenTarget(pluginId = "threads", focusId = "1")
                 )
-            )
+            ),
+            title = null,
+            sticky = false
         )
     )
 )

@@ -8,17 +8,42 @@ data class ViewDocument(
 )
 
 sealed interface Layout {
-    data class Feed(val items: List<Card>) : Layout
+
+    /** A heading drawn above this layout, or null when the plugin wants none. */
+    val title: Text?
+
+    /** Whether that heading stays pinned while the rows under it scroll past. */
+    val sticky: Boolean
+
+    data class Feed(
+        val items: List<Card>,
+        override val title: Text?,
+        override val sticky: Boolean
+    ) : Layout
 
     /** One conversation: the first card is the head, the rest are replies hanging off it. */
-    data class Thread(val items: List<Card>) : Layout
+    data class Thread(
+        val items: List<Card>,
+        override val title: Text?,
+        override val sticky: Boolean
+    ) : Layout
 
-    data class Grid(val items: List<Card>, val columns: Int) : Layout
+    data class Grid(
+        val items: List<Card>,
+        val columns: Int,
+        override val title: Text?,
+        override val sticky: Boolean
+    ) : Layout
 
-    data class Timeline(val groups: List<TimelineGroup>) : Layout
+    /** Each group brings its own heading; [title] and [sticky] head the whole timeline. */
+    data class Timeline(
+        val groups: List<TimelineGroup>,
+        override val title: Text?,
+        override val sticky: Boolean
+    ) : Layout
 }
 
-data class TimelineGroup(val title: Text?, val items: List<Card>)
+data class TimelineGroup(val title: Text?, val sticky: Boolean, val items: List<Card>)
 
 enum class CardVariant { FEED, DETAIL_HEAD, DETAIL_REPLY, CELL }
 

@@ -133,6 +133,36 @@ class LuaCoercionTest {
     }
 
     @Test
+    fun `a layout heads itself and can pin that heading`() {
+        val body = document(
+            """
+            return { kind = "doc", body = {
+                     { kind = "list", title = "Feed", sticky = true, items = { { kind = "card", id = "1" } } },
+                     { kind = "thread", title = "Post", items = { { kind = "card", id = "1" } } },
+                     { kind = "grid", title = "Cells", items = { { kind = "card", id = "1" } } },
+                     { kind = "timeline", groups = {
+                       { title = "March", sticky = true, items = { { kind = "card", id = "1" } } },
+                       { items = {} } } } } }
+            """
+        ).body
+
+        val feed = body[0] as Layout.Feed
+        assertEquals("Feed", literal(feed.title))
+        assertTrue(feed.sticky)
+        assertEquals("Post", literal((body[1] as Layout.Thread).title))
+        assertEquals(false, (body[1] as Layout.Thread).sticky)
+        assertEquals("Cells", literal((body[2] as Layout.Grid).title))
+        assertEquals(false, (body[2] as Layout.Grid).sticky)
+
+        val timeline = body[3] as Layout.Timeline
+        assertNull(timeline.title)
+        assertEquals(false, timeline.sticky)
+        assertTrue(timeline.groups[0].sticky)
+        assertNull(timeline.groups[1].title)
+        assertEquals(false, timeline.groups[1].sticky)
+    }
+
+    @Test
     fun `timestamps become native date arguments`() {
         val card = document(
             """

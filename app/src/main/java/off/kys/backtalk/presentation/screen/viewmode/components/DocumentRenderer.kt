@@ -8,9 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -27,7 +27,8 @@ import off.kys.backtalk.plugin.model.ViewDocument
 /**
  * Draws a whole view document in a single scrolling list. Layouts are flattened rather than nested, so
  * a plugin can ask for any combination of feeds, threads, grids and timelines without ever creating a
- * scrollable inside a scrollable.
+ * scrollable inside a scrollable. A layout heading is a row of its own, pinned only when the plugin
+ * asks for it and drawn on an opaque surface so the cards sliding under it stay hidden.
  */
 @Composable
 fun DocumentRenderer(
@@ -53,25 +54,50 @@ fun DocumentRenderer(
     }
 
     LazyColumn(modifier = modifier, state = listState) {
-        items(items = rows, key = { it.key }) { row ->
+        rows.forEach { row ->
             when (row) {
-                is RenderRow.Header -> Text(
-                    text = documentString(row.title, messages).orEmpty(),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
-                )
+                is RenderRow.Header -> if (row.sticky) {
+                    stickyHeader(key = row.key) { StickyHeader(row.title, messages) }
+                } else {
+                    item(key = row.key) { Header(row.title, messages) }
+                }
 
-                is RenderRow.CardRow -> DocumentCard(
-                    card = row.card,
-                    messages = messages,
-                    onOpen = onOpen,
-                    onCopy = onCopy,
-                    onShare = onShare
-                )
+                is RenderRow.CardRow -> item(key = row.key) {
+                    DocumentCard(
+                        card = row.card,
+                        messages = messages,
+                        onOpen = onOpen,
+                        onCopy = onCopy,
+                        onShare = onShare
+                    )
+                }
 
-                is RenderRow.GridRow -> RowOfCells(row, messages, onOpen, onCopy, onShare)
+                is RenderRow.GridRow -> item(key = row.key) {
+                    RowOfCells(row, messages, onOpen, onCopy, onShare)
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun Header(title: DocumentText, messages: Map<String, MessageEntity>) {
+    Text(
+        text = documentString(title, messages).orEmpty(),
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
+    )
+}
+
+/** A pinned heading has to hide what scrolls under it, so it carries its own opaque background. */
+@Composable
+private fun StickyHeader(title: DocumentText, messages: Map<String, MessageEntity>) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 2.dp
+    ) {
+        Header(title, messages)
     }
 }
 
@@ -111,7 +137,11 @@ private fun RowOfCells(
 private sealed interface RenderRow {
     val key: String
 
-    data class Header(val title: DocumentText, override val key: String) : RenderRow
+    data class Header(
+        val title: DocumentText,
+        override val key: String,
+        val sticky: Boolean
+    ) : RenderRow
     data class CardRow(val card: Card, override val key: String) : RenderRow
     data class GridRow(val cards: List<Card>, val columns: Int, override val key: String) : RenderRow
 }
@@ -119,6 +149,7 @@ private sealed interface RenderRow {
 private fun ViewDocument.renderRows(): List<RenderRow> {
     val rows = mutableListOf<RenderRow>()
     body.forEachIndexed { layoutIndex, layout ->
+        layout.title?.let { rows += RenderRow.Header(it, "h$layoutIndex", layout.sticky) }
         when (layout) {
             is Layout.Feed -> layout.items.forEachIndexed { index, card ->
                 rows += RenderRow.CardRow(card, cardKey(layoutIndex, index, card))
@@ -133,7 +164,7 @@ private fun ViewDocument.renderRows(): List<RenderRow> {
             }
 
             is Layout.Timeline -> layout.groups.forEachIndexed { groupIndex, group ->
-                group.title?.let { title -> rows += RenderRow.Header(title, "h$layoutIndex-$groupIndex") }
+                group.title?.let { rows += RenderRow.Header(it, "h$layoutIndex-$groupIndex", group.sticky) }
                 group.items.forEachIndexed { index, card ->
                     rows += RenderRow.CardRow(card, cardKey(layoutIndex, groupIndex * 1000 + index, card))
                 }
