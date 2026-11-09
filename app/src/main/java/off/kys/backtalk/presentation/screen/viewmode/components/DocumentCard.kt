@@ -37,15 +37,18 @@ import off.kys.backtalk.plugin.model.ActionItem
 import off.kys.backtalk.plugin.model.Avatar
 import off.kys.backtalk.plugin.model.Card
 import off.kys.backtalk.plugin.model.CardVariant
+import off.kys.backtalk.plugin.model.DividerToken
 import off.kys.backtalk.plugin.model.OpenTarget
+import off.kys.backtalk.plugin.model.SurfaceToken
 import off.kys.backtalk.plugin.model.TextBlock
 import off.kys.backtalk.plugin.model.TextTier
 import off.kys.backtalk.presentation.screen.messages.components.SmartText
 import org.koin.compose.koinInject
 
 /**
- * Draws one document row. The plugin chose the shape, every value shown here is resolved from the real
- * message, so edited text, caption suppression and date formats behave exactly as they do in chat.
+ * Draws one document row. The plugin chose the shape and may have named an appearance, but every value
+ * shown here is resolved from the real message, so edited text, caption suppression and date formats
+ * behave exactly as they do in chat.
  */
 @Composable
 internal fun DocumentCard(
@@ -56,17 +59,19 @@ internal fun DocumentCard(
     onShare: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val style = cardStyle(card.appearance)
     when (card.variant) {
-        CardVariant.FEED -> FeedCard(card, messages, onOpen, onCopy, onShare, modifier)
-        CardVariant.DETAIL_HEAD -> HeadCard(card, messages, onOpen, onCopy, onShare, modifier)
-        CardVariant.DETAIL_REPLY -> ReplyCard(card, messages, onOpen, onCopy, onShare, modifier)
-        CardVariant.CELL -> CellCard(card, messages, onOpen, onCopy, onShare, modifier)
+        CardVariant.FEED -> FeedCard(card, style, messages, onOpen, onCopy, onShare, modifier)
+        CardVariant.DETAIL_HEAD -> HeadCard(card, style, messages, onOpen, onCopy, onShare, modifier)
+        CardVariant.DETAIL_REPLY -> ReplyCard(card, style, messages, onOpen, onCopy, onShare, modifier)
+        CardVariant.CELL -> CellCard(card, style, messages, onOpen, onCopy, onShare, modifier)
     }
 }
 
 @Composable
 private fun FeedCard(
     card: Card,
+    style: CardStyle,
     messages: Map<String, MessageEntity>,
     onOpen: (OpenTarget) -> Unit,
     onCopy: (String) -> Unit,
@@ -76,38 +81,47 @@ private fun FeedCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .then(clickModifier(card, onOpen))
+            .cardSurface(style)
+            .then(clickModifier(card, onOpen)),
+        horizontalAlignment = style.alignment
     ) {
         Row(
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
+            modifier = Modifier.padding(
+                start = 16.dp,
+                end = 16.dp,
+                top = 12.dp * style.density,
+                bottom = 8.dp * style.density
+            ),
             verticalAlignment = Alignment.Top
         ) {
             CardAvatar(card.avatar, 42.dp, 8.dp)
             if (card.avatar != Avatar.NONE) Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.fillMaxWidth()) {
                 HeaderLine(card, messages, bodyLarge = true)
-                CardBody(card, messages, onOpen, onCopy, onShare)
+                CardBody(card, style, messages, onOpen, onCopy, onShare)
             }
         }
-        if (card.divider) {
-            HorizontalDivider(
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-            )
-        }
+        CardDivider(closingDivider(card, style), MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     }
 }
 
 @Composable
 private fun HeadCard(
     card: Card,
+    style: CardStyle,
     messages: Map<String, MessageEntity>,
     onOpen: (OpenTarget) -> Unit,
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
     modifier: Modifier
 ) {
-    Column(modifier = modifier.fillMaxWidth().padding(16.dp)) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .cardSurface(style)
+            .padding(16.dp * style.density),
+        horizontalAlignment = style.alignment
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             CardAvatar(card.avatar, 48.dp, 10.dp)
             if (card.avatar != Avatar.NONE) Spacer(modifier = Modifier.width(12.dp))
@@ -129,23 +143,25 @@ private fun HeadCard(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-        CardBody(card, messages, onOpen, onCopy, onShare, quotedTop = 16.dp, badgeStyle = BadgeStyle.TIME)
+        Spacer(modifier = Modifier.height(16.dp * style.density))
+        CardBody(
+            card,
+            style,
+            messages,
+            onOpen,
+            onCopy,
+            onShare,
+            quotedTop = 16.dp * style.density,
+            badgeStyle = BadgeStyle.TIME
+        )
 
-        if (card.divider) {
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 16.dp),
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant
-            )
-            CardActions(card, messages, onOpen, onCopy, onShare, Arrangement.SpaceAround)
-            HorizontalDivider(
-                modifier = Modifier.padding(top = 16.dp),
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant
-            )
-        } else {
+        val divider = closingDivider(card, style)
+        if (divider == DividerToken.NONE) {
             CardActions(card, messages, onOpen, onCopy, onShare, Arrangement.spacedBy(24.dp))
+        } else {
+            CardDivider(divider, MaterialTheme.colorScheme.outlineVariant, Modifier.padding(vertical = 16.dp))
+            CardActions(card, messages, onOpen, onCopy, onShare, Arrangement.SpaceAround)
+            CardDivider(divider, MaterialTheme.colorScheme.outlineVariant, Modifier.padding(top = 16.dp))
         }
     }
 }
@@ -153,6 +169,7 @@ private fun HeadCard(
 @Composable
 private fun ReplyCard(
     card: Card,
+    style: CardStyle,
     messages: Map<String, MessageEntity>,
     onOpen: (OpenTarget) -> Unit,
     onCopy: (String) -> Unit,
@@ -162,6 +179,7 @@ private fun ReplyCard(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .cardSurface(style)
             .padding(horizontal = 16.dp)
             .height(IntrinsicSize.Min)
     ) {
@@ -176,17 +194,22 @@ private fun ReplyCard(
                         .fillMaxHeight()
                         .width(2.dp)
                         .padding(vertical = 2.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant
+                    color = style.accentColor
                 )
             }
         }
 
         if (card.avatar != Avatar.NONE) Spacer(modifier = Modifier.width(12.dp))
 
-        Column(modifier = Modifier.padding(bottom = 12.dp).then(clickModifier(card, onOpen))) {
+        Column(
+            modifier = Modifier
+                .padding(bottom = 12.dp * style.density)
+                .then(clickModifier(card, onOpen)),
+            horizontalAlignment = style.alignment
+        ) {
             HeaderLine(card, messages, bodyLarge = false)
             Spacer(modifier = Modifier.height(2.dp))
-            CardBody(card, messages, onOpen, onCopy, onShare)
+            CardBody(card, style, messages, onOpen, onCopy, onShare)
         }
     }
 }
@@ -194,17 +217,22 @@ private fun ReplyCard(
 @Composable
 private fun CellCard(
     card: Card,
+    style: CardStyle,
     messages: Map<String, MessageEntity>,
     onOpen: (OpenTarget) -> Unit,
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
     modifier: Modifier
 ) {
+    // A cell that was given its own box needs room between that box and the media, so it stops hugging it.
+    val inner = if (style.surface == SurfaceToken.NONE) 4.dp else 12.dp
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(4.dp)
-            .then(clickModifier(card, onOpen))
+            .cardSurface(style)
+            .padding(inner * style.density)
+            .then(clickModifier(card, onOpen)),
+        horizontalAlignment = style.alignment
     ) {
         card.title?.let { title ->
             Text(
@@ -214,7 +242,15 @@ private fun CellCard(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        CardBody(card, messages, onOpen, onCopy, onShare, textMaxLines = card.text?.maxLines ?: 3)
+        CardBody(
+            card,
+            style,
+            messages,
+            onOpen,
+            onCopy,
+            onShare,
+            textMaxLines = card.text?.maxLines ?: 3
+        )
         CardActions(card, messages, onOpen, onCopy, onShare, Arrangement.spacedBy(12.dp))
     }
 }
@@ -249,6 +285,7 @@ private fun HeaderLine(card: Card, messages: Map<String, MessageEntity>, bodyLar
 @Composable
 private fun CardBody(
     card: Card,
+    style: CardStyle,
     messages: Map<String, MessageEntity>,
     onOpen: (OpenTarget) -> Unit,
     onCopy: (String) -> Unit,
@@ -262,13 +299,15 @@ private fun CardBody(
     card.text?.let { block ->
         val text = displayMessageText(block, messages[block.sourceId] ?: message)
         if (text.isNotEmpty()) {
+            val blockStyle = bodyTextStyle(block.tier, style, card.variant)
             SmartText(
                 text = text,
-                style = textStyle(block, card.variant),
+                style = blockStyle,
+                color = style.bodyColor,
                 maxLines = textMaxLines ?: block.maxLines ?: Int.MAX_VALUE,
                 overflow = TextOverflow.Ellipsis,
-                lineHeight = if (block.tier == TextTier.HEADLINE) {
-                    MaterialTheme.typography.headlineSmall.lineHeight
+                lineHeight = if (block.tier == TextTier.HEADLINE || block.tier == TextTier.LEAD) {
+                    blockStyle.lineHeight
                 } else {
                     TextUnit.Unspecified
                 }
@@ -311,11 +350,11 @@ private fun CardBody(
         }
     }
 
-    if (card.divider && card.variant != CardVariant.DETAIL_HEAD && card.variant != CardVariant.FEED) {
-        HorizontalDivider(
-            modifier = Modifier.padding(top = 8.dp),
-            thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+    if (card.variant != CardVariant.DETAIL_HEAD && card.variant != CardVariant.FEED) {
+        CardDivider(
+            closingDivider(card, style),
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+            Modifier.padding(top = 8.dp)
         )
     }
 
@@ -403,13 +442,20 @@ private fun displayMessageText(block: TextBlock, message: MessageEntity?): Strin
     return if ((hasImages || hasVoice) && captions.isRestricted(text)) "" else text
 }
 
+/** The line a card closes with: only when the row asked for one and its appearance allows it. */
+private fun closingDivider(card: Card, style: CardStyle) =
+    if (card.divider) style.divider else DividerToken.NONE
+
 @Composable
-private fun textStyle(block: TextBlock, variant: CardVariant) = when (block.tier) {
-    TextTier.HEADLINE -> MaterialTheme.typography.headlineSmall
-    TextTier.BODY -> when (variant) {
-        CardVariant.CELL -> MaterialTheme.typography.bodyMedium
-        else -> MaterialTheme.typography.bodyLarge
-    }
+private fun CardDivider(kind: DividerToken, color: Color, modifier: Modifier = Modifier) {
+    if (kind == DividerToken.NONE) return
+    HorizontalDivider(
+        modifier = modifier.then(
+            if (kind == DividerToken.INSET) Modifier.padding(start = 16.dp) else Modifier
+        ),
+        thickness = 0.5.dp,
+        color = color
+    )
 }
 
 private fun actionIconFallback(action: ActionItem) = when (action) {

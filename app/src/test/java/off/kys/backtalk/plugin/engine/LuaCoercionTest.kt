@@ -2,15 +2,23 @@ package off.kys.backtalk.plugin.engine
 
 import off.kys.backtalk.plugin.api.ApiLimits
 import off.kys.backtalk.plugin.model.ActionItem
+import off.kys.backtalk.plugin.model.AccentToken
+import off.kys.backtalk.plugin.model.AlignToken
 import off.kys.backtalk.plugin.model.Avatar
 import off.kys.backtalk.plugin.model.CardVariant
 import off.kys.backtalk.plugin.model.DateStyle
+import off.kys.backtalk.plugin.model.DensityToken
+import off.kys.backtalk.plugin.model.DividerToken
 import off.kys.backtalk.plugin.model.Layout
 import off.kys.backtalk.plugin.model.PluginError
+import off.kys.backtalk.plugin.model.ShapeToken
+import off.kys.backtalk.plugin.model.SizeToken
+import off.kys.backtalk.plugin.model.SurfaceToken
 import off.kys.backtalk.plugin.model.Text
 import off.kys.backtalk.plugin.model.TextArg
 import off.kys.backtalk.plugin.model.TextRef
 import off.kys.backtalk.plugin.model.TextTier
+import off.kys.backtalk.plugin.model.ToneToken
 import off.kys.backtalk.plugin.model.ViewDocument
 import off.kys.backtalk.plugin.testing.LuaPluginHarness
 import off.kys.backtalk.plugin.testing.error
@@ -227,6 +235,8 @@ class LuaCoercionTest {
             "title = \"x\"" to "'id' is required",
             "kind = \"card\", id = \"1\", avatar = \"batman\"" to "unknown avatar",
             "kind = \"card\", id = \"1\", variant = \"tall\"" to "unknown card variant",
+            "kind = \"card\", id = \"1\", appearance = { surface = \"bubble\" }" to "unknown surface",
+            "kind = \"card\", id = \"1\", appearance = { align = \"middle\" }" to "unknown align",
             "kind = \"card\", id = \"1\", text = { kind = \"text\", from = \"1\", style = \"loud\" }"
                 to "unknown text style",
             "kind = \"card\", id = \"1\", subtitle = { text = \"x\", args = { { ts = \"1\", date = \"thread\" } } }"
@@ -255,6 +265,38 @@ class LuaCoercionTest {
         assertTrue("$what -> $error", error is PluginError.InvalidDocument)
         val reason = (error as PluginError.InvalidDocument).reason
         assertTrue("'$fragment' missing in '$reason'", reason.contains(fragment))
+    }
+
+    @Test
+    fun `appearance tokens arrive as words the renderer owns`() {
+        val card = cardDocument(
+            """
+            kind = "card", id = "1",
+            appearance = { surface = "card", accent = "tertiary", tone = "muted", size = "prominent",
+                           density = "roomy", shape = "pill", align = "center", divider = "inset" },
+            text = { kind = "text", from = "1", style = "lead" }
+            """.trimIndent()
+        ).feedCard()
+
+        val appearance = requireNotNull(card.appearance)
+        assertEquals(SurfaceToken.CARD, appearance.surface)
+        assertEquals(AccentToken.TERTIARY, appearance.accent)
+        assertEquals(ToneToken.MUTED, appearance.tone)
+        assertEquals(SizeToken.PROMINENT, appearance.size)
+        assertEquals(DensityToken.ROOMY, appearance.density)
+        assertEquals(ShapeToken.PILL, appearance.shape)
+        assertEquals(AlignToken.CENTER, appearance.align)
+        assertEquals(DividerToken.INSET, appearance.divider)
+        assertEquals(TextTier.LEAD, requireNotNull(card.text).tier)
+
+        val plain = cardDocument("""kind = "card", id = "1", text = { kind = "text", from = "1" }""").feedCard()
+        assertNull(plain.appearance)
+        assertEquals(TextTier.BODY, requireNotNull(plain.text).tier)
+
+        val caption = cardDocument(
+            """kind = "card", id = "1", text = { kind = "text", from = "1", style = "caption" }"""
+        ).feedCard()
+        assertEquals(TextTier.CAPTION, requireNotNull(caption.text).tier)
     }
 
     @Test

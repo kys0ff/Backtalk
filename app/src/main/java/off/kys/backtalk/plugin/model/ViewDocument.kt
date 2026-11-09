@@ -45,11 +45,43 @@ sealed interface Layout {
 
 data class TimelineGroup(val title: Text?, val sticky: Boolean, val items: List<Card>)
 
+/**
+ * How a card should look, named from a closed vocabulary. A plugin picks words; the renderer owns every
+ * colour, corner and gap, so a script can restyle a row without ever reaching for a dp or a hex value.
+ */
+data class Appearance(
+    val surface: SurfaceToken?,
+    val accent: AccentToken?,
+    val tone: ToneToken?,
+    val size: SizeToken?,
+    val density: DensityToken?,
+    val shape: ShapeToken?,
+    val align: AlignToken?,
+    val divider: DividerToken?
+)
+
+enum class SurfaceToken { NONE, CARD, OUTLINE, ELEVATED }
+
+/** The colour a card's own border and connector are drawn with. */
+enum class AccentToken { PRIMARY, SECONDARY, TERTIARY, ERROR, OUTLINE }
+
+enum class ToneToken { DEFAULT, MUTED, EMPHASIZED }
+
+enum class SizeToken { COMPACT, NORMAL, PROMINENT }
+
+enum class DensityToken { TIGHT, NORMAL, ROOMY }
+
+enum class ShapeToken { SQUARE, ROUNDED, PILL }
+
+enum class AlignToken { START, CENTER, END }
+
+enum class DividerToken { NONE, LINE, INSET }
+
 enum class CardVariant { FEED, DETAIL_HEAD, DETAIL_REPLY, CELL }
 
 enum class Avatar { PERSON_PRIMARY, PERSON_SECONDARY, NONE }
 
-enum class TextTier { BODY, HEADLINE }
+enum class TextTier { BODY, HEADLINE, LEAD, CAPTION }
 
 /**
  * A row of a view mode. Everything that must stay correct for the user's locale or privacy rules is
@@ -59,6 +91,7 @@ data class Card(
     val id: String,
     val variant: CardVariant,
     val avatar: Avatar,
+    val appearance: Appearance?,
     val title: Text?,
     val subtitle: Text?,
     val connector: Boolean,

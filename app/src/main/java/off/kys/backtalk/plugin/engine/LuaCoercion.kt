@@ -2,10 +2,15 @@ package off.kys.backtalk.plugin.engine
 
 import off.kys.backtalk.plugin.api.ApiLimits
 import off.kys.backtalk.plugin.model.ActionItem
+import off.kys.backtalk.plugin.model.AccentToken
+import off.kys.backtalk.plugin.model.AlignToken
+import off.kys.backtalk.plugin.model.Appearance
 import off.kys.backtalk.plugin.model.Avatar
 import off.kys.backtalk.plugin.model.Card
 import off.kys.backtalk.plugin.model.CardVariant
 import off.kys.backtalk.plugin.model.DateStyle
+import off.kys.backtalk.plugin.model.DensityToken
+import off.kys.backtalk.plugin.model.DividerToken
 import off.kys.backtalk.plugin.model.Layout
 import off.kys.backtalk.plugin.model.MediaBlock
 import off.kys.backtalk.plugin.model.OpenTarget
@@ -13,12 +18,16 @@ import off.kys.backtalk.plugin.model.PluginError
 import off.kys.backtalk.plugin.model.PluginIcons
 import off.kys.backtalk.plugin.model.PluginManifest
 import off.kys.backtalk.plugin.model.QuotedBlock
+import off.kys.backtalk.plugin.model.ShapeToken
+import off.kys.backtalk.plugin.model.SizeToken
+import off.kys.backtalk.plugin.model.SurfaceToken
 import off.kys.backtalk.plugin.model.Text
 import off.kys.backtalk.plugin.model.TextArg
 import off.kys.backtalk.plugin.model.TextBlock
 import off.kys.backtalk.plugin.model.TextRef
 import off.kys.backtalk.plugin.model.TextTier
 import off.kys.backtalk.plugin.model.TimelineGroup
+import off.kys.backtalk.plugin.model.ToneToken
 import off.kys.backtalk.plugin.model.ViewDocument
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaValue
@@ -191,6 +200,8 @@ object LuaCoercion {
                 id = table.requireString("id"),
                 variant = resolved,
                 avatar = avatarOf(table.stringOrNull("avatar") ?: defaults.avatar),
+                appearance = table.get("appearance").takeIf { it.istable() }
+                    ?.let { appearance(it.asTable("appearance")) },
                 title = table.textOrNull("title"),
                 subtitle = table.textOrNull("subtitle"),
                 connector = table.boolOrNull("connector", defaults.connector),
@@ -339,9 +350,37 @@ object LuaCoercion {
 
         private fun tierOf(name: String): TextTier = when (name) {
             "headline" -> TextTier.HEADLINE
+            "lead" -> TextTier.LEAD
+            "caption" -> TextTier.CAPTION
             "body" -> TextTier.BODY
             else -> invalid("unknown text style '$name'")
         }
+
+        /**
+         * A card's look, read as words from a closed list. Nothing here is a colour or a size: the
+         * renderer owns those, and an unknown word is a load error rather than a silently plain card.
+         */
+        private fun appearance(value: LuaValue): Appearance {
+            val table = value.asTable("appearance")
+            countNode()
+            return Appearance(
+                surface = table.token("surface")?.let { tokenOf(it, SurfaceToken.entries, "surface") },
+                accent = table.token("accent")?.let { tokenOf(it, AccentToken.entries, "accent") },
+                tone = table.token("tone")?.let { tokenOf(it, ToneToken.entries, "tone") },
+                size = table.token("size")?.let { tokenOf(it, SizeToken.entries, "size") },
+                density = table.token("density")?.let { tokenOf(it, DensityToken.entries, "density") },
+                shape = table.token("shape")?.let { tokenOf(it, ShapeToken.entries, "shape") },
+                align = table.token("align")?.let { tokenOf(it, AlignToken.entries, "align") },
+                divider = table.token("divider")?.let { tokenOf(it, DividerToken.entries, "divider") }
+            )
+        }
+
+        private fun LuaTable.token(name: String): String? =
+            get(name).takeIf { it.isstring() }?.tojstring()?.lowercase()
+
+        private fun <T : Enum<T>> tokenOf(name: String, values: List<T>, what: String): T =
+            values.firstOrNull { it.name.lowercase() == name }
+                ?: invalid("unknown $what '$name', expected one of ${values.joinToString { it.name.lowercase() }}")
 
         private fun dateOf(name: String): DateStyle = when (name) {
             "date" -> DateStyle.DATE
