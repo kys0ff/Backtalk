@@ -32,4 +32,9 @@ data class PluginMessage(
             mediaPath?.let(::add)
             mediaPaths?.let(::addAll)
         }.distinct().ifEmpty { null }
+
+    /** The media facts, decided here rather than by a script probing path fields for nil. */
+    val hasVoice: Boolean get() = voicePath != null
+    val hasMedia: Boolean get() = mediaPathsOrNull != null
+    val mediaCount: Int get() = mediaPathsOrNull?.size ?: 0
 }

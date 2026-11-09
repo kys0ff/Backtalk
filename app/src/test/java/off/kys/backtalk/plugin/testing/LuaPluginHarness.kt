@@ -76,7 +76,9 @@ fun pluginMessage(
     repliedToId: String? = null,
     seq: Int = id.toInt().coerceAtLeast(0),
     mediaPath: String? = null,
-    voicePath: String? = null
+    voicePath: String? = null,
+    isPinned: Boolean = false,
+    isReminder: Boolean = false
 ): PluginMessage = PluginMessage(
     id = id,
     seq = seq,
@@ -84,7 +86,9 @@ fun pluginMessage(
     text = text,
     repliedToId = repliedToId,
     mediaPath = mediaPath,
-    voicePath = voicePath
+    voicePath = voicePath,
+    isPinned = isPinned,
+    isReminder = isReminder
 )
 
 /**

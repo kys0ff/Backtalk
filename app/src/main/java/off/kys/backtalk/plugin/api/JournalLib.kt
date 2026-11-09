@@ -5,6 +5,7 @@ import org.luaj.vm2.LuaError
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaValue
 import org.luaj.vm2.lib.OneArgFunction
+import org.luaj.vm2.lib.TwoArgFunction
 import org.luaj.vm2.lib.ZeroArgFunction
 
 /**
@@ -26,6 +27,19 @@ class JournalLib(private val limits: ApiLimits) {
         set("since", object : OneArgFunction() {
             override fun call(from: LuaValue): LuaValue =
                 list(all().filter { it.timestamp >= from.checklong() })
+        })
+        set("between", object : TwoArgFunction() {
+            override fun call(from: LuaValue, to: LuaValue): LuaValue {
+                val start = from.checklong()
+                val end = to.checklong()
+                return list(all().filter { it.timestamp >= start && it.timestamp < end })
+            }
+        })
+        set("pinned", object : ZeroArgFunction() {
+            override fun call(): LuaValue = list(all().filter { it.isPinned })
+        })
+        set("reminders", object : ZeroArgFunction() {
+            override fun call(): LuaValue = list(all().filter { it.isReminder })
         })
         set("byId", object : OneArgFunction() {
             override fun call(id: LuaValue): LuaValue =
@@ -76,8 +90,11 @@ class JournalLib(private val limits: ApiLimits) {
         voiceDuration?.let { value.set("voiceDuration", LuaValue.valueOf(it.toDouble())) }
         mediaPath?.let { value.set("mediaPath", LuaValue.valueOf(it.cut())) }
         mediaType?.let { value.set("mediaType", LuaValue.valueOf(it.cut())) }
-        if (isReminder) value.set("isReminder", LuaValue.TRUE)
-        if (isPinned) value.set("isPinned", LuaValue.TRUE)
+        value.set("hasVoice", LuaValue.valueOf(hasVoice))
+        value.set("hasMedia", LuaValue.valueOf(hasMedia))
+        value.set("mediaCount", LuaValue.valueOf(mediaCount))
+        value.set("isReminder", LuaValue.valueOf(isReminder))
+        value.set("isPinned", LuaValue.valueOf(isPinned))
         originalCreationTimestamp?.let {
             value.set("originalCreationTimestamp", LuaValue.valueOf(it.toDouble()))
         }

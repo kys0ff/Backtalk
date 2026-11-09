@@ -12,6 +12,7 @@ import off.kys.backtalk.plugin.testing.pluginReturning
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.TimeZone
 
 /**
  * Pins what the sandbox really guarantees: which Lua libraries exist, which doors are closed, and
@@ -141,6 +142,97 @@ class SandboxTest {
         ).feed()
 
         assertEquals("2/true", document.firstCardLiteral())
+    }
+
+    @Test
+    fun `the journal filters pinned rows, reminders and a time window`() {
+        val messages = listOf(
+            pluginMessage("1", 1_000L, seq = 0),
+            pluginMessage("2", 2_000L, seq = 1, isPinned = true),
+            pluginMessage("3", 3_000L, seq = 2, isReminder = true)
+        )
+        val document = harness(
+            """
+            local function ids(rows)
+              local out = {}
+              for _, m in ipairs(rows) do out[#out + 1] = m.id end
+              return table.concat(out, ",")
+            end
+            return doc({ { kind = "card", id = "1", title =
+                ids(journal.pinned()) .. "|" .. ids(journal.reminders()) .. "|" ..
+                ids(journal.between(1000, 3000)) } })
+            """,
+            messages = messages
+        ).feed()
+
+        assertEquals("2|3|1,2", document.firstCardLiteral())
+
+        // A row the snapshot dropped is not searched, even when it would have matched.
+        val capped = harness(
+            """
+            return doc({ { kind = "card", id = "1", title = tostring(#journal.pinned()) } })
+            """,
+            messages = messages,
+            limits = ApiLimits().copy(maxRows = 1)
+        ).feed()
+
+        assertEquals("0", capped.firstCardLiteral())
+    }
+
+    @Test
+    fun `a message states its own state instead of leaving a script to guess from nil`() {
+        val document = harness(
+            """
+            local picture = journal.byId("1")
+            local voice = journal.byId("2")
+            return doc({ { kind = "card", id = "1", title =
+                tostring(picture.isPinned) .. "/" .. tostring(picture.isReminder) .. "/" ..
+                tostring(picture.hasMedia) .. "/" .. tostring(picture.mediaCount) .. "/" ..
+                tostring(voice.hasVoice) .. "/" .. tostring(voice.hasMedia) } })
+            """,
+            messages = listOf(
+                pluginMessage("1", 1_000L, seq = 0, mediaPath = "/tmp/a.png"),
+                pluginMessage("2", 2_000L, seq = 1, voicePath = "/tmp/b.m4a")
+            )
+        ).feed()
+
+        assertEquals("false/false/true/1/true/false", document.firstCardLiteral())
+    }
+
+    @Test
+    fun `host names the local day and the ceilings a script has to fit`() {
+        val limits = ApiLimits().copy(maxRows = 7, maxActionsPerCard = 3, maxLayoutItems = 11)
+        val previous = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        try {
+            val noon = 1_700_000_000_000L
+            val day = harness(
+                """
+                local noon = $noon
+                local bounds = host.dayBounds(noon)
+                return doc({ { kind = "card", id = "1", title =
+                    tostring(bounds.from <= noon and noon < bounds.to) .. "/" ..
+                    tostring(bounds.to - bounds.from == 86400000) } })
+                """
+            ).feed()
+
+            assertEquals("true/true", day.firstCardLiteral())
+
+            val ceilings = harness(
+                """
+                return doc({ { kind = "card", id = "1", title = tostring(
+                    host.maxRows() == ${limits.maxRows} and host.maxNodes() == ${limits.maxNodes} and
+                    host.maxText() == ${limits.maxTextLength} and
+                    host.maxActions() == ${limits.maxActionsPerCard} and
+                    host.maxItems() == ${limits.maxLayoutItems}) } })
+                """,
+                limits = limits
+            ).feed()
+
+            assertEquals("true", ceilings.firstCardLiteral())
+        } finally {
+            TimeZone.setDefault(previous)
+        }
     }
 
     @Test
