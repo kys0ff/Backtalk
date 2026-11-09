@@ -205,14 +205,14 @@ class SandboxTest {
         val previous = TimeZone.getDefault()
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
         try {
-            val noon = 1_700_000_000_000L
+            val noon = 1_709_294_400_000L
+            val midnight = 1_709_251_200_000L
             val day = harness(
                 """
-                local noon = $noon
-                local bounds = host.dayBounds(noon)
+                local bounds = host.dayBounds($noon)
                 return doc({ { kind = "card", id = "1", title =
-                    tostring(bounds.from <= noon and noon < bounds.to) .. "/" ..
-                    tostring(bounds.to - bounds.from == 86400000) } })
+                    tostring(bounds.from == $midnight) .. "/" ..
+                    tostring(bounds.to == ${midnight + 86_400_000L}) } })
                 """
             ).feed()
 

@@ -5,7 +5,9 @@ import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaValue
 import org.luaj.vm2.lib.OneArgFunction
 import org.luaj.vm2.lib.ZeroArgFunction
-import java.util.Calendar
+import java.time.Instant
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /** The `host` global: environment facts a plugin may need, with no capability to act on them. */
@@ -48,18 +50,11 @@ class HostLib(private val limits: ApiLimits) {
      * to know where the user is.
      */
     private fun dayBounds(timestamp: Long): LuaTable {
-        val day = Calendar.getInstance().apply {
-            timeInMillis = timestamp
-            clear(Calendar.MILLISECOND)
-            clear(Calendar.SECOND)
-            clear(Calendar.MINUTE)
-            clear(Calendar.HOUR_OF_DAY)
-        }
-        val from = day.timeInMillis
-        day.add(Calendar.DAY_OF_MONTH, 1)
+        val zone = ZoneId.systemDefault()
+        val start = Instant.ofEpochMilli(timestamp).atZone(zone).truncatedTo(ChronoUnit.DAYS)
         return LuaTable().apply {
-            set("from", LuaValue.valueOf(from.toDouble()))
-            set("to", LuaValue.valueOf(day.timeInMillis.toDouble()))
+            set("from", LuaValue.valueOf(start.toInstant().toEpochMilli().toDouble()))
+            set("to", LuaValue.valueOf(start.plusDays(1).toInstant().toEpochMilli().toDouble()))
         }
     }
 }
