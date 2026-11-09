@@ -2,6 +2,10 @@
 --
 -- A second way to read the same journal: every message that carries an image or a voice note, in a
 -- grid, newest first. Ships disabled so it only appears in the menu if you switch it on in Settings.
+--
+-- This is the fuller example of the API: it asks the journal for the media facts instead of probing
+-- paths, styles its own cells, marks the states it wants surfaced, heads its grid and pins that head,
+-- and scrolls inside its own document.
 
 meta = {
     id = "gallery",
@@ -16,10 +20,27 @@ meta = {
     apiVersion = 2,
 }
 
-local function has_media(message)
-    return (message.mediaPath ~= nil)
-        or (message.mediaPaths and #message.mediaPaths > 0)
-        or (message.voicePath ~= nil)
+local function media_cells(messages)
+    local cells = {}
+    for _, message in ipairs(messages) do
+        if message.hasMedia or message.hasVoice then
+            cells[#cells + 1] = {
+                id = message.id,
+                media = { kind = "media", from = message.id },
+                text = { kind = "text", from = message.id, maxLines = 2 },
+                -- A card may name the states it wants shown; the app only draws the ones the message
+                -- is really in, so a plain photo here asks for two chips and gets none.
+                markers = { "pinned", "edited" },
+                appearance = { surface = "card", accent = "primary", density = "tight" },
+                onClick = { plugin = "gallery", focus = message.id },
+                actions = {
+                    { act = "copy", from = message.id, label = "@string/common_copy" },
+                    { act = "share", from = message.id, label = "@string/common_share" },
+                },
+            }
+        end
+    end
+    return cells
 end
 
 function build_feed()
@@ -35,20 +56,15 @@ function build_feed()
         return a.timestamp > b.timestamp
     end)
 
-    local cells = {}
-    for _, message in ipairs(messages) do
-        if has_media(message) then
-            cells[#cells + 1] = {
-                id = message.id,
-                media = { kind = "media", from = message.id },
-                text = { kind = "text", from = message.id, maxLines = 2 },
-                onClick = { plugin = "threads", focus = message.id },
-                actions = {
-                    { act = "copy", from = message.id },
-                    { act = "share", from = message.id },
-                },
-            }
-        end
+    local cells = media_cells(messages)
+    if #cells > 0 then
+        -- The newest cell carries the jump to the oldest one, inside this same document.
+        local last = cells[#cells].id
+        cells[1].actions[#cells[1].actions + 1] = {
+            act = "scroll_to",
+            target = last,
+            label = { i18n = { en = "Oldest", es = "Más antiguo", ar = "الأقدم", zh = "最早" } },
+        }
     end
 
     return {
@@ -58,7 +74,16 @@ function build_feed()
                           es = "Aún no hay imágenes ni notas de voz",
                           ar = "لا توجد صور أو ملاحظات صوتية بعد",
                           zh = "还没有图片或语音" } },
-        body = { { kind = "grid", columns = 2, items = cells } },
+        body = { {
+            kind = "grid",
+            columns = 2,
+            title = { i18n = { en = "Newest first",
+                               es = "Más recientes primero",
+                               ar = "الأحدث أولاً",
+                               zh = "最新优先" } },
+            sticky = true,
+            items = cells,
+        } },
     }
 end
 
@@ -80,8 +105,12 @@ function build_detail(focus_id)
                         variant = "head",
                         text = { kind = "text", from = message.id, style = "headline" },
                         media = { kind = "media", from = message.id },
+                        markers = { "pinned", "reminder", "scheduled" },
                         badge = { text = "%1$s", args = { { ts = message.id, date = "full" } } },
-                        actions = { { act = "copy", from = message.id }, { act = "share", from = message.id } },
+                        actions = {
+                            { act = "copy", from = message.id, label = "@string/common_copy" },
+                            { act = "share", from = message.id, label = "@string/common_share" },
+                        },
                     },
                 },
             },

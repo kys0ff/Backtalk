@@ -2,6 +2,9 @@
 --
 -- The same journal laid out in blocks of a day, oldest first, each block headed by the date of its
 -- first message. Ships disabled; switch it on in Settings to see a third way to read your notes.
+--
+-- Here the day comes from the host: `host.dayBounds` is the device's own calendar, so a block breaks
+-- where the user's day breaks, and the headings stay pinned while their block scrolls under them.
 
 meta = {
     id = "timeline",
@@ -15,14 +18,6 @@ meta = {
     enabledByDefault = false,
     apiVersion = 2,
 }
-
-local DAY = 24 * 60 * 60 * 1000
-
--- The sandbox reports no timezone, so days are measured from UTC midnight; a plugin that cares can
--- add its own offset here. What the user reads as the heading is formatted by the app, locally.
-local function day_of(timestamp)
-    return math.floor(timestamp / DAY)
-end
 
 function build_feed()
     local all = journal.all()
@@ -40,7 +35,7 @@ function build_feed()
     local order = {}
     local by_day = {}
     for _, message in ipairs(ordered) do
-        local day = day_of(message.timestamp)
+        local day = host.dayBounds(message.timestamp).from
         local group = by_day[day]
         if not group then
             group = { first_id = message.id, items = {} }
@@ -49,11 +44,15 @@ function build_feed()
         end
         group.items[#group.items + 1] = {
             id = message.id,
-            title = "@string/threads_you",
+            title = "@string/chat_you",
             text = { kind = "text", from = message.id, maxLines = 3 },
             media = { kind = "media", from = message.id },
-            onClick = { plugin = "threads", focus = message.id },
-            actions = { { act = "copy", from = message.id }, { act = "share", from = message.id } },
+            markers = { "pinned", "edited" },
+            onClick = { plugin = "timeline", focus = message.id },
+            actions = {
+                { act = "copy", from = message.id, label = "@string/common_copy" },
+                { act = "share", from = message.id, label = "@string/common_share" },
+            },
         }
     end
 
@@ -61,6 +60,7 @@ function build_feed()
     for _, group in ipairs(order) do
         groups[#groups + 1] = {
             title = { text = "%1$s", args = { { ts = group.first_id, date = "full" } } },
+            sticky = true,
             items = group.items,
         }
     end
@@ -87,18 +87,24 @@ function build_detail(focus_id)
         {
             id = message.id,
             variant = "head",
-            title = "@string/threads_you",
+            title = "@string/chat_you",
             text = { kind = "text", from = message.id, style = "headline" },
             media = { kind = "media", from = message.id },
+            markers = { "pinned", "reminder", "scheduled" },
             badge = { text = "%1$s", args = { { ts = message.id, date = "full" } } },
-            actions = { { act = "copy", from = message.id }, { act = "share", from = message.id } },
+            actions = {
+                { act = "copy", from = message.id, label = "@string/common_copy" },
+                { act = "share", from = message.id, label = "@string/common_share" },
+                { act = "open", plugin = "threads", focus = message.id,
+                  label = { i18n = { en = "In Threads", es = "En hilos", ar = "في المحادثات", zh = "在会话中" } } },
+            },
         },
     }
 
     for index, reply in ipairs(replies) do
         items[#items + 1] = {
             id = reply.id,
-            title = "@string/threads_you",
+            title = "@string/chat_you",
             subtitle = { text = "%1$s", args = { { ts = reply.id, date = "time" } } },
             text = { kind = "text", from = reply.id },
             media = { kind = "media", from = reply.id },

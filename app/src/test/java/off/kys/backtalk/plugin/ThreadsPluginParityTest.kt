@@ -9,12 +9,17 @@ import off.kys.backtalk.plugin.model.Avatar
 import off.kys.backtalk.plugin.model.Card
 import off.kys.backtalk.plugin.model.CardVariant
 import off.kys.backtalk.plugin.model.DateStyle
+import off.kys.backtalk.plugin.model.DensityToken
 import off.kys.backtalk.plugin.model.Layout
+import off.kys.backtalk.plugin.model.Marker
+import off.kys.backtalk.plugin.model.PluginIcons
+import off.kys.backtalk.plugin.model.SurfaceToken
 import off.kys.backtalk.plugin.model.TextArg
 import off.kys.backtalk.plugin.model.TextRef
 import off.kys.backtalk.plugin.model.TextTier
 import off.kys.backtalk.plugin.model.ViewDocument
 import off.kys.backtalk.plugin.testing.LuaPluginHarness
+import off.kys.backtalk.testing.HOUR
 import off.kys.backtalk.testing.JournalFixtures
 import off.kys.backtalk.testing.message
 import org.junit.Assert.assertEquals
@@ -22,6 +27,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.util.Calendar
 
 /**
  * The guard that makes "thread grouping now lives in Lua" safe: the shipped `threads.lua` is executed
@@ -173,23 +179,60 @@ class ThreadsPluginParityTest {
 
         val grid = gallery.feed().body.single() as Layout.Grid
         assertEquals(2, grid.columns)
+        assertEquals("Newest first", (grid.title?.ref as? TextRef.Localized)?.values?.get("en"))
+        assertEquals(true, grid.sticky)
         assertEquals(listOf("4", "3", "2", "1"), grid.items.map { it.id })
         assertEquals(CardVariant.CELL, grid.items.first().variant)
-        assertEquals("threads", grid.items.first().onClick?.pluginId)
+        assertEquals("gallery", grid.items.first().onClick?.pluginId)
         assertEquals(2, grid.items.first().text?.maxLines)
-        assertEquals("3", gallery.detail("3").threadCards().single().id)
+        assertEquals(listOf(Marker.PINNED, Marker.EDITED), grid.items.first().markers)
+        assertEquals(SurfaceToken.CARD, grid.items.first().appearance?.surface)
+        assertEquals(DensityToken.TIGHT, grid.items.first().appearance?.density)
+        val jump = grid.items.first().actions.last() as ActionItem.ScrollTo
+        assertEquals("1", jump.sourceId)
+        assertEquals(PluginIcons.SCROLL, jump.icon)
+        assertEquals("Oldest", (jump.label?.ref as TextRef.Localized).values["en"])
+        assertEquals(listOf("common_copy", "common_share"), grid.items.last().actionLabels())
 
-        val days = listOf(message(1, 0), message(2, DAY_MILLIS), message(3, 2 * DAY_MILLIS))
-        val timeline = plugin(id = "timeline", messages = days)
+        val cell = gallery.detail("3").threadCards().single()
+        assertEquals("3", cell.id)
+        assertEquals(CardVariant.DETAIL_HEAD, cell.variant)
+        assertEquals(
+            listOf(Marker.PINNED, Marker.REMINDER, Marker.SCHEDULED),
+            cell.markers
+        )
+
+        val days = localNoons(3)
+        val timeline = plugin(
+            id = "timeline",
+            messages = listOf(
+                message(1, days[0]),
+                message(2, days[1]),
+                message(3, days[2]),
+                message(4, days[2] + 2 * HOUR)
+            )
+        )
         assertEquals(30, timeline.manifest().order)
 
         val layout = timeline.feed().body.single() as Layout.Timeline
-        assertEquals(listOf(1, 1, 1), layout.groups.map { it.items.size })
-        assertEquals(listOf("1", "2", "3"), layout.groups.map { it.items.single().id })
+        assertEquals(listOf(1, 1, 2), layout.groups.map { it.items.size })
+        assertEquals(
+            listOf(listOf("1"), listOf("2"), listOf("3", "4")),
+            layout.groups.map { group -> group.items.map(Card::id) }
+        )
+        assertEquals(listOf(true, true, true), layout.groups.map { it.sticky })
+        assertEquals(
+            listOf("1", "2", "3"),
+            layout.groups.map { (it.title?.args?.single() as? TextArg.Timestamp)?.sourceId }
+        )
         assertEquals(
             TextArg.Timestamp("1", DateStyle.FULL),
             layout.groups.first().title?.args?.single()
         )
+        assertEquals(TextRef.Res("chat_you"), layout.groups.first().items.first().title?.ref)
+        assertEquals("timeline", layout.groups.first().items.first().onClick?.pluginId)
+        val inThreads = timeline.detail("1").threadCards().first().actions.last() as ActionItem.Open
+        assertEquals(listOf("threads", "1"), listOf(inThreads.target.pluginId, inThreads.target.focusId))
         assertTrue(
             (plugin(id = "timeline", messages = JournalFixtures.empty).feed().body.single() as Layout.Timeline)
                 .groups.isEmpty()
@@ -225,7 +268,19 @@ class ThreadsPluginParityTest {
     }
 }
 
-private const val DAY_MILLIS = 24L * 60L * 60L * 1000L
+/**
+ * The midday of [count] consecutive local days. `timeline.lua` breaks its blocks with the device's own
+ * calendar, and midday is the one hour of the day no timezone or DST rule can move into a neighbour.
+ */
+private fun localNoons(count: Int): List<Long> {
+    val calendar = Calendar.getInstance().apply {
+        set(2026, Calendar.OCTOBER, 5, 12, 0, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+    return List(count) {
+        calendar.timeInMillis.also { calendar.add(Calendar.DAY_OF_MONTH, 1) }
+    }
+}
 
 private fun ViewDocument.feedCards(): List<Card> = (body.single() as Layout.Feed).items
 
