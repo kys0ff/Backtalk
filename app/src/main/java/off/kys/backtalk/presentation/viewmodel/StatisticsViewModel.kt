@@ -10,16 +10,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import off.kys.backtalk.R
 import off.kys.backtalk.data.local.entity.MessageEntity
-import off.kys.backtalk.domain.model.MessageId
 import off.kys.backtalk.domain.repository.MessagesRepository
-import off.kys.backtalk.domain.util.MessageThreadGrouping
 import off.kys.backtalk.presentation.state.statistics.DayActivity
 import off.kys.backtalk.presentation.state.statistics.HeatmapDay
 import off.kys.backtalk.presentation.state.statistics.StatisticsUiState
-import off.kys.backtalk.presentation.state.statistics.ThreadStat
-import off.kys.backtalk.util.emptyString
 import java.text.SimpleDateFormat
 import java.time.DayOfWeek
 import java.time.Instant
@@ -31,7 +26,7 @@ import java.util.Locale
 
 class StatisticsViewModel(
     private val repository: MessagesRepository,
-    private val application: Application
+    application: Application
 ) : AndroidViewModel(application) {
 
     private val _state = MutableStateFlow(StatisticsUiState())
@@ -69,8 +64,6 @@ class StatisticsViewModel(
                 val currentStreak = calculateCurrentStreak(allMessages)
                 val bestStreak = calculateBestStreak(allMessages)
 
-                val topThreads = calculateTopThreads(allMessages).toPersistentList()
-
                 _state.update {
                     it.copy(
                         totalMessages = allMessages.size,
@@ -80,7 +73,6 @@ class StatisticsViewModel(
                         scheduledMessagesCount = scheduledMessages.size,
                         activityLast7Days = activity,
                         heatmapData = heatmapData,
-                        topThreads = topThreads,
                         avgMessageLength = avgLen,
                         imageCount = imageCount,
                         currentStreak = currentStreak,
@@ -219,31 +211,5 @@ class StatisticsViewModel(
             currentDate = currentDate.plusDays(1)
         }
         return heatmapData
-    }
-
-    private fun calculateTopThreads(messages: List<MessageEntity>): List<ThreadStat> {
-        if (messages.isEmpty()) return emptyList()
-
-        val topFiveGroups = MessageThreadGrouping.group(messages)
-            .asReversed()
-            .sortedByDescending { it.size }
-            .take(5)
-        val maxCount = topFiveGroups.firstOrNull()?.size ?: 1
-
-        return topFiveGroups.map { thread ->
-            val rootMsg = thread.root
-            val title = if (rootMsg.text.isNotEmpty()) {
-                rootMsg.text.take(20).plus(if (rootMsg.text.length > 20) "…" else emptyString())
-            } else {
-                application.getString(R.string.statistics_media_voice_thread)
-            }
-
-            ThreadStat(
-                threadId = rootMsg.id,
-                threadTitle = title,
-                messageCount = thread.size,
-                ratio = thread.size.toFloat() / maxCount
-            )
-        }
     }
 }
