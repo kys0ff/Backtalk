@@ -6,9 +6,12 @@ import off.kys.backtalk.domain.model.MessageId
 import off.kys.backtalk.domain.model.Thread
 
 /**
- * Groups journal messages into reply threads: a message joins the group whose first message it
- * replies to, otherwise the most recent group while it stays inside [Constants.TIME_GAP_FOR_HEADER],
- * otherwise it opens a new group.
+ * The grouping heuristic the native Threads screen used to own, kept here as the oracle the threads plugin is
+ * checked against. Nothing in the app runs it: the grouping a journal reader shows is whatever its plugin's
+ * Lua says, and [off.kys.backtalk.plugin.ThreadsPluginParityTest] proves `threads.lua` still agrees with this.
+ *
+ * A message joins the group whose first message it replies to, otherwise the most recent group while it stays
+ * inside [Constants.TIME_GAP_FOR_HEADER], otherwise it opens a new group.
  */
 object MessageThreadGrouping {
 
