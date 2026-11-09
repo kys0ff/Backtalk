@@ -202,6 +202,7 @@ class ViewModeViewModelTest {
                             variant = CardVariant.FEED,
                             avatar = Avatar.PERSON_PRIMARY,
                             appearance = null,
+                            markers = emptyList(),
                             title = null,
                             subtitle = null,
                             connector = false,

@@ -234,6 +234,7 @@ private fun viewModesMockDocument() = ViewDocument(
                     variant = CardVariant.FEED,
                     avatar = Avatar.PERSON_PRIMARY,
                     appearance = null,
+                    markers = emptyList(),
                     title = DocumentText(TextRef.Res("threads_you")),
                     subtitle = DocumentText(
                         ref = TextRef.Res("threads_at_you_timestamp"),

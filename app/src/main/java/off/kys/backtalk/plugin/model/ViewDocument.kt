@@ -77,6 +77,12 @@ enum class AlignToken { START, CENTER, END }
 
 enum class DividerToken { NONE, LINE, INSET }
 
+/**
+ * A state the message itself is in. A plugin may only ask the renderer to show one; whether the message
+ * really is pinned, reminded, edited or scheduled stays the renderer's call.
+ */
+enum class Marker { PINNED, REMINDER, EDITED, SCHEDULED }
+
 enum class CardVariant { FEED, DETAIL_HEAD, DETAIL_REPLY, CELL }
 
 enum class Avatar { PERSON_PRIMARY, PERSON_SECONDARY, NONE }
@@ -92,6 +98,7 @@ data class Card(
     val variant: CardVariant,
     val avatar: Avatar,
     val appearance: Appearance?,
+    val markers: List<Marker>,
     val title: Text?,
     val subtitle: Text?,
     val connector: Boolean,

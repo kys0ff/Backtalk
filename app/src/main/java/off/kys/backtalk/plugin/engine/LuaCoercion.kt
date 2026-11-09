@@ -12,6 +12,7 @@ import off.kys.backtalk.plugin.model.DateStyle
 import off.kys.backtalk.plugin.model.DensityToken
 import off.kys.backtalk.plugin.model.DividerToken
 import off.kys.backtalk.plugin.model.Layout
+import off.kys.backtalk.plugin.model.Marker
 import off.kys.backtalk.plugin.model.MediaBlock
 import off.kys.backtalk.plugin.model.OpenTarget
 import off.kys.backtalk.plugin.model.PluginError
@@ -202,6 +203,7 @@ object LuaCoercion {
                 avatar = avatarOf(table.stringOrNull("avatar") ?: defaults.avatar),
                 appearance = table.get("appearance").takeIf { it.istable() }
                     ?.let { appearance(it.asTable("appearance")) },
+                markers = markers(table),
                 title = table.textOrNull("title"),
                 subtitle = table.textOrNull("subtitle"),
                 connector = table.boolOrNull("connector", defaults.connector),
@@ -377,6 +379,23 @@ object LuaCoercion {
 
         private fun LuaTable.token(name: String): String? =
             get(name).takeIf { it.isstring() }?.tojstring()?.lowercase()
+
+        /**
+         * The states a card claims. Names are the only thing a plugin may say here, and a set keeps a
+         * script from listing the same marker twice to get two chips.
+         */
+        private fun markers(table: LuaTable): List<Marker> {
+            val value = table.get("markers")
+            if (value.isnil()) return emptyList()
+            val list = value.asTable("markers")
+            countNode()
+            val count = list.length().capped("markers", limits.maxListLength)
+            return (1..count).map { index ->
+                val name = list.get(index).takeIf { it.isstring() }?.tojstring()?.lowercase()
+                    ?: invalid("a marker must be a name")
+                tokenOf(name, Marker.entries, "marker")
+            }.distinct()
+        }
 
         private fun <T : Enum<T>> tokenOf(name: String, values: List<T>, what: String): T =
             values.firstOrNull { it.name.lowercase() == name }

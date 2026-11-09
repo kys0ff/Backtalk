@@ -296,6 +296,8 @@ private fun CardBody(
 ) {
     val message = messages[card.id]
 
+    MarkerRow(card.markers, message, style.bodyColor)
+
     card.text?.let { block ->
         val text = displayMessageText(block, messages[block.sourceId] ?: message)
         if (text.isNotEmpty()) {

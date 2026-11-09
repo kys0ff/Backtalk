@@ -10,6 +10,7 @@ import off.kys.backtalk.plugin.model.DateStyle
 import off.kys.backtalk.plugin.model.DensityToken
 import off.kys.backtalk.plugin.model.DividerToken
 import off.kys.backtalk.plugin.model.Layout
+import off.kys.backtalk.plugin.model.Marker
 import off.kys.backtalk.plugin.model.PluginError
 import off.kys.backtalk.plugin.model.ShapeToken
 import off.kys.backtalk.plugin.model.SizeToken
@@ -297,6 +298,36 @@ class LuaCoercionTest {
             """kind = "card", id = "1", text = { kind = "text", from = "1", style = "caption" }"""
         ).feedCard()
         assertEquals(TextTier.CAPTION, requireNotNull(caption.text).tier)
+    }
+
+    @Test
+    fun `markers are names, deduplicated and bounded`() {
+        val card = cardDocument(
+            """kind = "card", id = "1", markers = { "pinned", "PINNED", "reminder" }"""
+        ).feedCard()
+        assertEquals(listOf(Marker.PINNED, Marker.REMINDER), card.markers)
+
+        val plain = cardDocument("""kind = "card", id = "1" """).feedCard()
+        assertEquals(emptyList<Marker>(), plain.markers)
+
+        val rejections = listOf(
+            """kind = "card", id = "1", markers = { "pinned", "boosted" }""" to "unknown marker",
+            """kind = "card", id = "1", markers = { true }""" to "a marker must be a name",
+            """kind = "card", id = "1", markers = { 7 }""" to "unknown marker '7'",
+            """kind = "card", id = "1", markers = "pinned" """ to "markers must be a table"
+        )
+        rejections.forEach { (fields, fragment) ->
+            assertInvalid(fields, fragment) { cardFailure(fields) }
+        }
+
+        val tooMany = failure(
+            """
+            return { kind = "doc", body = { { kind = "list", items = { {
+                     kind = "card", id = "1", markers = { "pinned", "reminder", "edited" } } } } } }
+            """,
+            limits = ApiLimits().copy(maxListLength = 2)
+        )
+        assertTrue("$tooMany", tooMany is PluginError.TooLarge)
     }
 
     @Test

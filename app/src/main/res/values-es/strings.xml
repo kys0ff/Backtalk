@@ -114,6 +114,7 @@
     <string name="chat_reminder_target_time">objetivo: %1$s</string>
     <string name="chat_reply_image_preview">[Imagen]</string>
     <string name="chat_replying_to">Respondiendo a</string>
+    <string name="chat_scheduled_tag">Programado</string>
     <string name="chat_scroll_to_bottom">Deslizar al final</string>
     <string name="chat_selection_cannot_delete_old">No se pueden eliminar mensajes con más de 1 hora de antigüedad</string>
     <string name="chat_selection_count">%1$d seleccionados</string>
