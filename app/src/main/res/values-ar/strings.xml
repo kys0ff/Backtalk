@@ -440,15 +440,11 @@
     <string name="statistics_duration_minutes_seconds">%1$d د %2$d ث</string>
     <string name="statistics_duration_seconds">%1$d ث</string>
     <string name="statistics_images">صور</string>
-    <string name="statistics_media_voice_thread">محادثة وسائط/صوت</string>
     <string name="statistics_message_types">أنواع الرسائل</string>
-    <string name="statistics_messages_count">%1$d رسالة</string>
     <string name="statistics_scheduled">المجدولة</string>
     <string name="statistics_text">نصية</string>
     <string name="statistics_title">الإحصائيات</string>
-    <string name="statistics_top_threads">أبرز السلاسل</string>
     <string name="statistics_total">الإجمالي</string>
-    <string name="statistics_total_activity_percentage">%1$d%% من إجمالي النشاط</string>
     <string name="statistics_total_messages">إجمالي الرسائل</string>
     <string name="statistics_voice">صوتية</string>
     <string name="statistics_voice_duration">مدة الصوت</string>

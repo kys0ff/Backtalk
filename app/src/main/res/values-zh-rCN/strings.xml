@@ -430,15 +430,11 @@
     <string name="statistics_duration_minutes_seconds">%1$d分 %2$d秒</string>
     <string name="statistics_duration_seconds">%1$d秒</string>
     <string name="statistics_images">图片</string>
-    <string name="statistics_media_voice_thread">媒体/语音线程</string>
     <string name="statistics_message_types">消息类型</string>
-    <string name="statistics_messages_count">%1$d 条消息</string>
     <string name="statistics_scheduled">已计划</string>
     <string name="statistics_text">文本</string>
     <string name="statistics_title">统计</string>
-    <string name="statistics_top_threads">热门线程</string>
     <string name="statistics_total">总计</string>
-    <string name="statistics_total_activity_percentage">占总活动的 %1$d%%</string>
     <string name="statistics_total_messages">消息总数</string>
     <string name="statistics_voice">语音</string>
     <string name="statistics_voice_duration">语音时长</string>

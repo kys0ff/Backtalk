@@ -434,15 +434,11 @@
     <string name="statistics_duration_minutes_seconds">%1$dm %2$ds</string>
     <string name="statistics_duration_seconds">%1$ds</string>
     <string name="statistics_images">Imágenes</string>
-    <string name="statistics_media_voice_thread">Hilo de Multimedia/Voz</string>
     <string name="statistics_message_types">Tipos de mensajes</string>
-    <string name="statistics_messages_count">%1$d mensajes</string>
     <string name="statistics_scheduled">Programados</string>
     <string name="statistics_text">Texto</string>
     <string name="statistics_title">Estadísticas</string>
-    <string name="statistics_top_threads">Hilos principales</string>
     <string name="statistics_total">Total</string>
-    <string name="statistics_total_activity_percentage">%1$d%% de la actividad total</string>
     <string name="statistics_total_messages">Total de mensajes</string>
     <string name="statistics_voice">Voz</string>
     <string name="statistics_voice_duration">Duración de voz</string>

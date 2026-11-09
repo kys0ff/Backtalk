@@ -432,15 +432,11 @@
     <string name="statistics_duration_minutes_seconds">%1$dm %2$ds</string>
     <string name="statistics_duration_seconds">%1$ds</string>
     <string name="statistics_images">Images</string>
-    <string name="statistics_media_voice_thread">Media/Voice Thread</string>
     <string name="statistics_message_types">Message Types</string>
-    <string name="statistics_messages_count">%1$d messages</string>
     <string name="statistics_scheduled">Scheduled</string>
     <string name="statistics_text">Text</string>
     <string name="statistics_title">Statistics</string>
-    <string name="statistics_top_threads">Top Threads</string>
     <string name="statistics_total">Total</string>
-    <string name="statistics_total_activity_percentage">%1$d%% of total activity</string>
     <string name="statistics_total_messages">Total Messages</string>
     <string name="statistics_voice">Voice</string>
     <string name="statistics_voice_duration">Voice Duration</string>
