@@ -143,9 +143,21 @@ class LuaCoercionTest {
         ).feedCard()
 
         val args = requireNotNull(card.title).args
-        assertEquals(TextArg.Timestamp("5", DateStyle.MESSAGE_TIME), args[0])
+        assertEquals(TextArg.Timestamp("5", DateStyle.TIME), args[0])
         assertEquals(TextArg.Number(42L), args[1])
         assertEquals(TextArg.Literal("plain"), args[2])
+    }
+
+    @Test
+    fun `a timestamp that names no date style is a plain date`() {
+        val card = document(
+            """
+            return { kind = "doc", body = { { kind = "list", items = { {
+                     kind = "card", id = "1", subtitle = { text = "@string/threads_on", args = { { ts = "5" } } } } } } } }
+            """
+        ).feedCard()
+
+        assertEquals(TextArg.Timestamp("5", DateStyle.DATE), requireNotNull(card.subtitle).args.single())
     }
 
     @Test
@@ -187,6 +199,8 @@ class LuaCoercionTest {
             "kind = \"card\", id = \"1\", variant = \"tall\"" to "unknown card variant",
             "kind = \"card\", id = \"1\", text = { kind = \"text\", from = \"1\", style = \"loud\" }"
                 to "unknown text style",
+            "kind = \"card\", id = \"1\", subtitle = { text = \"x\", args = { { ts = \"1\", date = \"thread\" } } }"
+                to "unknown date style",
             "kind = \"card\", id = \"1\", quoted = { kind = \"text\", from = \"1\" }"
                 to "expected kind 'quoted'",
             "kind = \"card\", id = \"1\", actions = { { act = \"delete\", from = \"1\" } }"

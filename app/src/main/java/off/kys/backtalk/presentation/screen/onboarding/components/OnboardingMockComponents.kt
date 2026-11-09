@@ -236,7 +236,7 @@ private fun viewModesMockDocument() = ViewDocument(
                     title = DocumentText(TextRef.Res("threads_you")),
                     subtitle = DocumentText(
                         ref = TextRef.Res("threads_at_you_timestamp"),
-                        args = listOf(TextArg.Timestamp(sourceId = "1", style = DateStyle.THREAD_DATE))
+                        args = listOf(TextArg.Timestamp(sourceId = "1", style = DateStyle.DATE))
                     ),
                     connector = false,
                     divider = true,

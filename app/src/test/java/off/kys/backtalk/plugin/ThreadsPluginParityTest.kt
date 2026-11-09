@@ -73,7 +73,7 @@ class ThreadsPluginParityTest {
         cards.forEach { card ->
             assertEquals(TextRef.Res("threads_you"), card.title?.ref)
             assertEquals(TextRef.Res("threads_at_you_timestamp"), card.subtitle?.ref)
-            assertEquals(TextArg.Timestamp(card.id, DateStyle.THREAD_DATE), card.subtitle?.args?.single())
+            assertEquals(TextArg.Timestamp(card.id, DateStyle.DATE), card.subtitle?.args?.single())
             assertEquals(card.id, requireNotNull(card.text).sourceId)
             assertEquals(5, card.text?.maxLines)
             assertEquals(TextTier.BODY, card.text?.tier)
@@ -132,7 +132,7 @@ class ThreadsPluginParityTest {
 
         assertEquals(CardVariant.DETAIL_HEAD, head.variant)
         assertEquals(TextRef.Res("threads_at_you"), head.subtitle?.ref)
-        assertEquals(TextArg.Timestamp("1", DateStyle.DATE_TIME), head.badge?.args?.single())
+        assertEquals(TextArg.Timestamp("1", DateStyle.FULL), head.badge?.args?.single())
         assertEquals(TextTier.HEADLINE, requireNotNull(head.text).tier)
         assertNull(head.text?.maxLines)
         assertEquals("1", requireNotNull(head.media).sourceId)
@@ -144,7 +144,7 @@ class ThreadsPluginParityTest {
         cards.drop(1).forEach { reply ->
             assertEquals(TextRef.Res("threads_you"), reply.title?.ref)
             assertEquals(
-                TextArg.Timestamp(reply.id, DateStyle.MESSAGE_TIME),
+                TextArg.Timestamp(reply.id, DateStyle.TIME),
                 reply.subtitle?.args?.single()
             )
             assertEquals(Avatar.PERSON_SECONDARY, reply.avatar)
@@ -187,7 +187,7 @@ class ThreadsPluginParityTest {
         assertEquals(listOf(1, 1, 1), layout.groups.map { it.items.size })
         assertEquals(listOf("1", "2", "3"), layout.groups.map { it.items.single().id })
         assertEquals(
-            TextArg.Timestamp("1", DateStyle.DATE_TIME),
+            TextArg.Timestamp("1", DateStyle.FULL),
             layout.groups.first().title?.args?.single()
         )
         assertTrue(

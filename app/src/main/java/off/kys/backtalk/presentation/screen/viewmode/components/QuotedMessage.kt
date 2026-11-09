@@ -78,7 +78,7 @@ fun QuotedMessage(
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = dateFormatter.formatThreadDate(message.timestamp),
+                    text = dateFormatter.formatDate(message.timestamp),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )

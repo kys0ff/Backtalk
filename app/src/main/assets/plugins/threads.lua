@@ -167,7 +167,7 @@ local function quoted_block(message, children)
 end
 
 local function thread_date(message_id)
-    return { text = "@string/threads_at_you_timestamp", args = { { ts = message_id, date = "thread" } } }
+    return { text = "@string/threads_at_you_timestamp", args = { { ts = message_id, date = "date" } } }
 end
 
 local function message_time(message_id)

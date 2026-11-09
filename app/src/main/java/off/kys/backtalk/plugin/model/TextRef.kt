@@ -22,7 +22,11 @@ sealed interface TextArg {
     data class Timestamp(val sourceId: String, val style: DateStyle) : TextArg
 }
 
-enum class DateStyle { THREAD_DATE, MESSAGE_TIME, DATE_TIME }
+/**
+ * How the renderer shows a message timestamp. The app owns the formats; a plugin only picks which one,
+ * so locale and the user's date and time settings always win.
+ */
+enum class DateStyle { DATE, TIME, FULL }
 
 /** A text reference plus the arguments the renderer fills in. */
 data class Text(val ref: TextRef, val args: List<TextArg> = emptyList())

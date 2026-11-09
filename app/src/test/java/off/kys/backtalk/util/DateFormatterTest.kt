@@ -84,12 +84,4 @@ class DateFormatterTest {
         val result = dateFormatter.formatMessageTime(timestamp)
         assertEquals(dateFormatter.formatTime(timestamp), result)
     }
-
-    @Test
-    fun `formatThreadDate returns formatted date`() {
-        every { preferences.dateFormat } returns AppDateFormat.DMY_SLASH
-        val timestamp = 1717326000000L
-        val result = dateFormatter.formatThreadDate(timestamp)
-        assertEquals(dateFormatter.formatDate(timestamp), result)
-    }
 }

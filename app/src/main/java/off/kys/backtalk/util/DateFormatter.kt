@@ -69,12 +69,4 @@ class DateFormatter(
     fun formatMessageTime(timestamp: Long): String {
         return formatTime(timestamp)
     }
-
-    /**
-     * Formats a timestamp for the thread header (short date).
-     */
-    fun formatThreadDate(timestamp: Long): String {
-        // We might want a specialized "short" date for threads, but for now use the default
-        return formatDate(timestamp)
-    }
 }

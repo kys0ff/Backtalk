@@ -287,7 +287,7 @@ object LuaCoercion {
                     val table = value.asTable("timestamp argument")
                     TextArg.Timestamp(
                         sourceId = table.requireString("ts"),
-                        style = dateOf(table.stringOrNull("date") ?: "thread")
+                        style = dateOf(table.stringOrNull("date") ?: "date")
                     )
                 }
                 else -> invalid("a text argument must be a number, string or timestamp")
@@ -330,9 +330,9 @@ object LuaCoercion {
         }
 
         private fun dateOf(name: String): DateStyle = when (name) {
-            "thread" -> DateStyle.THREAD_DATE
-            "time" -> DateStyle.MESSAGE_TIME
-            "full" -> DateStyle.DATE_TIME
+            "date" -> DateStyle.DATE
+            "time" -> DateStyle.TIME
+            "full" -> DateStyle.FULL
             else -> invalid("unknown date style '$name'")
         }
 

@@ -52,9 +52,9 @@ internal fun documentString(text: Text?, messages: Map<String, MessageEntity>): 
 private fun timestampOf(message: MessageEntity?, style: DateStyle, formatter: DateFormatter): String =
     message?.let {
         when (style) {
-            DateStyle.THREAD_DATE -> formatter.formatThreadDate(it.timestamp)
-            DateStyle.MESSAGE_TIME -> formatter.formatMessageTime(it.timestamp)
-            DateStyle.DATE_TIME -> formatter.formatDateTime(it.timestamp)
+            DateStyle.DATE -> formatter.formatDate(it.timestamp)
+            DateStyle.TIME -> formatter.formatMessageTime(it.timestamp)
+            DateStyle.FULL -> formatter.formatDateTime(it.timestamp)
         }
     }.orEmpty()
 
