@@ -10,6 +10,9 @@
 --   * otherwise it joins the newest group while it stays inside host.timeGap() of that group's last
 --     message (only the last group is ever considered);
 --   * anything else opens a new group, and the feed shows the newest group first.
+--
+-- Tapping a card opens that whole group as a post; tapping a reply or a quote inside one opens the
+-- subtree below it, which is what those rows did before the app read its threads from a script.
 
 meta = {
     id = "threads",
@@ -117,6 +120,23 @@ local function group_messages(messages)
     return groups
 end
 
+--- The messages hanging below a thread head. A thread is wider than its reply tree: the grouping also
+--- joins messages that simply follow one another inside the gap, so the conversation a feed card stands
+--- for is the whole group, not only the messages that quote it. A message that heads no group - a reply
+--- or a quoted note - opens its own subtree, exactly as it did when it was tapped from inside one.
+local function thread_replies(root_id, messages)
+    for _, group in ipairs(group_messages(messages)) do
+        if group[1].id == root_id then
+            local below = {}
+            for index = 2, #group do
+                below[#below + 1] = group[index]
+            end
+            return below
+        end
+    end
+    return by_time(journal.subthread(root_id))
+end
+
 local function replies_label(count)
     return {
         act = "label",
@@ -215,7 +235,7 @@ function build_feed()
     return document({ { kind = "list", items = cards } })
 end
 
--- Detail: one conversation, its head first and every reply hanging below it.
+-- Detail: the conversation a card promised, its head first and the rest of its group hanging below it.
 function build_detail(focus_id)
     local root = focus_id and journal.byId(focus_id)
 
@@ -223,8 +243,9 @@ function build_detail(focus_id)
         return document({})
     end
 
-    local children = children_by_parent(journal.all())
-    local replies = by_time(journal.subthread(root.id))
+    local messages = by_time(journal.all())
+    local children = children_by_parent(messages)
+    local replies = thread_replies(root.id, messages)
     local quoted = root.repliedToId and journal.byId(root.repliedToId)
     local items = {}
 
