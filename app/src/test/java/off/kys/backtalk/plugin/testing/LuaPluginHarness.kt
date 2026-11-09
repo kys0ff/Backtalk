@@ -92,7 +92,7 @@ fun pluginMessage(
  * so the interesting part of a case stays a few lines of Lua.
  */
 fun pluginReturning(body: String) = """
-    meta = { id = "tester", title = "Tester", apiVersion = 1 }
+    meta = { id = "tester", title = "Tester", apiVersion = 2 }
     local function doc(items)
       return { kind = "doc", title = "T", body = { { kind = "list", items = items } } }
     end

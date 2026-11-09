@@ -13,7 +13,7 @@ meta = {
     icon = "round_thread_24px",
     order = 30,
     enabledByDefault = false,
-    apiVersion = 1,
+    apiVersion = 2,
 }
 
 local DAY = 24 * 60 * 60 * 1000

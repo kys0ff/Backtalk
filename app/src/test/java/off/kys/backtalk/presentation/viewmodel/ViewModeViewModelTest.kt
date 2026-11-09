@@ -60,7 +60,7 @@ class ViewModeViewModelTest {
         icon = PluginIcons.DEFAULT,
         order = 10,
         enabledByDefault = true,
-        apiVersion = 1,
+        apiVersion = 2,
         description = null
     )
 

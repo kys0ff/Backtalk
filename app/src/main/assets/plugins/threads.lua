@@ -18,7 +18,7 @@ meta = {
     icon = "round_thread_24px",
     order = 10,
     enabledByDefault = true,
-    apiVersion = 1,
+    apiVersion = 2,
 }
 
 local PLUGIN = "threads"

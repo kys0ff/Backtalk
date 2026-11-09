@@ -36,7 +36,7 @@ class SandboxTest {
     /** A plugin whose whole document is written by the test, for shape errors. */
     private fun documentHarness(document: String) = LuaPluginHarness(
         source = """
-            meta = { id = "tester", title = "Tester", apiVersion = 1 }
+            meta = { id = "tester", title = "Tester", apiVersion = 2 }
             function build_feed()
               return $document
             end

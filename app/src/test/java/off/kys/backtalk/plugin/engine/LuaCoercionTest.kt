@@ -27,7 +27,7 @@ class LuaCoercionTest {
 
     private fun harness(statements: String, limits: ApiLimits = ApiLimits()) = LuaPluginHarness(
         source = """
-            meta = { id = "tester", title = "Tester", apiVersion = 1 }
+            meta = { id = "tester", title = "Tester", apiVersion = 2 }
             function build_feed()
             ${statements.prependIndent("  ")}
             end
@@ -242,6 +242,7 @@ class LuaCoercionTest {
             """{ title = "T" }""" to "meta.id is required",
             """{ id = "Threads", title = "T" }""" to "must be lowercase",
             """{ id = "other", title = "T" }""" to "does not match",
+            """{ id = "tester", title = "T", apiVersion = 1 }""" to "apiVersion 1",
             """{ id = "tester", title = "T", apiVersion = 99 }""" to "apiVersion 99"
         )
 
@@ -276,7 +277,7 @@ class LuaCoercionTest {
         assertEquals(Text(TextRef.Literal("T")), manifest.title)
         assertEquals(100, manifest.order)
         assertEquals(true, manifest.enabledByDefault)
-        assertEquals(1, manifest.apiVersion)
+        assertEquals(LuaCoercion.API_VERSION, manifest.apiVersion)
         assertEquals("round_thread_24px", manifest.icon)
     }
 }

@@ -13,7 +13,7 @@ meta = {
     icon = "round_image_24",
     order = 20,
     enabledByDefault = false,
-    apiVersion = 1,
+    apiVersion = 2,
 }
 
 local function has_media(message)

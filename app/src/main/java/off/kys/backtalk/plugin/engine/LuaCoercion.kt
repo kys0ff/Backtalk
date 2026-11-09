@@ -30,7 +30,8 @@ import org.luaj.vm2.LuaValue
  */
 object LuaCoercion {
 
-    const val MAX_API_VERSION = 1
+    /** The one plugin API this build speaks. Nothing shipped a script against another version. */
+    const val API_VERSION = 2
 
     private const val RESOURCE_PREFIX = "@string/"
     private const val MAX_ARGS = 4
@@ -60,9 +61,9 @@ object LuaCoercion {
         }
         val titleValue = table.get("title")
         if (titleValue.isnil()) return invalid("meta.title is required")
-        val apiVersion = table.get("apiVersion").takeIf { it.isnumber() }?.toint() ?: 1
-        if (apiVersion > MAX_API_VERSION) {
-            return invalid("plugin requires apiVersion $apiVersion, this build supports $MAX_API_VERSION")
+        val apiVersion = table.get("apiVersion").takeIf { it.isnumber() }?.toint() ?: API_VERSION
+        if (apiVersion != API_VERSION) {
+            return invalid("plugin requires apiVersion $apiVersion, this build speaks $API_VERSION")
         }
         if (enforceId && id != pluginId) {
             return invalid("meta.id '$id' does not match '$pluginId'")
