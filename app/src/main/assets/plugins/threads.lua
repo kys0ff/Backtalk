@@ -13,6 +13,10 @@
 --
 -- Tapping a card opens that whole group as a post; tapping a reply or a quote inside one opens the
 -- subtree below it, which is what those rows did before the app read its threads from a script.
+--
+-- Nothing in the API knows what a thread is. The host hands out the journal and an index of it by field,
+-- and every relation drawn here - replies, subtrees, the grouping itself - is this script composing those
+-- tools into the shape it wants.
 
 meta = {
     id = "threads",
@@ -52,40 +56,26 @@ local function index_by_id(messages)
     return by_id
 end
 
-local function children_by_parent(messages)
-    local children = {}
-    for _, message in ipairs(messages) do
-        local parent = message.repliedToId
-        if parent then
-            local list = children[parent]
-            if not list then
-                list = {}
-                children[parent] = list
-            end
-            list[#list + 1] = message
-        end
-    end
-    return children
-end
-
---- How many messages hang below this one, transitively, counted without recursion.
-local function reply_count(root_id, children)
+--- Every message hanging below this one, transitively, walked without recursion. The API has no notion
+--- of a thread: journal.groupedBy("repliedToId") hands out the journal indexed by a field and keyed by
+--- the parent's id, and the tree a thread is gets built here.
+local function subtree_of(root_id, children)
     local stack = { root_id }
     local seen = { [root_id] = true }
-    local count = 0
+    local below = {}
 
     while #stack > 0 do
         local current = table.remove(stack)
         for _, child in ipairs(children[current] or EMPTY) do
             if not seen[child.id] then
                 seen[child.id] = true
-                count = count + 1
+                below[#below + 1] = child
                 stack[#stack + 1] = child.id
             end
         end
     end
 
-    return count
+    return below
 end
 
 local function group_messages(messages)
@@ -124,7 +114,7 @@ end
 --- joins messages that simply follow one another inside the gap, so the conversation a feed card stands
 --- for is the whole group, not only the messages that quote it. A message that heads no group - a reply
 --- or a quoted note - opens its own subtree, exactly as it did when it was tapped from inside one.
-local function thread_replies(root_id, messages)
+local function thread_replies(root_id, messages, children)
     for _, group in ipairs(group_messages(messages)) do
         if group[1].id == root_id then
             local below = {}
@@ -134,7 +124,7 @@ local function thread_replies(root_id, messages)
             return below
         end
     end
-    return by_time(journal.subthread(root_id))
+    return by_time(subtree_of(root_id, children))
 end
 
 local function replies_label(count)
@@ -145,7 +135,7 @@ local function replies_label(count)
 end
 
 --- The row of icons under a message: how many replies it has, then copy and share.
-local function feed_actions(group, children)
+local function feed_actions(group)
     return {
         replies_label(#group - 1),
         { act = "copy", from = group[1].id, label = "@string/common_copy" },
@@ -154,7 +144,7 @@ local function feed_actions(group, children)
 end
 
 local function reply_actions(message, children)
-    local count = reply_count(message.id, children)
+    local count = #subtree_of(message.id, children)
     local opening = count > 0 and {
         act = "open",
         plugin = PLUGIN,
@@ -181,7 +171,7 @@ local function quoted_block(message, children)
     return {
         kind = "quoted",
         from = message.id,
-        replyCount = reply_count(message.id, children),
+        replyCount = #subtree_of(message.id, children),
         onClick = { plugin = PLUGIN, focus = message.id },
     }
 end
@@ -211,7 +201,7 @@ end
 function build_feed()
     local messages = by_time(journal.all())
     local by_id = index_by_id(messages)
-    local children = children_by_parent(messages)
+    local children = journal.groupedBy("repliedToId")
     local groups = group_messages(messages)
     local cards = {}
 
@@ -228,7 +218,7 @@ function build_feed()
             media = media_block(root.id),
             quoted = quoted and quoted_block(quoted, children),
             onClick = { plugin = PLUGIN, focus = root.id },
-            actions = feed_actions(group, children),
+            actions = feed_actions(group),
         }
     end
 
@@ -244,8 +234,8 @@ function build_detail(focus_id)
     end
 
     local messages = by_time(journal.all())
-    local children = children_by_parent(messages)
-    local replies = thread_replies(root.id, messages)
+    local children = journal.groupedBy("repliedToId")
+    local replies = thread_replies(root.id, messages, children)
     local quoted = root.repliedToId and journal.byId(root.repliedToId)
     local items = {}
 

@@ -19,6 +19,7 @@ class JournalLib(private val limits: ApiLimits) {
         private set
 
     private val messageTableCache = HashMap<String, LuaTable>()
+    private val groupCache = HashMap<String, LuaTable>()
 
     val table: LuaTable = LuaTable().apply {
         set("all", object : ZeroArgFunction() {
@@ -45,12 +46,8 @@ class JournalLib(private val limits: ApiLimits) {
             override fun call(id: LuaValue): LuaValue =
                 current().byId(id.checkjstring())?.let(::marshal) ?: LuaValue.NIL
         })
-        set("subthread", object : OneArgFunction() {
-            override fun call(id: LuaValue): LuaValue =
-                list(current().descendantsOf(id.checkjstring()))
-        })
-        set("children", object : OneArgFunction() {
-            override fun call(id: LuaValue): LuaValue = list(current().childrenOf(id.checkjstring()))
+        set("groupedBy", object : OneArgFunction() {
+            override fun call(field: LuaValue): LuaValue = groupedBy(field.checkjstring())
         })
         set("count", object : ZeroArgFunction() {
             override fun call(): LuaValue = LuaValue.valueOf(current().visible.size)
@@ -63,6 +60,7 @@ class JournalLib(private val limits: ApiLimits) {
     fun bind(snapshot: JournalSnapshot?) {
         this.snapshot = snapshot
         messageTableCache.clear()
+        groupCache.clear()
         table.set("truncated", LuaValue.valueOf(snapshot?.truncated == true))
     }
 
@@ -73,6 +71,37 @@ class JournalLib(private val limits: ApiLimits) {
 
     private fun list(messages: List<PluginMessage>): LuaTable =
         LuaTable.listOf(messages.map(::marshal).toTypedArray())
+
+    /**
+     * The journal bucketed by the value one field carries, each bucket an array in journal order and rows
+     * without that field left out. This is the only index the API offers, and it is deliberately not
+     * about any one kind of relation: a plugin that needs replies builds `groupedBy("repliedToId")` and
+     * keys it by message id, a plugin that needs media by kind builds `groupedBy("mediaType")`, and the
+     * walking of whatever tree those buckets form is Lua's job.
+     */
+    private fun groupedBy(field: String): LuaTable {
+        if (field !in GROUPABLE_FIELDS) {
+            throw LuaError(
+                "journal.groupedBy: '$field' is not a groupable field, expected one of " +
+                    GROUPABLE_FIELDS.joinToString(", ")
+            )
+        }
+        return groupCache.getOrPut(field) {
+            val buckets = LuaTable()
+            all().forEach { message ->
+                val row = marshal(message)
+                val key = row.get(field)
+                if (!key.isnil()) {
+                    val existing = buckets.get(key)
+                    val bucket = if (existing.istable()) existing.checktable() else LuaTable().also {
+                        buckets.set(key, it)
+                    }
+                    bucket.set(bucket.length() + 1, row)
+                }
+            }
+            buckets
+        }
+    }
 
     private fun marshal(message: PluginMessage): LuaTable =
         messageTableCache.getOrPut(message.id) { message.toLuaTable() }
@@ -118,4 +147,14 @@ class JournalLib(private val limits: ApiLimits) {
 
     private fun <T> List<T>.cutList(): List<T>? =
         take(limits.maxListLength).ifEmpty { null }
+
+    private companion object {
+
+        /**
+         * The fields a plugin may group the journal by: each one identifies or classifies a message - a
+         * relation, a media kind, a flag - rather than carrying its content. Text, paths and timestamps
+         * are left out because a bucket per distinct message body is an index nothing would use.
+         */
+        val GROUPABLE_FIELDS = setOf("repliedToId", "mediaType", "isPinned", "isReminder")
+    }
 }

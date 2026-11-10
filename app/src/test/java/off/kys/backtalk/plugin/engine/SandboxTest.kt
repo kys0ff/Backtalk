@@ -180,6 +180,60 @@ class SandboxTest {
     }
 
     @Test
+    fun `the journal indexes itself by the field a plugin names`() {
+        val messages = listOf(
+            pluginMessage("1", 1_000L, seq = 0),
+            pluginMessage("2", 2_000L, seq = 1, repliedToId = "1"),
+            pluginMessage("3", 3_000L, seq = 2, repliedToId = "1", isReminder = true),
+            pluginMessage("4", 4_000L, seq = 3, repliedToId = "2"),
+            pluginMessage("5", 5_000L, seq = 4, mediaType = "image", isPinned = true)
+        )
+        val document = harness(
+            """
+            local function ids(rows)
+              local out = {}
+              for _, m in ipairs(rows or {}) do out[#out + 1] = m.id end
+              return table.concat(out, ",")
+            end
+            local replies = journal.groupedBy("repliedToId")
+            return doc({ { kind = "card", id = "1", title =
+                ids(replies["1"]) .. "|" .. ids(replies["2"]) .. "|" ..
+                ids(journal.groupedBy("mediaType")["image"]) .. "|" ..
+                ids(journal.groupedBy("isReminder")[true]) .. "|" ..
+                ids(journal.groupedBy("isPinned")[true]) .. "/" .. ids(journal.groupedBy("isPinned")[false]) ..
+                "|" .. tostring(replies == journal.groupedBy("repliedToId")) } })
+            """,
+            messages = messages
+        ).feed()
+
+        assertEquals("2,3|4|5|3|5/1,2,3,4|true", document.firstCardLiteral())
+
+        // A message nobody replies to has no bucket, and rows the cap dropped are never indexed.
+        val outside = harness(
+            """
+            local replies = journal.groupedBy("repliedToId")
+            return doc({ { kind = "card", id = "1",
+                           title = tostring(replies["5"]) .. "/" .. tostring(#(replies["1"] or {})) } })
+            """,
+            messages = messages,
+            limits = ApiLimits().copy(maxRows = 2)
+        ).feed()
+
+        assertEquals("nil/1", outside.firstCardLiteral())
+    }
+
+    @Test
+    fun `grouping refuses a field the API does not offer`() {
+        val failure = harness(
+            """return doc({ { kind = "card", id = "1", title = journal.groupedBy("text") } })"""
+        ).feedResult().error()
+
+        assertTrue("expected ScriptFailed, got $failure", failure is PluginError.ScriptFailed)
+        val reason = (failure as PluginError.ScriptFailed).reason
+        assertTrue("the reason should name the groupable fields, got $reason", "repliedToId" in reason)
+    }
+
+    @Test
     fun `a message states its own state instead of leaving a script to guess from nil`() {
         val document = harness(
             """
