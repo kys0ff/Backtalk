@@ -8,5 +8,6 @@ data class PluginManifest(
     val order: Int,
     val enabledByDefault: Boolean,
     val apiVersion: Int,
-    val description: Text?
+    val description: Text?,
+    val options: List<PluginOption> = emptyList()
 )

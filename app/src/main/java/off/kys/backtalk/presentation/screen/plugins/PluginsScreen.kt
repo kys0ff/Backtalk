@@ -95,7 +95,8 @@ class PluginsScreen : Screen {
                 padding = padding,
                 state = state,
                 onToggle = viewModel::onToggle,
-                onMove = viewModel::onMove
+                onMove = viewModel::onMove,
+                onOptions = { pluginId -> navigator.push(PluginOptionsScreen(pluginId)) }
             )
         }
     }

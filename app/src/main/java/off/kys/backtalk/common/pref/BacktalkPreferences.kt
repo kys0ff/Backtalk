@@ -122,6 +122,12 @@ class BacktalkPreferences(private val context: Context) {
         StringPreferenceItem(prefs, KEY_PLUGIN_ENABLED_OVERRIDES, null)
     )
 
+    /**
+     * The answers users gave to the options plugins declare, as one JSON object keyed by plugin id. A
+     * blob rather than the delimited list above because a free-text answer may hold commas and colons.
+     */
+    var pluginOptionValues by preference(StringPreferenceItem(prefs, KEY_PLUGIN_OPTION_VALUES, null))
+
     /** The password used for auto-export encryption. */
     var autoExportPassword by preference(StringPreferenceItem(prefs, KEY_AUTO_EXPORT_PASSWORD, null))
 
@@ -254,6 +260,7 @@ class BacktalkPreferences(private val context: Context) {
         const val KEY_PAIRED_DEVICES = "paired_devices"
         const val KEY_PLUGIN_ORDER = "plugin_order"
         const val KEY_PLUGIN_ENABLED_OVERRIDES = "plugin_enabled_overrides"
+        const val KEY_PLUGIN_OPTION_VALUES = "plugin_option_values"
         const val KEY_FIRST_LAUNCH = "first_launch"
         const val KEY_DEVICE_ID = "device_id"
         const val KEY_LAST_SEEN_CHANGELOG_VERSION = "last_seen_changelog_version"

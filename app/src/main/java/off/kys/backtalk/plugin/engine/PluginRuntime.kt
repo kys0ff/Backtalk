@@ -1,10 +1,12 @@
 package off.kys.backtalk.plugin.engine
 
 import off.kys.backtalk.plugin.api.ApiLimits
+import off.kys.backtalk.plugin.api.ConfigLib
 import off.kys.backtalk.plugin.api.JournalLib
 import off.kys.backtalk.plugin.api.JournalSnapshot
 import off.kys.backtalk.plugin.model.PluginError
 import off.kys.backtalk.plugin.model.PluginManifest
+import off.kys.backtalk.plugin.model.PluginSettings
 import off.kys.backtalk.plugin.model.ViewDocument
 import org.luaj.vm2.Globals
 import org.luaj.vm2.LuaError
@@ -19,19 +21,29 @@ class PluginRuntime internal constructor(
     private val globals: Globals,
     private val watchdog: Watchdog,
     private val journal: JournalLib,
+    private val config: ConfigLib,
     private val limits: ApiLimits
 ) {
 
-    fun buildFeed(snapshot: JournalSnapshot): PluginResult<ViewDocument> =
-        build("build_feed", snapshot, LuaValue.NIL)
+    fun buildFeed(snapshot: JournalSnapshot, settings: PluginSettings): PluginResult<ViewDocument> =
+        build("build_feed", snapshot, LuaValue.NIL, settings)
 
-    fun buildDetail(snapshot: JournalSnapshot, focusId: String): PluginResult<ViewDocument> =
-        build("build_detail", snapshot, LuaValue.valueOf(focusId))
+    fun buildDetail(
+        snapshot: JournalSnapshot,
+        focusId: String,
+        settings: PluginSettings
+    ): PluginResult<ViewDocument> =
+        build("build_detail", snapshot, LuaValue.valueOf(focusId), settings)
 
+    /**
+     * The journal and the user's answers travel with one build, the same way the snapshot does: bound on
+     * the way in, unbound on the way out, so nothing a script read can outlive the call that read it.
+     */
     private fun build(
         function: String,
         snapshot: JournalSnapshot,
-        argument: LuaValue
+        argument: LuaValue,
+        settings: PluginSettings
     ): PluginResult<ViewDocument> {
         val pluginId = manifest.id
         val callable = globals.get(function)
@@ -42,6 +54,7 @@ class PluginRuntime internal constructor(
         }
 
         journal.bind(snapshot)
+        config.bind(settings)
         watchdog.arm()
         val value = try {
             callable.call(argument)
@@ -50,6 +63,7 @@ class PluginRuntime internal constructor(
         } finally {
             watchdog.disarm()
             journal.bind(null)
+            config.bind(null)
         }
 
         if (!value.istable()) {
@@ -63,5 +77,6 @@ class PluginRuntime internal constructor(
     /** Dropping the reference is all LuaJ offers; there is no VM to close. */
     fun release() {
         journal.bind(null)
+        config.bind(null)
     }
 }

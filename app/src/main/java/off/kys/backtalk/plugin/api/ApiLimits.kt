@@ -11,7 +11,11 @@ data class ApiLimits(
     val maxStringCount: Int = 4096,
     val maxListLength: Int = 128,
     val maxActionsPerCard: Int = 6,
-    val maxLayoutItems: Int = 1200
+    val maxLayoutItems: Int = 1200,
+    val maxOptionsPerPlugin: Int = 12,
+    val maxOptionChoices: Int = 16,
+    val maxOptionTextLength: Int = 64,
+    val maxOptionNumber: Double = 1_000_000.0
 ) {
     companion object {
         const val DEFAULT_INSTRUCTION_BUDGET = 60_000_000L

@@ -10,6 +10,8 @@ import off.kys.backtalk.plugin.model.Card
 import off.kys.backtalk.plugin.model.CardVariant
 import off.kys.backtalk.plugin.model.DateStyle
 import off.kys.backtalk.plugin.model.Layout
+import off.kys.backtalk.plugin.model.OptionValue
+import off.kys.backtalk.plugin.model.PluginOption
 import off.kys.backtalk.plugin.model.TextArg
 import off.kys.backtalk.plugin.model.TextRef
 import off.kys.backtalk.plugin.model.TextTier
@@ -30,13 +32,17 @@ import java.io.File
  */
 class ThreadsPluginParityTest {
 
-    private fun plugin(messages: List<MessageEntity> = JournalFixtures.single): LuaPluginHarness =
+    private fun plugin(
+        messages: List<MessageEntity> = JournalFixtures.single,
+        answers: Map<String, OptionValue> = emptyMap()
+    ): LuaPluginHarness =
         LuaPluginHarness(
             pluginId = PLUGIN,
             source = bundledPluginSource(PLUGIN),
             messages = MessageDtoMapper
                 .snapshot(messages, revision = 1L, maxRows = ApiLimits().maxRows)
-                .messages
+                .messages,
+            answers = answers
         )
 
     @Test
@@ -180,6 +186,48 @@ class ThreadsPluginParityTest {
 
         assertEquals(emptyList<Any>(), document.body)
         assertEquals(TextRef.Res("threads_title"), document.title?.ref)
+    }
+
+    @Test
+    fun `the options the plugin declares move the feed they describe`() {
+        // Every other test in this file runs on the declared defaults, which is why they are not repeated
+        // here: five lines, body text, media kept. An option only earns its place if answering it changes
+        // the document the script builds.
+        val cards = plugin(
+            messages = JournalFixtures.quotedHead,
+            answers = mapOf(
+                "feed_lines" to OptionValue.Number(2.0),
+                "feed_style" to OptionValue.Text("lead"),
+                "show_media" to OptionValue.Flag(false)
+            )
+        ).feed().feedCards()
+
+        assertTrue(cards.isNotEmpty())
+        cards.forEach { card ->
+            assertEquals(2, card.text?.maxLines)
+            assertEquals(TextTier.LEAD, card.text?.tier)
+            assertNull("show_media answered false", card.media)
+        }
+    }
+
+    @Test
+    fun `the shipped defaults are what the plugin used to hard-code`() {
+        val options = plugin().manifest().options
+
+        assertEquals(
+            listOf("feed_lines", "feed_style", "show_media"),
+            options.map(PluginOption::key)
+        )
+        // The three answers that reproduce the document every other test in this file asserts against.
+        assertEquals(
+            listOf(OptionValue.Number(5.0), OptionValue.Text("body"), OptionValue.Flag(true)),
+            options.map(PluginOption::defaultValue)
+        )
+
+        val lines = options.first() as PluginOption.Number
+        assertEquals(1.0, lines.min, 0.0)
+        assertEquals(40.0, lines.max, 0.0)
+        assertEquals(true, lines.integral)
     }
 
     private fun cardShape(id: String, replies: Int, quotedId: String?, openId: String?) =

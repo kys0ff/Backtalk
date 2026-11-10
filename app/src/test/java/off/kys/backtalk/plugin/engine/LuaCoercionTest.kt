@@ -11,7 +11,9 @@ import off.kys.backtalk.plugin.model.DensityToken
 import off.kys.backtalk.plugin.model.DividerToken
 import off.kys.backtalk.plugin.model.Layout
 import off.kys.backtalk.plugin.model.Marker
+import off.kys.backtalk.plugin.model.OptionValue
 import off.kys.backtalk.plugin.model.PluginError
+import off.kys.backtalk.plugin.model.PluginOption
 import off.kys.backtalk.plugin.model.ShapeToken
 import off.kys.backtalk.plugin.model.SizeToken
 import off.kys.backtalk.plugin.model.SurfaceToken
@@ -65,6 +67,30 @@ class LuaCoercionTest {
     )
 
     private fun literal(text: Text?): String? = (text?.ref as? TextRef.Literal)?.value
+
+    /** A plugin whose whole declaration is [options] inside `meta.options`, so a case stays one table. */
+    private fun optionsHarness(options: String, limits: ApiLimits = ApiLimits()) = LuaPluginHarness(
+        source = """
+            meta = { id = "tester", title = "T", apiVersion = 2, options = { $options } }
+            function build_feed() return { kind = "doc", body = {} } end
+        """.trimIndent(),
+        messages = emptyList(),
+        limits = limits
+    )
+
+    private fun declared(options: String): List<PluginOption> {
+        val harness = optionsHarness(options)
+        harness.createdError?.let { throw AssertionError("the declaration was rejected: $it") }
+        return harness.manifest().options
+    }
+
+    private fun rejected(options: String, limits: ApiLimits = ApiLimits()): String {
+        val error = requireNotNull(optionsHarness(options, limits).createdError) {
+            "accepted: $options"
+        }
+        assertTrue("expected InvalidManifest, got $error", error is PluginError.InvalidManifest)
+        return (error as PluginError.InvalidManifest).reason
+    }
 
     @Test
     fun `a complete document keeps every field the renderer needs`() {
@@ -420,6 +446,91 @@ class LuaCoercionTest {
     }
 
     @Test
+    fun `meta options arrive as the four kinds the app can draw`() {
+        val options = declared(
+            """
+            { key = "feed_lines", kind = "number",  label = "@string/opt_lines",
+              default = 5, min = 1, max = 40, integral = true },
+            { key = "show_media", kind = "boolean", label = "@string/opt_media", default = false },
+            { key = "feed_style", kind = "enum",    label = "Style", default = "lead",
+              choices = { { value = "lead" }, { value = "body", label = "@string/opt_body" } } },
+            { key = "note",       kind = "text",    label = "@string/opt_note", default = "hello" },
+            """
+        )
+
+        assertEquals(listOf("feed_lines", "show_media", "feed_style", "note"), options.map(PluginOption::key))
+        assertEquals(
+            listOf(
+                OptionValue.Number(5.0),
+                OptionValue.Flag(false),
+                OptionValue.Text("lead"),
+                OptionValue.Text("hello")
+            ),
+            options.map(PluginOption::defaultValue)
+        )
+
+        val lines = options[0] as PluginOption.Number
+        assertEquals(Text(TextRef.Res("opt_lines")), lines.label)
+        assertEquals(5.0, lines.default, 0.0)
+        assertEquals(1.0, lines.min, 0.0)
+        assertEquals(40.0, lines.max, 0.0)
+        assertEquals(true, lines.integral)
+
+        assertEquals(false, (options[1] as PluginOption.Toggle).default)
+
+        val style = options[2] as PluginOption.Choice
+        assertEquals(listOf("lead", "body"), style.choices.map(PluginOption.Choice.Alt::value))
+        // A choice with no label of its own is named by the value the script reads, so nothing here is
+        // text the app invented and the plugin never asked for.
+        assertEquals(Text(TextRef.Literal("lead")), style.choices[0].label)
+        assertEquals(Text(TextRef.Res("opt_body")), style.choices[1].label)
+
+        assertEquals("hello", (options[3] as PluginOption.TextEntry).default)
+    }
+
+    @Test
+    fun `one broken option invalidates the whole manifest`() {
+        val cases = listOf(
+            """{ key = "a", kind = "colour", label = "L", default = 1 }""" to "unknown option kind 'colour'",
+            """{ key = "a", label = "L", default = 1 }""" to "needs a kind",
+            """{ key = "a", kind = "boolean", default = true }""" to "needs a label",
+            """{ key = 7, kind = "boolean", label = "L", default = true }""" to "needs a 'key'",
+            """{ key = "Days", kind = "boolean", label = "L", default = true }""" to "needs a 'key'",
+            """{ key = "a", kind = "boolean", label = "L", default = 1 }""" to "needs a boolean default",
+            """{ key = "a", kind = "boolean", label = "L", default = true },
+               { key = "a", kind = "text", label = "L", default = "x" }""" to "duplicate option key 'a'",
+            """{ key = "a", kind = "number", label = "L", default = "seven" }""" to "needs a numeric default",
+            """{ key = "a", kind = "number", label = "L", default = 50, min = 1, max = 40 }""" to
+                "outside 1.0..40.0",
+            """{ key = "a", kind = "number", label = "L", default = 5, min = 40, max = 1 }""" to
+                "low one first",
+            """{ key = "a", kind = "number", label = "L", default = 5, min = -1e9 }""" to "finite bounds",
+            """{ key = "a", kind = "enum", label = "L", default = "x", choices = {} }""" to
+                "offers nothing to choose",
+            """{ key = "a", kind = "enum", label = "L", default = "y",
+                 choices = { { value = "x" } } }""" to "which it never offers",
+            """{ key = "a", kind = "enum", label = "L", default = "x",
+                 choices = { { value = "x" }, { value = "x" } } }""" to "the same value twice",
+            """{ key = "a", kind = "enum", label = "L", default = "x",
+                 choices = { { label = "x" } } }""" to "needs a value",
+            """{ key = "a", kind = "text", label = "L", default = string.rep("x", 65) }""" to
+                "defaults to over 64 characters"
+        )
+
+        cases.forEach { (option, fragment) ->
+            val reason = rejected(option)
+            assertTrue("$option -> $reason", reason.contains(fragment))
+        }
+
+        // The cap is a cap, not a clamp: a plugin that offers more than the screen can hold does not load.
+        val crowded = (1..13).joinToString(separator = ", ") { index ->
+            """{ key = "k$index", kind = "boolean", label = "L", default = true }"""
+        }
+        val reason = rejected(crowded, ApiLimits().copy(maxOptionsPerPlugin = 12))
+        assertTrue(reason, reason.contains("options exceeds 12"))
+    }
+
+    @Test
     fun `manifest defaults are sensible`() {
         val manifest = LuaPluginHarness(
             source = """
@@ -435,6 +546,7 @@ class LuaCoercionTest {
         assertEquals(true, manifest.enabledByDefault)
         assertEquals(LuaCoercion.API_VERSION, manifest.apiVersion)
         assertEquals("round_thread_24px", manifest.icon)
+        assertEquals(emptyList<PluginOption>(), manifest.options)
     }
 }
 

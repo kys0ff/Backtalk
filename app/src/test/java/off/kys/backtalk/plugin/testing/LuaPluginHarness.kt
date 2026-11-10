@@ -5,10 +5,12 @@ import off.kys.backtalk.plugin.api.JournalSnapshot
 import off.kys.backtalk.plugin.engine.LuaRuntimeFactory
 import off.kys.backtalk.plugin.engine.PluginResult
 import off.kys.backtalk.plugin.engine.PluginRuntime
+import off.kys.backtalk.plugin.model.Layout
+import off.kys.backtalk.plugin.model.OptionValue
 import off.kys.backtalk.plugin.model.PluginError
 import off.kys.backtalk.plugin.model.PluginMessage
+import off.kys.backtalk.plugin.model.PluginSettings
 import off.kys.backtalk.plugin.model.PluginSource
-import off.kys.backtalk.plugin.model.Layout
 import off.kys.backtalk.plugin.model.TextRef
 import off.kys.backtalk.plugin.model.ViewDocument
 import off.kys.backtalk.plugin.registry.PluginSourceReader
@@ -31,7 +33,8 @@ class LuaPluginHarness(
     messages: List<PluginMessage>,
     limits: ApiLimits = ApiLimits(),
     instructionBudget: Long = ApiLimits.DEFAULT_INSTRUCTION_BUDGET,
-    deadlineMillis: Long = ApiLimits.DEFAULT_DEADLINE_MILLIS
+    deadlineMillis: Long = ApiLimits.DEFAULT_DEADLINE_MILLIS,
+    answers: Map<String, OptionValue> = emptyMap()
 ) {
     private val result: PluginResult<PluginRuntime> = LuaRuntimeFactory(
         sources = MemorySourceReader(source),
@@ -47,14 +50,17 @@ class LuaPluginHarness(
             ?: error("plugin failed to load: ${(result as PluginResult.Failure).error}")
     }
 
+    /** What a test sees when the user has answered nothing: every option on its own default. */
+    private val settings: PluginSettings by lazy { PluginSettings.of(created.manifest, answers) }
+
     val createdError: PluginError?
         get() = (result as? PluginResult.Failure)?.error
 
-    fun feed(): ViewDocument = created.buildFeed(snapshot).value()
+    fun feed(): ViewDocument = created.buildFeed(snapshot, settings).value()
 
-    fun feedResult(): PluginResult<ViewDocument> = created.buildFeed(snapshot)
+    fun feedResult(): PluginResult<ViewDocument> = created.buildFeed(snapshot, settings)
 
-    fun detail(focusId: String): ViewDocument = created.buildDetail(snapshot, focusId).value()
+    fun detail(focusId: String): ViewDocument = created.buildDetail(snapshot, focusId, settings).value()
 
     fun manifest() = created.manifest
 }

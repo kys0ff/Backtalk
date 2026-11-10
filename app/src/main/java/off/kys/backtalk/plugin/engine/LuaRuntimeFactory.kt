@@ -1,6 +1,7 @@
 package off.kys.backtalk.plugin.engine
 
 import off.kys.backtalk.plugin.api.ApiLimits
+import off.kys.backtalk.plugin.api.ConfigLib
 import off.kys.backtalk.plugin.api.HostLib
 import off.kys.backtalk.plugin.api.JournalLib
 import off.kys.backtalk.plugin.model.PluginError
@@ -31,7 +32,14 @@ class LuaRuntimeFactory(
             is Loaded.Failed -> PluginResult.Failure(loaded.error)
             is Loaded.Ready -> LuaCoercion.manifest(loaded.globals.get("meta"), source.pluginId, limits)
                 .map { manifest ->
-                    PluginRuntime(manifest, loaded.globals, loaded.watchdog, loaded.journal, limits)
+                    PluginRuntime(
+                        manifest,
+                        loaded.globals,
+                        loaded.watchdog,
+                        loaded.journal,
+                        loaded.config,
+                        limits
+                    )
                 }
         }
     }
@@ -53,14 +61,26 @@ class LuaRuntimeFactory(
         }
 
     private sealed interface Loaded {
-        data class Ready(val globals: Globals, val watchdog: Watchdog, val journal: JournalLib) : Loaded
+        data class Ready(
+            val globals: Globals,
+            val watchdog: Watchdog,
+            val journal: JournalLib,
+            val config: ConfigLib
+        ) : Loaded
+
         data class Failed(val error: PluginError) : Loaded
     }
 
     private fun execute(pluginId: String, text: String): Loaded {
         val watchdog = Watchdog(instructionBudget, deadlineMillis)
         val journal = JournalLib(limits)
-        val globals = SandboxGlobals.create(watchdog, journal.table, HostLib(limits).table)
+        val config = ConfigLib(limits)
+        val globals = SandboxGlobals.create(
+            watchdog,
+            journal.table,
+            HostLib(limits).table,
+            config.table
+        )
 
         val chunk = try {
             globals.load(StringReader(text), "=$pluginId")
@@ -82,6 +102,6 @@ class LuaRuntimeFactory(
         } finally {
             watchdog.disarm()
         }
-        return error?.let { Loaded.Failed(it) } ?: Loaded.Ready(globals, watchdog, journal)
+        return error?.let { Loaded.Failed(it) } ?: Loaded.Ready(globals, watchdog, journal, config)
     }
 }

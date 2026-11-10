@@ -81,8 +81,6 @@
     <string name="chat_delete_selected_old_warning">注意：超过 1 小时的 %1$d 条消息将不会被删除。</string>
     <string name="chat_delete_selected_title">删除消息？</string>
     <string name="chat_delete_undone_warning">此操作无法撤销。</string>
-    <string name="chat_messages_deleted">已删除消息</string>
-    <string name="chat_undo">撤销</string>
     <string name="chat_edited_at">编辑于 %1$s</string>
     <string name="chat_editing_locked">编辑已锁定</string>
     <string name="chat_input_caption_hint">添加说明…</string>
@@ -102,6 +100,7 @@
     <string name="chat_media_general">[媒体]</string>
     <string name="chat_media_image">[图片]</string>
     <string name="chat_media_voice">[语音消息]</string>
+    <string name="chat_messages_deleted">已删除消息</string>
     <string name="chat_pinned_tag">已置顶</string>
     <string name="chat_reminder_notification_channel">提醒</string>
     <string name="chat_reminder_notification_title">给自己的笔记</string>
@@ -121,6 +120,7 @@
     <string name="chat_status_processing_media">正在处理媒体…</string>
     <string name="chat_tag_prefix">#%1$s</string>
     <string name="chat_title">消息</string>
+    <string name="chat_undo">撤销</string>
     <string name="chat_voice_message">语音消息</string>
     <string name="chat_you">你</string>
     <!-- Common -->
@@ -289,6 +289,15 @@
     <string name="plugin_import_unreadable">无法读取该文件</string>
     <string name="plugin_move_down">下移</string>
     <string name="plugin_move_up">上移</string>
+    <string name="plugin_option_empty">未设置</string>
+    <string name="plugin_option_out_of_range">请输入 %1$s 到 %2$s 之间的数字</string>
+    <string name="plugin_option_range">范围 %1$s–%2$s</string>
+    <string name="plugin_option_too_long">不超过 %1$d 个字符</string>
+    <string name="plugin_option_whole_number">仅限整数</string>
+    <string name="plugin_options">选项</string>
+    <string name="plugin_options_desc">这个视图模式交由你决定的事项。它只能读取你的回答，永远无法修改。</string>
+    <string name="plugin_options_none">此视图模式没有需要设置的选项。</string>
+    <string name="plugin_options_reset">恢复默认</string>
     <string name="plugin_settings_desc">视图模式是一段 Lua 脚本，它只读取你的消息并换一种方式展示。它仅在你查看时运行，无法修改你写下的内容。</string>
     <string name="plugin_source_bundled">随 Backtalk 附带</string>
     <string name="plugin_source_installed">由你导入</string>
@@ -486,6 +495,12 @@
     <string name="threads_at_you">\@你</string>
     <string name="threads_at_you_timestamp">\@你 · %1$s</string>
     <string name="threads_empty">未发现线程</string>
+    <string name="threads_option_feed_lines">每条对话的文本行数</string>
+    <string name="threads_option_feed_style">列表中的文本样式</string>
+    <string name="threads_option_feed_style_body">正文</string>
+    <string name="threads_option_feed_style_caption">说明文字</string>
+    <string name="threads_option_feed_style_lead">导语</string>
+    <string name="threads_option_show_media">在列表中显示媒体</string>
     <string name="threads_replies_count">回复 · %1$d</string>
     <string name="threads_title">线程</string>
     <string name="threads_you">你</string>

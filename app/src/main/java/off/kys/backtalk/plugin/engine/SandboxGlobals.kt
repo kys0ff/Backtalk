@@ -34,7 +34,7 @@ object SandboxGlobals {
         }
     )
 
-    fun create(watchdog: Watchdog, journal: LuaValue, host: LuaValue): Globals {
+    fun create(watchdog: Watchdog, journal: LuaValue, host: LuaValue, config: LuaValue): Globals {
         val globals = Globals()
         LuaC.install(globals)
 
@@ -63,6 +63,7 @@ object SandboxGlobals {
 
         globals.set("journal", journal)
         globals.set("host", host)
+        globals.set("config", config)
         return globals
     }
 }

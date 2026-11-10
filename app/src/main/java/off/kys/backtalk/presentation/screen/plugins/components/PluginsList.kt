@@ -42,7 +42,8 @@ fun PluginsList(
     padding: PaddingValues,
     state: PluginsUiState,
     onToggle: (pluginId: String, enabled: Boolean) -> Unit,
-    onMove: (pluginId: String, upwards: Boolean) -> Unit
+    onMove: (pluginId: String, upwards: Boolean) -> Unit,
+    onOptions: (String) -> Unit
 ) {
     LazyColumn(
         modifier = Modifier
@@ -78,7 +79,8 @@ fun PluginsList(
                     canMoveUp = index > 0,
                     canMoveDown = index < state.entries.lastIndex,
                     onToggle = { enabled -> onToggle(entry.id, enabled) },
-                    onMove = { upwards -> onMove(entry.id, upwards) }
+                    onMove = { upwards -> onMove(entry.id, upwards) },
+                    onOptions = { onOptions(entry.id) }
                 )
             }
         }
@@ -91,8 +93,11 @@ private fun PluginRow(
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     onToggle: (Boolean) -> Unit,
-    onMove: (Boolean) -> Unit
+    onMove: (Boolean) -> Unit,
+    onOptions: () -> Unit
 ) {
+    // A plugin that declares nothing has nothing to configure, so it gets no way into an empty screen.
+    val hasOptions = entry.manifest?.options?.isNotEmpty() == true
     ListItem(
         modifier = Modifier.toggleable(
             value = entry.enabled,
@@ -128,6 +133,14 @@ private fun PluginRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                if (hasOptions) {
+                    IconButton(onClick = onOptions) {
+                        Icon(
+                            painter = painterResource(R.drawable.round_settings_24),
+                            contentDescription = stringResource(R.string.plugin_options)
+                        )
+                    }
+                }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     IconButton(onClick = { onMove(true) }, enabled = canMoveUp) {
                         Icon(

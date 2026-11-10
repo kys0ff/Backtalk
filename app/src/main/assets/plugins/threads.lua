@@ -17,6 +17,10 @@
 -- Nothing in the API knows what a thread is. The host hands out the journal and an index of it by field,
 -- and every relation drawn here - replies, subtrees, the grouping itself - is this script composing those
 -- tools into the shape it wants.
+--
+-- What the user may change about the feed is declared in `meta.options` and read back through `config`,
+-- which answers one key at a time. A plugin only ever reads: the app asks, the user answers, and the
+-- answers arrive with every build, so a value cannot change underneath a document half built.
 
 meta = {
     id = "threads",
@@ -26,10 +30,37 @@ meta = {
     order = 10,
     enabledByDefault = true,
     apiVersion = 2,
+    options = {
+        {
+            key = "feed_lines",
+            kind = "number",
+            label = "@string/threads_option_feed_lines",
+            default = 5,
+            min = 1,
+            max = 40,
+            integral = true,
+        },
+        {
+            key = "feed_style",
+            kind = "enum",
+            label = "@string/threads_option_feed_style",
+            default = "body",
+            choices = {
+                { value = "body", label = "@string/threads_option_feed_style_body" },
+                { value = "lead", label = "@string/threads_option_feed_style_lead" },
+                { value = "caption", label = "@string/threads_option_feed_style_caption" },
+            },
+        },
+        {
+            key = "show_media",
+            kind = "boolean",
+            label = "@string/threads_option_show_media",
+            default = true,
+        },
+    },
 }
 
 local PLUGIN = "threads"
-local FEED_TEXT_LINES = 5
 local EMPTY = {}
 
 -- Sorting has to be stable and table.sort is not, so the journal's incoming order (seq) breaks ties
@@ -199,6 +230,9 @@ end
 
 -- Feed: one card per group, newest group first.
 function build_feed()
+    local lines = config.number("feed_lines")
+    local style = config.text("feed_style")
+    local with_media = config.boolean("show_media")
     local messages = by_time(journal.all())
     local by_id = index_by_id(messages)
     local children = journal.groupedBy("repliedToId")
@@ -214,8 +248,8 @@ function build_feed()
             id = root.id,
             title = "@string/threads_you",
             subtitle = thread_date(root.id),
-            text = text_block(root.id, FEED_TEXT_LINES),
-            media = media_block(root.id),
+            text = text_block(root.id, lines, style),
+            media = with_media and media_block(root.id) or nil,
             quoted = quoted and quoted_block(quoted, children),
             onClick = { plugin = PLUGIN, focus = root.id },
             actions = feed_actions(group),

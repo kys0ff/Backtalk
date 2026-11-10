@@ -1,6 +1,7 @@
 package off.kys.backtalk.plugin.engine
 
 import off.kys.backtalk.plugin.api.ApiLimits
+import off.kys.backtalk.plugin.model.OptionValue
 import off.kys.backtalk.plugin.model.PluginError
 import off.kys.backtalk.plugin.model.PluginMessage
 import off.kys.backtalk.plugin.testing.LuaPluginHarness
@@ -343,4 +344,162 @@ class SandboxTest {
             failure is PluginError.InvalidManifest
         )
     }
+
+    @Test
+    fun `config reads what the user answered`() {
+        val document = configHarness(
+            """
+            return doc({ { kind = "card", id = "1", title =
+                tostring(config.boolean("flag")) .. "/" .. tostring(config.number("count")) .. "/" ..
+                config.text("word") .. "/" .. config.text("tier") } })
+            """,
+            answers = mapOf(
+                "flag" to OptionValue.Flag(true),
+                "count" to OptionValue.Number(12.0),
+                "word" to OptionValue.Text("dear diary"),
+                "tier" to OptionValue.Text("lead")
+            )
+        ).feed()
+
+        assertEquals("true/12/dear diary/lead", document.firstCardLiteral())
+    }
+
+    @Test
+    fun `config answers with the declared default while the user has said nothing`() {
+        val document = configHarness(
+            """
+            return doc({ { kind = "card", id = "1", title =
+                tostring(config.boolean("flag")) .. "/" .. tostring(config.number("count")) .. "/" ..
+                config.text("word") .. "/" .. config.text("tier") } })
+            """
+        ).feed()
+
+        assertEquals("false/5/hi/body", document.firstCardLiteral())
+    }
+
+    @Test
+    fun `config offers four read accessors and nothing else`() {
+        val document = configHarness(
+            """
+            local offered = {}
+            for name in pairs(config) do offered[#offered + 1] = name end
+            table.sort(offered)
+            local declared = {}
+            for _, name in ipairs(config.keys()) do declared[#declared + 1] = name end
+            table.sort(declared)
+            return doc({ { kind = "card", id = "1",
+                title = table.concat(offered, ",") .. "#" .. table.concat(declared, ",") } })
+            """
+        ).feed()
+
+        // No setter, and no fifth door: writing is the app's job, so a script cannot answer its own options.
+        assertEquals("boolean,keys,number,text#count,flag,tier,word", document.firstCardLiteral())
+    }
+
+    @Test
+    fun `an option the plugin never declared reads nil`() {
+        val document = configHarness(
+            """
+            return doc({ { kind = "card", id = "1", title =
+                tostring(config.number("archive_days")) .. "/" .. tostring(config.text("archive_days")) } })
+            """
+        ).feed()
+
+        assertEquals("nil/nil", document.firstCardLiteral())
+    }
+
+    @Test
+    fun `reading an option as the wrong kind stops the script`() {
+        val failure = configHarness(
+            """return doc({ { kind = "card", id = "1", title = config.text("count") } })"""
+        ).feedResult().error()
+
+        assertTrue("expected ScriptFailed, got $failure", failure is PluginError.ScriptFailed)
+        val reason = (failure as PluginError.ScriptFailed).reason
+        assertTrue("the reason should name the declared kind, got $reason", "number" in reason)
+    }
+
+    @Test
+    fun `an answer is only readable while a build is running`() {
+        val harness = configHarness(
+            """return doc({})""",
+            chunk = """local early = config.number("count")"""
+        )
+
+        val failure = harness.createdError
+        assertTrue("expected ScriptFailed, got $failure", failure is PluginError.ScriptFailed)
+    }
+
+    @Test
+    fun `what a script writes onto config is not what config reads`() {
+        val document = configHarness(
+            """
+            config.word = "forged"
+            config.count = 999
+            return doc({ { kind = "card", id = "1", title =
+                config.text("word") .. "/" .. tostring(config.number("count")) } })
+            """
+        ).feed()
+
+        // The answers live with the host and arrive with each build, so fields a script adds to the table
+        // are nothing but scribble: they cannot replace an answer, let alone reach the app.
+        assertEquals("hi/5", document.firstCardLiteral())
+    }
+
+    /**
+     * Two plugins that declare the very same key. Scoping is structural rather than a check inside a
+     * lookup — a build is handed the resolved answers of exactly one plugin — so this is the door a script
+     * would use to read its neighbour if the design let it.
+     */
+    @Test
+    fun `one plugin never reads another plugin's answers`() {
+        assertEquals("alpha/3", scoped("alpha", 3.0).feed().firstCardLiteral())
+        assertEquals("beta/8", scoped("beta", 8.0).feed().firstCardLiteral())
+    }
+
+    private fun scoped(pluginId: String, answer: Double) = LuaPluginHarness(
+        pluginId = pluginId,
+        source = """
+            meta = { id = "$pluginId", title = "T", apiVersion = 2, options = {
+                { key = "count", kind = "number", label = "c", default = 1, min = 1, max = 40 }
+            } }
+            function build_feed()
+              return { kind = "doc", body = { { kind = "list", items = { { kind = "card", id = "1",
+                       title = "$pluginId/" .. tostring(config.number("count")) } } } } }
+            end
+            function build_detail(id) return { kind = "doc", body = {} } end
+        """.trimIndent(),
+        messages = emptyList(),
+        answers = mapOf("count" to OptionValue.Number(answer))
+    )
+
+    /**
+     * A plugin that declares one option of every kind. [answers] stands in for what the user clicked,
+     * exactly as the store would hand it to a build.
+     */
+    private fun configHarness(
+        body: String,
+        answers: Map<String, OptionValue> = emptyMap(),
+        chunk: String = ""
+    ) = LuaPluginHarness(
+        source = """
+            meta = { id = "tester", title = "Tester", apiVersion = 2, options = {
+                { key = "flag", kind = "boolean", label = "f", default = false },
+                { key = "count", kind = "number", label = "c", default = 5, min = 1, max = 40, integral = true },
+                { key = "word", kind = "text", label = "w", default = "hi" },
+                { key = "tier", kind = "enum", label = "t", default = "body",
+                  choices = { { value = "body" }, { value = "lead" } } }
+            } }
+            $chunk
+            local function doc(items)
+              return { kind = "doc", title = "T", body = { { kind = "list", items = items } } }
+            end
+            function build_feed()
+              $body
+            end
+            function build_detail(id) return doc({}) end
+        """.trimIndent(),
+        messages = emptyList(),
+        answers = answers
+    )
 }

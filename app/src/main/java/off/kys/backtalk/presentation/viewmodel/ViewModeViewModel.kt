@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import off.kys.backtalk.data.local.entity.MessageEntity
@@ -16,8 +18,10 @@ import off.kys.backtalk.plugin.engine.PluginResult
 import off.kys.backtalk.plugin.engine.PluginRuntime
 import off.kys.backtalk.plugin.mapper.MessageDtoMapper
 import off.kys.backtalk.plugin.model.PluginError
+import off.kys.backtalk.plugin.model.PluginSettings
 import off.kys.backtalk.plugin.model.ViewDocument
 import off.kys.backtalk.plugin.model.referencedIds
+import off.kys.backtalk.plugin.registry.PluginOptionStore
 import off.kys.backtalk.plugin.registry.PluginRepository
 import off.kys.backtalk.presentation.state.viewmode.ViewModeUiState
 
@@ -32,6 +36,7 @@ class ViewModeViewModel(
     private val focusId: String?,
     private val useCases: MessagesUseCases,
     private val plugins: PluginRepository,
+    private val store: PluginOptionStore,
     private val limits: ApiLimits
 ) : ViewModel() {
 
@@ -41,6 +46,9 @@ class ViewModeViewModel(
     private var runtime: PluginRuntime? = null
     private var revision = 0L
 
+    /** Null until the plugin's declaration has been read, which is what keeps the first build honest. */
+    private val answers = MutableStateFlow<PluginSettings?>(null)
+
     init {
         viewModelScope.launch {
             val entry = plugins.entry(pluginId)
@@ -49,13 +57,22 @@ class ViewModeViewModel(
                 error = entry?.error,
                 isLoading = entry?.error == null
             )
+            val manifest = entry?.manifest ?: return@launch
+            answers.value = store.settings(manifest)
+            // Answering an option is a new build, not a new sandbox: the values travel with the document
+            // the same way the journal snapshot does, so the plugin chunk never runs twice.
+            store.changes(pluginId, manifest).collect { fresh -> answers.value = fresh }
         }
         viewModelScope.launch {
-            useCases.getAllMessages().collectLatest { messages -> rebuild(messages) }
+            // One trigger, both inputs: a document is built when the journal and the answers are both
+            // known, so an open screen never builds against an empty journal.
+            combine(useCases.getAllMessages(), answers) { messages, settings -> messages to settings }
+                .mapNotNull { (messages, settings) -> settings?.let { messages to it } }
+                .collectLatest { (messages, settings) -> rebuild(messages, settings) }
         }
     }
 
-    private suspend fun rebuild(messages: List<MessageEntity>) {
+    private suspend fun rebuild(messages: List<MessageEntity>, settings: PluginSettings) {
         val active = runtime ?: openRuntime() ?: return
         revision += 1
 
@@ -63,7 +80,11 @@ class ViewModeViewModel(
             MessageDtoMapper.snapshot(messages, revision, limits.maxRows)
         }
         val outcome = withContext(Dispatchers.Default) {
-            if (focusId == null) active.buildFeed(snapshot) else active.buildDetail(snapshot, focusId)
+            if (focusId == null) {
+                active.buildFeed(snapshot, settings)
+            } else {
+                active.buildDetail(snapshot, focusId, settings)
+            }
         }
 
         _uiState.value = when (outcome) {

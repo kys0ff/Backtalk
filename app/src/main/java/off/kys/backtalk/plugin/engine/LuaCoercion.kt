@@ -18,6 +18,7 @@ import off.kys.backtalk.plugin.model.OpenTarget
 import off.kys.backtalk.plugin.model.PluginError
 import off.kys.backtalk.plugin.model.PluginIcons
 import off.kys.backtalk.plugin.model.PluginManifest
+import off.kys.backtalk.plugin.model.PluginOption
 import off.kys.backtalk.plugin.model.QuotedBlock
 import off.kys.backtalk.plugin.model.ShapeToken
 import off.kys.backtalk.plugin.model.SizeToken
@@ -47,6 +48,7 @@ object LuaCoercion {
     private const val MAX_ARGS = 4
     private val ID_PATTERN = Regex("[a-z0-9][a-z0-9_-]{0,39}")
     private val RESOURCE_KEY = Regex("[A-Za-z][A-Za-z0-9_]{0,63}")
+    private val OPTION_KEY = Regex("[a-z][a-z0-9_]{0,31}")
 
     /**
      * @param pluginId the id the plugin is stored under.
@@ -93,7 +95,9 @@ object LuaCoercion {
                         ?.toboolean() ?: true,
                     apiVersion = apiVersion,
                     description = table.get("description").takeUnless(LuaValue::isnil)
-                        ?.let { reader.textValue(it, "meta.description") }
+                        ?.let { reader.textValue(it, "meta.description") },
+                    options = table.get("options").takeUnless(LuaValue::isnil)
+                        ?.let { reader.options(it) }.orEmpty()
                 )
             )
         } catch (failure: CoercionFailure) {
@@ -123,6 +127,119 @@ object LuaCoercion {
     private class Reader(private val pluginId: String, private val limits: ApiLimits) {
 
         private var nodes = 0
+
+        /**
+         * The settings a plugin offers the user, read from `meta.options`. A half-parsed declaration would
+         * make the options screen, the stored answer and the script disagree about what a key holds, so any
+         * defect here invalidates the whole manifest rather than dropping one option quietly.
+         */
+        fun options(value: LuaValue): List<PluginOption> {
+            val table = value.asTable("meta.options")
+            val count = table.length().capped("options", limits.maxOptionsPerPlugin)
+            val declared = (1..count).map { index -> option(table.get(index).asTable("option")) }
+            val keys = declared.map(PluginOption::key)
+            keys.groupingBy { it }.eachCount().entries.firstOrNull { it.value > 1 }
+                ?.let { invalid("duplicate option key '${it.key}'") }
+            return declared
+        }
+
+        private fun option(table: LuaTable): PluginOption {
+            countNode()
+            val key = table.stringOrNull("key")?.takeIf { it.matches(OPTION_KEY) }
+                ?: invalid("an option needs a 'key' of lowercase letters, digits and '_'")
+            val label = table.get("label").takeUnless(LuaValue::isnil)
+                ?.let { textValue(it, "option '$key' label") }
+                ?: invalid("option '$key' needs a label")
+            val kind = table.stringOrNull("kind")?.lowercase()
+                ?: invalid("option '$key' needs a kind")
+            val default = table.get("default")
+            return when (kind) {
+                PluginOption.KIND_BOOLEAN -> PluginOption.Toggle(
+                    key = key,
+                    label = label,
+                    default = default.takeIf(LuaValue::isboolean)?.toboolean()
+                        ?: invalid("boolean option '$key' needs a boolean default")
+                )
+
+                PluginOption.KIND_NUMBER -> numberOption(key, label, default, table)
+
+                PluginOption.KIND_ENUM -> choiceOption(key, label, default, table)
+
+                PluginOption.KIND_TEXT -> PluginOption.TextEntry(
+                    key = key,
+                    label = label,
+                    default = default.takeIf(LuaValue::isstring)?.tojstring()
+                        ?.also {
+                            if (it.length > limits.maxOptionTextLength) {
+                                invalid("text option '$key' defaults to over ${limits.maxOptionTextLength} characters")
+                            }
+                        }
+                        ?: invalid("text option '$key' needs a string default")
+                )
+
+                else -> invalid(
+                    "unknown option kind '$kind', expected " +
+                        listOf(
+                            PluginOption.KIND_BOOLEAN,
+                            PluginOption.KIND_NUMBER,
+                            PluginOption.KIND_ENUM,
+                            PluginOption.KIND_TEXT
+                        ).joinToString(", ")
+                )
+            }
+        }
+
+        private fun numberOption(key: String, label: Text, default: LuaValue, table: LuaTable):
+            PluginOption.Number {
+            val bound = limits.maxOptionNumber
+            val value = default.takeIf(LuaValue::isnumber)?.todouble()
+                ?: invalid("number option '$key' needs a numeric default")
+            val min = table.get("min").takeIf(LuaValue::isnumber)?.todouble() ?: 0.0
+            val max = table.get("max").takeIf(LuaValue::isnumber)?.todouble() ?: bound
+            if (!min.isFinite() || !max.isFinite() || min < -bound || max > bound || min > max) {
+                invalid("number option '$key' needs finite bounds within ±$bound, low one first")
+            }
+            // Never clamped: a default the user could not have chosen would make the screen lie.
+            if (!value.isFinite() || value < min || value > max) {
+                invalid("number option '$key' defaults to $value, outside $min..$max")
+            }
+            return PluginOption.Number(
+                key = key,
+                label = label,
+                default = value,
+                min = min,
+                max = max,
+                integral = table.boolOrNull("integral", false)
+            )
+        }
+
+        private fun choiceOption(key: String, label: Text, default: LuaValue, table: LuaTable):
+            PluginOption.Choice {
+            val offered = table.get("choices").asTable("option '$key' choices")
+            val count = offered.length().capped("choices of option '$key'", limits.maxOptionChoices)
+            if (count == 0) invalid("enum option '$key' offers nothing to choose")
+            val alternatives = (1..count).map { index ->
+                val alt = offered.get(index).asTable("choice of option '$key'")
+                countNode()
+                val value = alt.stringOrNull("value")
+                    ?: invalid("choice $index of enum option '$key' needs a value")
+                PluginOption.Choice.Alt(
+                    value = value,
+                    label = alt.get("label").takeUnless(LuaValue::isnil)
+                        ?.let { textValue(it, "choice '$value' label") }
+                        ?: Text(TextRef.Literal(value))
+                )
+            }
+            if (alternatives.map(PluginOption.Choice.Alt::value).distinct().size != alternatives.size) {
+                invalid("enum option '$key' offers the same value twice")
+            }
+            val answer = default.takeIf(LuaValue::isstring)?.tojstring()
+                ?: invalid("enum option '$key' needs a default drawn from its choices")
+            if (alternatives.none { it.value == answer }) {
+                invalid("enum option '$key' defaults to '$answer', which it never offers")
+            }
+            return PluginOption.Choice(key = key, label = label, default = answer, choices = alternatives)
+        }
 
         fun document(value: LuaValue): ViewDocument {
             val table = value.asTable("document")

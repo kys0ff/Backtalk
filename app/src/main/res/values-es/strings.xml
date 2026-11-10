@@ -83,8 +83,6 @@
     <string name="chat_delete_selected_old_warning">Nota: %1$d mensajes con más de 1 hora de antigüedad no se eliminarán.</string>
     <string name="chat_delete_selected_title">¿Eliminar mensajes?</string>
     <string name="chat_delete_undone_warning">Esta acción no se puede deshacer.</string>
-    <string name="chat_messages_deleted">Mensajes eliminados</string>
-    <string name="chat_undo">Deshacer</string>
     <string name="chat_edited_at">editado a las %1$s</string>
     <string name="chat_editing_locked">La edición está bloqueada</string>
     <string name="chat_input_caption_hint">Añadir un comentario…</string>
@@ -104,6 +102,7 @@
     <string name="chat_media_general">[Multimedia]</string>
     <string name="chat_media_image">[Imagen]</string>
     <string name="chat_media_voice">[Mensaje de voz]</string>
+    <string name="chat_messages_deleted">Mensajes eliminados</string>
     <string name="chat_pinned_tag">Fijado</string>
     <string name="chat_reminder_notification_channel">Recordatorios</string>
     <string name="chat_reminder_notification_title">Nota para mí</string>
@@ -123,6 +122,7 @@
     <string name="chat_status_processing_media">Procesando multimedia…</string>
     <string name="chat_tag_prefix">#%1$s</string>
     <string name="chat_title">Mensajes</string>
+    <string name="chat_undo">Deshacer</string>
     <string name="chat_voice_message">Mensaje de voz</string>
     <string name="chat_you">Tú</string>
     <!-- Common -->
@@ -293,6 +293,15 @@
     <string name="plugin_import_unreadable">No se pudo leer ese archivo</string>
     <string name="plugin_move_down">Bajar</string>
     <string name="plugin_move_up">Subir</string>
+    <string name="plugin_option_empty">Sin definir</string>
+    <string name="plugin_option_out_of_range">Elige un número entre %1$s y %2$s</string>
+    <string name="plugin_option_range">Entre %1$s y %2$s</string>
+    <string name="plugin_option_too_long">Mantenlo en menos de %1$d caracteres</string>
+    <string name="plugin_option_whole_number">Solo números enteros</string>
+    <string name="plugin_options">Opciones</string>
+    <string name="plugin_options_desc">Lo que este modo de vista deja a tu elección. Puede leer tus respuestas, pero nunca cambiarlas.</string>
+    <string name="plugin_options_none">Este modo de vista no pide ningún ajuste.</string>
+    <string name="plugin_options_reset">Restablecer los valores</string>
     <string name="plugin_settings_desc">Un modo de vista es un script de Lua que lee tus mensajes y los muestra de otra manera. Solo se ejecuta mientras lo estás viendo y nunca puede cambiar lo que escribiste.</string>
     <string name="plugin_source_bundled">Incluido con Backtalk</string>
     <string name="plugin_source_installed">Importado por ti</string>
@@ -490,6 +499,12 @@
     <string name="threads_at_you">\@ti</string>
     <string name="threads_at_you_timestamp">\@ti · %1$s</string>
     <string name="threads_empty">No se encontraron hilos</string>
+    <string name="threads_option_feed_lines">Líneas de texto por hilo</string>
+    <string name="threads_option_feed_style">Estilo del texto en la lista</string>
+    <string name="threads_option_feed_style_body">Cuerpo</string>
+    <string name="threads_option_feed_style_caption">Leyenda</string>
+    <string name="threads_option_feed_style_lead">Destacado</string>
+    <string name="threads_option_show_media">Mostrar multimedia en la lista</string>
     <string name="threads_replies_count">Respuestas · %1$d</string>
     <string name="threads_title">Hilos</string>
     <string name="threads_you">Tú</string>

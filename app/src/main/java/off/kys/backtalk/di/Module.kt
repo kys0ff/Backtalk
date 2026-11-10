@@ -30,6 +30,7 @@ import off.kys.backtalk.plugin.engine.LuaRuntimeFactory
 import off.kys.backtalk.plugin.registry.AndroidPluginSourceReader
 import off.kys.backtalk.plugin.registry.PluginImporter
 import off.kys.backtalk.plugin.registry.PluginManifestIndexer
+import off.kys.backtalk.plugin.registry.PluginOptionStore
 import off.kys.backtalk.plugin.registry.PluginRepository
 import off.kys.backtalk.plugin.registry.PluginSourceReader
 import off.kys.backtalk.domain.use_case.CancelScheduledMessage
@@ -56,6 +57,7 @@ import off.kys.backtalk.presentation.viewmodel.MainViewModel
 import off.kys.backtalk.presentation.viewmodel.MediaPickerViewModel
 import off.kys.backtalk.presentation.viewmodel.MessagesViewModel
 import off.kys.backtalk.presentation.viewmodel.OnboardingViewModel
+import off.kys.backtalk.presentation.viewmodel.PluginOptionsViewModel
 import off.kys.backtalk.presentation.viewmodel.RemindersViewModel
 import off.kys.backtalk.presentation.viewmodel.SettingsViewModel
 import off.kys.backtalk.presentation.viewmodel.SharedMediaViewModel
@@ -193,13 +195,21 @@ private fun Module.viewModelModule() {
     viewModel { SyncViewModel(get()) }
     viewModel { OnboardingViewModel(androidApplication(), get(), get()) }
     viewModel { StatisticsViewModel(get(), androidApplication()) }
-    viewModel { PluginsViewModel(androidApplication(), get(), get()) }
+    viewModel { PluginsViewModel(androidApplication(), get(), get(), get()) }
+    viewModel {
+        PluginOptionsViewModel(
+            pluginId = it.get(),
+            plugins = get(),
+            store = get()
+        )
+    }
     viewModel {
         ViewModeViewModel(
             pluginId = it.get(),
             focusId = it.get<String>().takeIf(String::isNotEmpty),
             useCases = get(),
             plugins = get(),
+            store = get(),
             limits = get()
         )
     }
@@ -251,6 +261,7 @@ private fun Module.pluginModule() {
     single { ApiLimits() }
     single { LuaRuntimeFactory(get(), get()) }
     single { PluginManifestIndexer(get(), get()) }
+    single { PluginOptionStore(get(), get()) }
     single { PluginRepository(get(), get(), get(), get()) }
     single {
         PluginImporter(

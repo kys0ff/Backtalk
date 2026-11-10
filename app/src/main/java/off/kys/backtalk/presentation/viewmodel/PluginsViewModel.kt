@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import off.kys.backtalk.plugin.registry.PluginImporter
+import off.kys.backtalk.plugin.registry.PluginOptionStore
 import off.kys.backtalk.plugin.registry.PluginRepository
 import off.kys.backtalk.plugin.registry.PluginSourceReader
 import off.kys.backtalk.presentation.state.plugins.ImportNotice
@@ -29,7 +30,8 @@ import java.io.ByteArrayOutputStream
 class PluginsViewModel(
     private val application: Application,
     private val plugins: PluginRepository,
-    private val importer: PluginImporter
+    private val importer: PluginImporter,
+    private val options: PluginOptionStore
 ) : AndroidViewModel(application) {
 
     private val _state = MutableStateFlow(PluginsUiState())
@@ -79,7 +81,11 @@ class PluginsViewModel(
 
     private fun refresh() {
         viewModelScope.launch {
-            _state.update { it.copy(entries = plugins.entries(), isLoading = false) }
+            val entries = plugins.entries()
+            // This list is the only thing that says which plugins exist, so it is also what forgets the
+            // answers a plugin left behind when an app update dropped it.
+            options.prune(entries.mapTo(mutableSetOf()) { it.id })
+            _state.update { it.copy(entries = entries, isLoading = false) }
         }
     }
 
