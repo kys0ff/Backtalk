@@ -30,6 +30,7 @@ import off.kys.backtalk.plugin.engine.LuaRuntimeFactory
 import off.kys.backtalk.plugin.registry.AndroidPluginSourceReader
 import off.kys.backtalk.plugin.registry.PluginImporter
 import off.kys.backtalk.plugin.registry.PluginManifestIndexer
+import off.kys.backtalk.plugin.registry.PluginManifestStore
 import off.kys.backtalk.plugin.registry.PluginOptionStore
 import off.kys.backtalk.plugin.registry.PluginRepository
 import off.kys.backtalk.plugin.registry.PluginSourceReader
@@ -260,7 +261,8 @@ private fun Module.pluginModule() {
     single<PluginSourceReader> { AndroidPluginSourceReader(androidContext()) }
     single { ApiLimits() }
     single { LuaRuntimeFactory(get(), get()) }
-    single { PluginManifestIndexer(get(), get()) }
+    single { PluginManifestStore(get()) }
+    single { PluginManifestIndexer(get(), get(), get()) }
     single { PluginOptionStore(get(), get()) }
     single { PluginRepository(get(), get(), get(), get()) }
     single {

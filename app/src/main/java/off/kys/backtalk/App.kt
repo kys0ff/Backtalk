@@ -10,6 +10,8 @@ import coil.decode.GifDecoder
 import coil.decode.ImageDecoderDecoder
 import coil.decode.SvgDecoder
 import off.kys.backtalk.di.appModule
+import off.kys.backtalk.plugin.registry.PluginSourceReader
+import off.kys.backtalk.presentation.screen.viewmode.components.PluginAssetFetcher
 import off.kys.backtalk.presentation.activity.MainActivity
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.component.KoinComponent
@@ -59,6 +61,7 @@ class App: Application(), ImageLoaderFactory, KoinComponent {
     }
 
     override fun newImageLoader(): ImageLoader {
+        val pluginSources: PluginSourceReader = getKoin().get()
         return ImageLoader.Builder(this)
             .components {
                 if (Build.VERSION.SDK_INT >= 28) {
@@ -67,6 +70,9 @@ class App: Application(), ImageLoaderFactory, KoinComponent {
                     add(GifDecoder.Factory())
                 }
                 add(SvgDecoder.Factory())
+                // A view mode can draw a glyph its own package ships, which is bytes no other fetcher
+                // can reach: they live inside a plugin directory, not on a URI the system would resolve.
+                add(PluginAssetFetcher.Factory(pluginSources))
             }
             .build()
     }

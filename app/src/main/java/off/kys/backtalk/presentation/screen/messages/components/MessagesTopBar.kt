@@ -1,6 +1,5 @@
 package off.kys.backtalk.presentation.screen.messages.components
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.slideInVertically
@@ -48,6 +47,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
@@ -62,7 +62,7 @@ import off.kys.backtalk.plugin.registry.PluginRepository
 import off.kys.backtalk.presentation.components.HintTooltip
 import off.kys.backtalk.presentation.event.MessagesUiEvent
 import off.kys.backtalk.presentation.screen.messages.LocalMessagesActions
-import off.kys.backtalk.presentation.screen.viewmode.components.documentIcon
+import off.kys.backtalk.presentation.screen.viewmode.components.documentPainter
 import off.kys.backtalk.presentation.screen.viewmode.components.documentString
 import off.kys.backtalk.util.emptyString
 import org.koin.compose.koinInject
@@ -448,7 +448,11 @@ private fun DefaultTopBar(
                         viewModes?.forEach { entry ->
                             MenuOption(
                                 label = documentString(entry.title, emptyMap()) ?: entry.id,
-                                icon = documentIcon(entry.icon, R.drawable.round_thread_24px),
+                                painter = documentPainter(
+                                    entry.icon,
+                                    entry.id,
+                                    R.drawable.round_thread_24px
+                                ),
                                 onClick = {
                                     showMenu = false
                                     actions.onViewModeClick(entry.id)
@@ -457,7 +461,7 @@ private fun DefaultTopBar(
                         }
                         MenuOption(
                             label = stringResource(R.string.reminders_title),
-                            icon = R.drawable.round_access_alarm_24,
+                            painter = painterResource(R.drawable.round_access_alarm_24),
                             onClick = {
                                 showMenu = false
                                 actions.onRemindersClick()
@@ -465,7 +469,7 @@ private fun DefaultTopBar(
                         )
                         MenuOption(
                             label = stringResource(R.string.statistics_title),
-                            icon = R.drawable.round_insert_chart_outlined_24,
+                            painter = painterResource(R.drawable.round_insert_chart_outlined_24),
                             onClick = {
                                 showMenu = false
                                 actions.onStatisticsClick()
@@ -479,7 +483,7 @@ private fun DefaultTopBar(
 
                         MenuOption(
                             label = stringResource(R.string.settings_title),
-                            icon = R.drawable.round_settings_24,
+                            painter = painterResource(R.drawable.round_settings_24),
                             onClick = {
                                 showMenu = false
                                 actions.onSettingsClick()
@@ -497,7 +501,7 @@ private fun DefaultTopBar(
 @Composable
 private fun MenuOption(
     label: String,
-    @DrawableRes icon: Int,
+    painter: Painter,
     onClick: () -> Unit
 ) {
     DropdownMenuItem(
@@ -511,7 +515,7 @@ private fun MenuOption(
         onClick = onClick,
         leadingIcon = {
             Icon(
-                painter = painterResource(icon),
+                painter = painter,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant

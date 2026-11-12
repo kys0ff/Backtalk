@@ -280,12 +280,13 @@
     <string name="plugin_error_document">The view mode returned an invalid view</string>
     <string name="plugin_error_manifest">The view mode is not configured correctly</string>
     <string name="plugin_error_not_found">View mode not found</string>
+    <string name="plugin_error_package">That package is not a complete view mode</string>
     <string name="plugin_error_script">The view mode stopped with an error</string>
     <string name="plugin_error_too_large">Too many items to show</string>
-    <string name="plugin_error_unreadable">The view mode file could not be read</string>
+    <string name="plugin_error_unreadable">The view mode package could not be read</string>
     <string name="plugin_import">Import a view mode</string>
     <string name="plugin_import_failed">The view mode could not be saved</string>
-    <string name="plugin_import_replaced">Your file now replaces the built-in view mode</string>
+    <string name="plugin_import_replaced">Your package now replaces the built-in view mode</string>
     <string name="plugin_import_success">View mode imported</string>
     <string name="plugin_import_too_large">That file is too big to be a view mode</string>
     <string name="plugin_import_unreadable">That file could not be read</string>
@@ -300,7 +301,7 @@
     <string name="plugin_options_desc">What this view mode leaves up to you. It can read your answers, but it can never change them.</string>
     <string name="plugin_options_none">This view mode does not ask for anything.</string>
     <string name="plugin_options_reset">Reset to defaults</string>
-    <string name="plugin_settings_desc">A view mode is a Lua script that reads your messages and lays them out another way. It runs only while you are looking at it, and it can never change what you wrote.</string>
+    <string name="plugin_settings_desc">A view mode is a package of Lua files that reads your messages and lays them out again out of the same text, icons and buttons the app builds with. It decides where things go; you decide how they look, because the app owns every size and colour on screen. It runs only while you are looking at it, and it can never change what you wrote.</string>
     <string name="plugin_source_bundled">Bundled with Backtalk</string>
     <string name="plugin_source_installed">Imported by you</string>
     <!-- Reminder -->

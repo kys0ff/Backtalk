@@ -9,7 +9,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import off.kys.backtalk.common.pref.BacktalkPreferences
 import off.kys.backtalk.plugin.api.ApiLimits
+import off.kys.backtalk.plugin.engine.LuaCoercion
+import off.kys.backtalk.plugin.model.IconRef
 import off.kys.backtalk.plugin.model.OptionValue
+import off.kys.backtalk.plugin.model.PluginEntries
+import off.kys.backtalk.plugin.model.PluginHandler
 import off.kys.backtalk.plugin.model.PluginManifest
 import off.kys.backtalk.plugin.model.PluginOption
 import off.kys.backtalk.plugin.model.PluginSettings
@@ -239,11 +243,15 @@ class PluginOptionStoreTest {
     private fun manifest(pluginId: String, options: List<PluginOption>) = PluginManifest(
         id = pluginId,
         title = label(pluginId),
-        icon = "round_thread_24px",
+        icon = IconRef.App("round_thread_24px"),
         order = 10,
         enabledByDefault = true,
-        apiVersion = 2,
+        apiVersion = LuaCoercion.API_VERSION,
         description = null,
+        entries = PluginEntries(
+            feed = PluginHandler("feed", "build"),
+            detail = PluginHandler("detail", "build")
+        ),
         options = options
     )
 

@@ -128,6 +128,13 @@ class BacktalkPreferences(private val context: Context) {
      */
     var pluginOptionValues by preference(StringPreferenceItem(prefs, KEY_PLUGIN_OPTION_VALUES, null))
 
+    /**
+     * The manifests harvested from plugin packages, as one JSON object keyed by plugin id. A cache, not a
+     * setting: it exists so the menu can be built without compiling Lua, and anything unreadable in it is
+     * simply harvested again.
+     */
+    var pluginManifests by preference(StringPreferenceItem(prefs, KEY_PLUGIN_MANIFESTS, null))
+
     /** The password used for auto-export encryption. */
     var autoExportPassword by preference(StringPreferenceItem(prefs, KEY_AUTO_EXPORT_PASSWORD, null))
 
@@ -261,6 +268,7 @@ class BacktalkPreferences(private val context: Context) {
         const val KEY_PLUGIN_ORDER = "plugin_order"
         const val KEY_PLUGIN_ENABLED_OVERRIDES = "plugin_enabled_overrides"
         const val KEY_PLUGIN_OPTION_VALUES = "plugin_option_values"
+        const val KEY_PLUGIN_MANIFESTS = "plugin_manifests"
         const val KEY_FIRST_LAUNCH = "first_launch"
         const val KEY_DEVICE_ID = "device_id"
         const val KEY_LAST_SEEN_CHANGELOG_VERSION = "last_seen_changelog_version"
@@ -274,7 +282,10 @@ class BacktalkPreferences(private val context: Context) {
             KEY_AUTO_EXPORT_URI,
             KEY_AUTO_EXPORT_PASSWORD,
             KEY_PAIRED_DEVICES,
-            KEY_FIRST_LAUNCH
+            KEY_FIRST_LAUNCH,
+            // A cache of what this device's packages declare, not a choice the user made: it is harvested
+            // again from those packages whenever it is missing.
+            KEY_PLUGIN_MANIFESTS
         )
         return registry.filter { it.key !in excludedKeys }
             .mapValues { it.value.serialize() ?: "" }

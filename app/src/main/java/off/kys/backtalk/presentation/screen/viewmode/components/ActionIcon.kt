@@ -17,12 +17,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
 
 @Composable
 fun ActionIcon(
-    iconRes: Int,
+    painter: Painter,
     count: String,
     onClick: (() -> Unit)? = null
 ) {
@@ -50,7 +50,7 @@ fun ActionIcon(
             .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
         Icon(
-            painter = painterResource(iconRes),
+            painter = painter,
             contentDescription = null,
             modifier = Modifier.size(18.dp),
             tint = MaterialTheme.colorScheme.outline

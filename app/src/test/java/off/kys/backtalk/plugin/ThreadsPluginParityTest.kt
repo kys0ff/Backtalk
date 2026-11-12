@@ -4,31 +4,58 @@ import off.kys.backtalk.data.local.entity.MessageEntity
 import off.kys.backtalk.domain.util.MessageThreadGrouping
 import off.kys.backtalk.plugin.api.ApiLimits
 import off.kys.backtalk.plugin.mapper.MessageDtoMapper
-import off.kys.backtalk.plugin.model.ActionItem
-import off.kys.backtalk.plugin.model.Avatar
-import off.kys.backtalk.plugin.model.Card
-import off.kys.backtalk.plugin.model.CardVariant
 import off.kys.backtalk.plugin.model.DateStyle
-import off.kys.backtalk.plugin.model.Layout
+import off.kys.backtalk.plugin.model.DividerToken
+import off.kys.backtalk.plugin.model.HostAction
+import off.kys.backtalk.plugin.model.IconRef
+import off.kys.backtalk.plugin.model.JustifyToken
+import off.kys.backtalk.plugin.model.NodeButton
+import off.kys.backtalk.plugin.model.NodeCard
+import off.kys.backtalk.plugin.model.NodeChip
+import off.kys.backtalk.plugin.model.NodeColumn
+import off.kys.backtalk.plugin.model.NodeDate
+import off.kys.backtalk.plugin.model.NodeIcon
+import off.kys.backtalk.plugin.model.NodeMedia
+import off.kys.backtalk.plugin.model.NodeRow
+import off.kys.backtalk.plugin.model.NodeRule
+import off.kys.backtalk.plugin.model.NodeText
+import off.kys.backtalk.plugin.model.OpenTarget
 import off.kys.backtalk.plugin.model.OptionValue
+import off.kys.backtalk.plugin.model.PluginIcons
 import off.kys.backtalk.plugin.model.PluginOption
+import off.kys.backtalk.plugin.model.RuleOrientation
+import off.kys.backtalk.plugin.model.SizeToken
+import off.kys.backtalk.plugin.model.SpacingToken
+import off.kys.backtalk.plugin.testing.bundledPackage
+import off.kys.backtalk.plugin.testing.drawOrder
+import off.kys.backtalk.plugin.testing.drawnRows
+import off.kys.backtalk.plugin.testing.named
+import off.kys.backtalk.plugin.model.SurfaceToken
+import off.kys.backtalk.plugin.model.Text
 import off.kys.backtalk.plugin.model.TextArg
+import off.kys.backtalk.plugin.model.TextContent
 import off.kys.backtalk.plugin.model.TextRef
 import off.kys.backtalk.plugin.model.TextTier
+import off.kys.backtalk.plugin.model.ToneToken
 import off.kys.backtalk.plugin.model.ViewDocument
+import off.kys.backtalk.plugin.model.ViewNode
+import off.kys.backtalk.plugin.model.WeightToken
 import off.kys.backtalk.plugin.testing.LuaPluginHarness
 import off.kys.backtalk.testing.JournalFixtures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
- * The guard that makes "thread grouping now lives in Lua" safe: the shipped `threads.lua` is executed
- * by a real sandbox against the same journals as [off.kys.backtalk.domain.util.MessageThreadGroupingTest]
- * and must produce the same cards, in the same order, with the same reply counts, quotes and targets,
- * and the same conversation when one of those cards is opened.
+ * The guard that makes "thread grouping now lives in Lua" safe: the shipped `threads` package is executed
+ * by a real sandbox against the same journals as
+ * [off.kys.backtalk.domain.util.MessageThreadGroupingTest] and must produce the same rows, in the same
+ * order, with the same reply counts, quotes and targets, and the same conversation when one is opened.
+ *
+ * The rows are built out of primitives, so they are read through the keys the package gives its own
+ * blocks: `body` is the message a row draws, `media` its attachments, `quote` what it answers and
+ * `actions` the verbs it offers.
  */
 class ThreadsPluginParityTest {
 
@@ -36,9 +63,9 @@ class ThreadsPluginParityTest {
         messages: List<MessageEntity> = JournalFixtures.single,
         answers: Map<String, OptionValue> = emptyMap()
     ): LuaPluginHarness =
-        LuaPluginHarness(
+        LuaPluginHarness.fromPackage(
             pluginId = PLUGIN,
-            source = bundledPluginSource(PLUGIN),
+            files = bundledPackage(PLUGIN),
             messages = MessageDtoMapper
                 .snapshot(messages, revision = 1L, maxRows = ApiLimits().maxRows)
                 .messages,
@@ -51,17 +78,17 @@ class ThreadsPluginParityTest {
             val expected = MessageThreadGrouping.group(journal).map { thread ->
                 cardShape(
                     id = thread.root.id.value.toString(),
-                    replies = thread.replies.size,
+                    replies = thread.replies.size.toLong(),
                     quotedId = thread.repliedTo?.id?.value?.toString(),
                     openId = thread.root.id.value.toString()
                 )
             }
-            val actual = plugin(messages = journal).feed().feedCards().map { card ->
+            val actual = plugin(messages = journal).feed().drawnRows().map { card ->
                 cardShape(
-                    id = card.id,
-                    replies = card.firstActionCount()?.toInt() ?: -1,
-                    quotedId = card.quoted?.sourceId,
-                    openId = card.onClick?.focusId
+                    id = card.postedId(),
+                    replies = card.actionCount(),
+                    quotedId = card.quotedId(),
+                    openId = card.opened().focusId
                 )
             }
 
@@ -70,30 +97,80 @@ class ThreadsPluginParityTest {
     }
 
     @Test
-    fun `feed cards point at the message the renderer draws`() {
-        val cards = plugin(messages = JournalFixtures.quotedHead).feed().feedCards()
+    fun `a feed card is built out of the pieces a post is made of`() {
+        val cards = plugin(messages = JournalFixtures.quotedHead).feed().drawnRows()
 
-        assertEquals(listOf("3", "1"), cards.map { it.id })
+        assertEquals(listOf("3", "1"), cards.map { it.opened().focusId })
         cards.forEach { card ->
-            assertEquals(TextRef.Res("threads_you"), card.title?.ref)
-            assertEquals(TextRef.Res("threads_at_you_timestamp"), card.subtitle?.ref)
-            assertEquals(TextArg.Timestamp(card.id, DateStyle.DATE), card.subtitle?.args?.single())
-            assertEquals(card.id, requireNotNull(card.text).sourceId)
-            assertEquals(5, card.text?.maxLines)
-            assertEquals(TextTier.BODY, card.text?.tier)
-            assertEquals(card.id, requireNotNull(card.media).sourceId)
-            assertEquals(Avatar.PERSON_PRIMARY, card.avatar)
-            assertEquals(true, card.divider)
-            assertEquals("threads", card.onClick?.pluginId)
-            assertEquals(LIST_OF_DEFAULT_ACTIONS, card.actionLabels())
+            val post = card.post()
+            assertEquals(card.opened(), OpenTarget(PLUGIN, card.postedId()))
+            assertEquals(post.sourceId(), card.postedId())
+            assertEquals(5, post.maxLines())
+            assertEquals(TextTier.BODY, post.tier)
+            assertEquals(card.postedId(), (card.named("media") as NodeMedia).sourceId)
+            // A feed row frames itself: sixteen from the screen edges, twelve over the post and eight above
+            // the hairline that closes it against the next row.
+            assertEquals(listOf(SpacingToken.WIDE, SpacingToken.ROOMY, SpacingToken.WIDE, SpacingToken.NORMAL),
+                card.boxEdges())
+            assertEquals(DividerToken.HAIRLINE, card.box().divider)
+
+            // The only icons a row can wear are its own avatar and, when it answers something, the quote's
+            // mini avatar - the pair the app drew at forty-two and twenty points.
+            val avatars = card.drawOrder().filterIsInstance<NodeIcon>()
+            val avatar = avatars.first()
+            assertEquals(IconRef.App(PluginIcons.PERSON), avatar.name)
+            assertEquals(SurfaceToken.PRIMARY_CONTAINER, avatar.style.surface)
+            assertEquals(
+                listOf(SizeToken.NORMAL) +
+                    if (card.quotedId() == null) emptyList() else listOf(SizeToken.TINY),
+                avatars.map { it.style.size }
+            )
+
+            val author = card.author()
+            assertEquals(TextTier.BODY, author.tier)
+            assertEquals(SizeToken.COMPACT, author.style.size)
+            assertEquals(ToneToken.MUTED, author.style.tone)
+            assertEquals(TextTier.BODY, card.authorName().tier)
+            assertEquals(WeightToken.BOLD, card.authorName().style.weight)
+            assertEquals(TextArg.Timestamp(card.postedId(), DateStyle.DATE), author.textArgs().single())
+
+            assertEquals(DEFAULT_VERBS, card.verbs())
+            val actions = card.actions()
+            assertEquals(JustifyToken.SPACE_BETWEEN, actions.style.justify)
+            assertEquals(
+                listOf(SpacingToken.ROOMY, SpacingToken.TIGHT),
+                listOf(actions.style.padTop, actions.style.padBottom)
+            )
+            assertEquals(card.postedId(), actions.copiedId())
+            assertEquals(card.postedId(), actions.sharedId())
         }
 
-        val quoted = requireNotNull(cards.first().quoted)
-        assertEquals("2", quoted.sourceId)
-        assertEquals(1L, quoted.replyCount)
-        assertEquals("threads", quoted.onClick?.pluginId)
-        assertEquals("2", quoted.onClick?.focusId)
-        assertNull(cards[1].quoted)
+        val quoted = cards.first().quote()
+        assertEquals(OpenTarget(PLUGIN, "2"), quoted.opened())
+        assertEquals(1L, quoted.countLine())
+        // The quote is a box of its own: an opaque surface edged all round and roomy inside it.
+        assertEquals(
+            listOf(SpacingToken.ROOMY, SpacingToken.ROOMY, SpacingToken.ROOMY, SpacingToken.ROOMY),
+            quoted.boxEdges()
+        )
+        assertEquals(DividerToken.NONE, quoted.box().divider)
+        assertEquals(SurfaceToken.OUTLINE, quoted.style.surface)
+        assertEquals("2", quoted.quotedPost().sourceId())
+        assertEquals(3, quoted.quotedPost().maxLines())
+        assertEquals(TextTier.BODY, quoted.quotedPost().tier)
+        assertEquals(SizeToken.COMPACT, quoted.quotedPost().style.size)
+        // A quote is somebody else's words: who said them, bold and small, and the day beside it on its own.
+        val attribution = quoted.quoteWhen()
+        assertEquals(TextTier.CAPTION, attribution.tier)
+        assertEquals(TextArg.Timestamp("2", DateStyle.DATE), attribution.textArgs().single())
+        val mini = quoted.drawOrder().filterIsInstance<NodeIcon>().single()
+        assertEquals(IconRef.App(PluginIcons.PERSON), mini.name)
+        assertEquals(SizeToken.TINY, mini.style.size)
+        assertEquals(TextTier.CAPTION, quoted.authorName().tier)
+        assertEquals(WeightToken.BOLD, quoted.authorName().style.weight)
+        // Nothing here carries attachments, so the quote reads the message instead of a media line.
+        assertEquals(emptyList<ViewNode>(), quoted.drawOrder().filterIsInstance<NodeMedia>())
+        assertNull(cards[1].quotedId())
     }
 
     @Test
@@ -102,34 +179,32 @@ class ThreadsPluginParityTest {
             val harness = plugin(messages = journal)
             journal.forEach { focus ->
                 val focusId = focus.id.value.toString()
-                // A card stands for its whole group, so its post shows every message the grouping put in
-                // that group and not only the ones quoting it; a message that heads no group opens its
+                // A feed card stands for its whole group, so its post shows every message the grouping put
+                // in that group and not only the ones quoting it; a message that heads no group opens its
                 // own subtree, which is what tapping a reply or a quote did.
                 val expected: List<MessageEntity> = MessageThreadGrouping.group(journal)
                     .firstOrNull { it.root.id == focus.id }
                     ?.let { thread -> listOf(thread.root) + thread.replies }
                     ?: listOf(focus) + MessageThreadGrouping.descendants(journal, focus.id)
                 val ids = expected.map { it.id.value.toString() }
-                val cards = harness.detail(focusId).threadCards()
+                val rows = harness.detail(focusId).drawnRows()
 
-                assertEquals("$name/$focusId detail ids", ids, cards.map { it.id })
-                assertEquals(
-                    "$name/$focusId variants",
-                    ids.indices.map { if (it == 0) CardVariant.DETAIL_HEAD else CardVariant.DETAIL_REPLY },
-                    cards.map { it.variant }
-                )
-                assertEquals(
-                    "$name/$focusId connectors",
-                    ids.indices.map { it > 0 && it < ids.size - 1 },
-                    cards.map { it.connector }
-                )
+                assertEquals("$name/$focusId detail ids", ids, rows.map { it.postedId() })
                 assertEquals(
                     "$name/$focusId reply counts",
                     expected.mapIndexed { index, message ->
                         if (index == 0) ids.size - 1L
                         else MessageThreadGrouping.descendants(journal, message.id).size.toLong()
                     },
-                    cards.map { it.firstActionCount() }
+                    rows.map { it.actionCount() }
+                )
+                // The head is a block of its own and every reply hangs off a rail beside its text; only a
+                // reply with another one under it gets that rail drawn down the height of the row.
+                assertTrue("$name/$focusId head", rows.first() is NodeCard)
+                assertEquals(
+                    "$name/$focusId connectors",
+                    ids.indices.map { it > 0 && it < ids.size - 1 },
+                    rows.map { it.connector() }
                 )
             }
         }
@@ -137,46 +212,68 @@ class ThreadsPluginParityTest {
 
     @Test
     fun `a thread grouped only by time opens with every message in it`() {
-        val cards = plugin(messages = JournalFixtures.burst).detail("1").threadCards()
+        val rows = plugin(messages = JournalFixtures.burst).detail("1").drawnRows()
 
-        assertEquals(listOf("1", "2", "3"), cards.map { it.id })
-        assertEquals(2L, cards.first().firstActionCount())
-        assertEquals(listOf(false, true, false), cards.map { it.connector })
-        assertTrue(cards.drop(1).all { action -> action.actions.first() is ActionItem.Label })
+        assertEquals(listOf("1", "2", "3"), rows.map { it.postedId() })
+        assertEquals(2L, rows.first().actionCount())
+        assertEquals(listOf(false, true, false), rows.map { it.connector() })
+        // Nothing in a burst answers anything, so every count under the head is a display, not a door.
+        assertTrue(rows.drop(1).all { row -> row.actions().children.first().inert() })
     }
 
     @Test
     fun `detail wiring matches what the threads screen used to do`() {
-        val cards = plugin(messages = JournalFixtures.deepChain).detail("1").threadCards()
-        val head = cards.first()
+        val rows = plugin(messages = JournalFixtures.deepChain).detail("1").drawnRows()
+        val head = rows.first()
 
-        assertEquals(CardVariant.DETAIL_HEAD, head.variant)
-        assertEquals(TextRef.Res("threads_at_you"), head.subtitle?.ref)
-        assertEquals(TextArg.Timestamp("1", DateStyle.FULL), head.badge?.args?.single())
-        assertEquals(TextTier.HEADLINE, requireNotNull(head.text).tier)
-        assertNull(head.text?.maxLines)
-        assertEquals("1", requireNotNull(head.media).sourceId)
-        assertEquals(false, head.connector)
-        assertEquals(true, head.divider)
-        assertEquals(LIST_OF_DEFAULT_ACTIONS, head.actionLabels())
-        assertEquals(2L, head.firstActionCount())
+        assertEquals("1", head.postedId())
+        assertEquals(TextTier.HEADLINE, head.post().tier)
+        assertNull(head.post().maxLines())
+        assertEquals("1", (head.named("media") as NodeMedia).sourceId)
+        // The head keeps sixteen points of room on every side and closes nothing: the next reply is joined
+        // to it by its own rail, not by a line under it.
+        assertEquals(
+            listOf(SpacingToken.WIDE, SpacingToken.WIDE, SpacingToken.WIDE, SpacingToken.WIDE),
+            head.boxEdges()
+        )
+        assertEquals(DividerToken.NONE, head.box().divider)
+        assertNull(head.box().action)
 
-        cards.drop(1).forEach { reply ->
-            assertEquals(TextRef.Res("threads_you"), reply.title?.ref)
-            assertEquals(
-                TextArg.Timestamp(reply.id, DateStyle.TIME),
-                reply.subtitle?.args?.single()
-            )
-            assertEquals(Avatar.PERSON_SECONDARY, reply.avatar)
-            assertEquals(listOf("threads_replies_count"), reply.actionLabels())
+        val date = head.drawOrder().filterIsInstance<NodeDate>().single()
+        assertEquals("1", date.sourceId)
+        assertEquals(DateStyle.FULL, date.dateStyle)
+
+        // The pair the old head card shut its verbs between: full weight, horizontal, and sixteen points of
+        // room on the outside of each.
+        val rules = head.drawOrder().filterIsInstance<NodeRule>()
+        assertEquals(2, rules.size)
+        rules.forEach { rule ->
+            assertEquals(RuleOrientation.HORIZONTAL, rule.orientation)
+            assertTrue("the head's separators end a block", rule.solid)
         }
 
-        val opening = cards[1].actions.first() as ActionItem.Open
-        assertEquals("threads", opening.target.pluginId)
-        assertEquals("2", opening.target.focusId)
-        assertEquals(1L, (opening.label?.args?.single() as? TextArg.Number)?.value)
+        assertEquals(JustifyToken.SPACE_AROUND, head.actions().style.justify)
+        assertEquals(2L, head.actionCount())
+        assertEquals(DEFAULT_VERBS, head.verbs())
 
-        val leaf = cards[2].actions.first() as ActionItem.Label
+        rows.drop(1).forEach { reply ->
+            // A reply's bar is glyphs, the way the narrow row drew them: only the count is ever read out.
+            assertEquals(REPLY_VERBS, reply.verbs())
+            assertEquals(JustifyToken.SPACE_BETWEEN, reply.actions().style.justify)
+            assertEquals(TextTier.BODY, reply.post().tier)
+            assertEquals(SizeToken.NORMAL, reply.post().style.size)
+            assertEquals(
+                TextArg.Timestamp(reply.postedId(), DateStyle.TIME),
+                reply.author().textArgs().single()
+            )
+        }
+
+        val opening = rows[1].actions().children.first() as NodeButton
+        assertEquals(OpenTarget(PLUGIN, "2"), (opening.action as HostAction.Open).target)
+        assertEquals(1L, opening.count())
+
+        val leaf = rows[2].actions().children.first() as NodeButton
+        assertTrue(leaf.inert())
         assertEquals(0L, leaf.count())
     }
 
@@ -184,7 +281,7 @@ class ThreadsPluginParityTest {
     fun `a detail for an unknown message is an empty document rather than a crash`() {
         val document = plugin().detail("missing")
 
-        assertEquals(emptyList<Any>(), document.body)
+        assertEquals(emptyList<ViewNode>(), document.rows)
         assertEquals(TextRef.Res("threads_title"), document.title?.ref)
     }
 
@@ -200,13 +297,13 @@ class ThreadsPluginParityTest {
                 "feed_style" to OptionValue.Text("lead"),
                 "show_media" to OptionValue.Flag(false)
             )
-        ).feed().feedCards()
+        ).feed().drawnRows()
 
         assertTrue(cards.isNotEmpty())
         cards.forEach { card ->
-            assertEquals(2, card.text?.maxLines)
-            assertEquals(TextTier.LEAD, card.text?.tier)
-            assertNull("show_media answered false", card.media)
+            assertEquals(2, card.post().maxLines())
+            assertEquals(TextTier.LEAD, card.post().tier)
+            assertNull("show_media answered false", card.named("media"))
         }
     }
 
@@ -230,40 +327,123 @@ class ThreadsPluginParityTest {
         assertEquals(true, lines.integral)
     }
 
-    private fun cardShape(id: String, replies: Int, quotedId: String?, openId: String?) =
-        "$id replies=$replies quoted=${quotedId ?: "-"} open=${openId ?: "-"}"
+    private fun cardShape(id: String, replies: Long, quotedId: String?, openId: String) =
+        "$id replies=$replies quoted=${quotedId ?: "-"} open=$openId"
 
-    /** The count on the first action, which is the reply counter of every card these plugins build. */
-    private fun Card.firstActionCount(): Long? = when (val action = actions.firstOrNull()) {
-        is ActionItem.Label -> action.count()
-        is ActionItem.Open -> action.count()
+    // ---- reading a document the shipped package built out of primitives ------------------
+
+    private fun ViewNode.post(): NodeText = named("body") as NodeText
+
+    private fun ViewNode.actions(): NodeRow = named("actions") as NodeRow
+
+    private fun ViewNode.quote(): NodeCard = named("quote") as NodeCard
+
+    /** The box this row is drawn in, which is the only thing that owns room and a separator. */
+    private fun ViewNode.box(): NodeCard = this as NodeCard
+
+    /**
+     * The room inside a box, edge by edge. A word on one edge replaces the word on all of them there,
+     * which is how a feed row hugs the screen at the sides and keeps less below.
+     */
+    private fun ViewNode.boxEdges(): List<SpacingToken> = box().style.let { style ->
+        listOf(
+            style.padStart ?: style.pad,
+            style.padTop ?: style.pad,
+            style.padEnd ?: style.pad,
+            style.padBottom ?: style.pad
+        )
+    }
+
+    /** The body a quote block draws, which is a message of its own without a key of its own. */
+    private fun ViewNode.quotedPost(): NodeText =
+        drawOrder().filterIsInstance<NodeText>().single { it.value is TextContent.FromMessage }
+
+    /** Which message this row draws, which is what a row stands for however it is composed. */
+    private fun ViewNode.postedId(): String = (post().value as TextContent.FromMessage).sourceId
+
+    private fun ViewNode.quotedId(): String? = (named("quote") as? NodeCard)?.opened()?.focusId
+
+    private fun ViewNode.opened(): OpenTarget =
+        ((this as NodeCard).action as HostAction.Open).target
+
+    /** Whether this verb goes anywhere, which is how a count reads as a display rather than a door. */
+    private fun ViewNode.inert(): Boolean = when (this) {
+        is NodeButton -> action == HostAction.Inert
+        is NodeCard -> action == null
+        else -> false
+    }
+
+    private fun ViewNode.label(): Text? = when (this) {
+        is NodeButton -> label
+        is NodeChip -> label
         else -> null
     }
 
-    private fun ActionItem.count(): Long? =
-        label?.args?.filterIsInstance<TextArg.Number>()?.singleOrNull()?.value
+    /** The count a verb or a badge carries, which is what this package says "replies" everywhere. */
+    private fun ViewNode.count(): Long? =
+        label()?.args?.filterIsInstance<TextArg.Number>()?.singleOrNull()?.value
 
-    private fun Card.actionLabels(): List<String> =
-        actions.mapNotNull { action -> (action.label?.ref as? TextRef.Res)?.key }
+    @Test
+    fun `the shipped package draws its own menu glyph`() {
+        val files = bundledPackage(PLUGIN)
+
+        // A manifest may name a vector its package ships, but only a file that is really there: the renderer
+        // falls back to the app's own glyph silently, so the pairing is asserted here instead.
+        assertEquals(IconRef.Plugin("thread.svg"), plugin().manifest().icon)
+        assertTrue(
+            "assets/thread.svg is missing from the package",
+            files.getValue("assets/thread.svg").startsWith("<svg")
+        )
+    }
+
+    private fun ViewNode.actionCount(): Long = actions().children.first().count() ?: -1L
+
+    /** How many replies a quote prints under its lines, which is a piece of type rather than a badge. */
+    private fun ViewNode.countLine(): Long =
+        drawOrder().filterIsInstance<NodeText>().single { it.tier == TextTier.LABEL }
+            .let { (it.value as TextContent.Static).text.args.filterIsInstance<TextArg.Number>().single().value }
+
+    private fun ViewNode.verbs(): List<String> =
+        actions().children.mapNotNull { (it.label()?.ref as? TextRef.Res)?.key }
+
+    private fun NodeText.sourceId(): String = (value as TextContent.FromMessage).sourceId
+
+    private fun NodeText.maxLines(): Int? = (value as TextContent.FromMessage).maxLines
+
+    /**
+     * The "at you on <date>" line this node leads with — a card's own, ahead of the one its quote carries,
+     * and the quoted message's when asked from the quote.
+     */
+    private fun ViewNode.author(): NodeText = drawOrder().filterIsInstance<NodeText>().first {
+        ((it.value as? TextContent.Static)?.text?.ref as? TextRef.Res)?.key == "threads_at_you_timestamp"
+    }
+
+    /** The day a quote attributes its message with, which is the date on its own rather than a sentence. */
+    private fun ViewNode.quoteWhen(): NodeText =
+        drawOrder().filterIsInstance<NodeText>().single {
+            (it.value as? TextContent.Static)?.text?.args?.singleOrNull() is TextArg.Timestamp
+        }
+
+    /** The "You" this block is attributed to, in the voice its own reading prints it in. */
+    private fun ViewNode.authorName(): NodeText = drawOrder().filterIsInstance<NodeText>().first {
+        ((it.value as? TextContent.Static)?.text?.ref as? TextRef.Res)?.key == "threads_you"
+    }
+
+    private fun NodeText.textArgs(): List<TextArg> = (value as TextContent.Static).text.args
+
+    private fun NodeRow.copiedId(): String? =
+        (children[1] as NodeButton).let { (it.action as HostAction.Copy).sourceId }
+
+    private fun NodeRow.sharedId(): String? =
+        (children[2] as NodeButton).let { (it.action as HostAction.Share).sourceId }
+
+    /** Whether the rail beside this reply is drawn down its height, which is how a thread reads as one. */
+    private fun ViewNode.connector(): Boolean =
+        drawOrder().filterIsInstance<NodeRule>().any { it.orientation == RuleOrientation.VERTICAL }
 
     private companion object {
         const val PLUGIN = "threads"
-        val LIST_OF_DEFAULT_ACTIONS = listOf("threads_replies_count", "common_copy", "common_share")
+        val DEFAULT_VERBS = listOf("threads_replies_count", "common_copy", "common_share")
+        val REPLY_VERBS = listOf("threads_replies_count")
     }
-}
-
-private fun ViewDocument.feedCards(): List<Card> = (body.single() as Layout.Feed).items
-
-private fun ViewDocument.threadCards(): List<Card> = (body.single() as Layout.Thread).items
-
-/** Reads the plugin exactly as it ships, from the assets the app packages. */
-private fun bundledPluginSource(pluginId: String): String {
-    val names = listOf("src/main/assets/plugins/$pluginId.lua", "app/src/main/assets/plugins/$pluginId.lua")
-    var directory: File? = File(System.getProperty("user.dir"))
-    while (directory != null) {
-        val found = names.map { File(directory, it) }.firstOrNull(File::isFile)
-        if (found != null) return found.readText()
-        directory = directory.parentFile?.takeIf { it != directory }
-    }
-    throw IllegalStateException("bundled plugin '$pluginId.lua' not found from ${System.getProperty("user.dir")}")
 }

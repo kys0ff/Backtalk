@@ -23,13 +23,20 @@ class Watchdog(
 
     private var executed = 0L
     private var deadlineNanos = Long.MAX_VALUE
+    private var armed = false
+
+    /** Whether a build is already being measured, so a nested load does not restart the clock. */
+    val isArmed: Boolean
+        get() = armed
 
     fun arm() {
+        armed = true
         executed = 0L
         deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(deadlineMillis)
     }
 
     fun disarm() {
+        armed = false
         executed = 0L
         deadlineNanos = Long.MAX_VALUE
     }

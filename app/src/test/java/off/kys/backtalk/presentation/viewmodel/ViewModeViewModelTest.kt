@@ -10,27 +10,31 @@ import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import off.kys.backtalk.common.Constants
+import off.kys.backtalk.data.local.entity.MessageEntity
 import off.kys.backtalk.domain.use_case_bundle.MessagesUseCases
 import off.kys.backtalk.plugin.api.ApiLimits
+import off.kys.backtalk.plugin.engine.LuaCoercion
 import off.kys.backtalk.plugin.engine.PluginResult
 import off.kys.backtalk.plugin.engine.PluginRuntime
-import off.kys.backtalk.plugin.model.Avatar
-import off.kys.backtalk.plugin.model.Card
-import off.kys.backtalk.plugin.model.CardVariant
-import off.kys.backtalk.plugin.model.Layout
+import off.kys.backtalk.plugin.model.IconRef
+import off.kys.backtalk.plugin.model.NodeList
+import off.kys.backtalk.plugin.model.NodeStyle
+import off.kys.backtalk.plugin.model.NodeText
 import off.kys.backtalk.plugin.model.OptionValue
+import off.kys.backtalk.plugin.model.PluginEntries
 import off.kys.backtalk.plugin.model.PluginEntry
 import off.kys.backtalk.plugin.model.PluginError
+import off.kys.backtalk.plugin.model.PluginHandler
 import off.kys.backtalk.plugin.model.PluginIcons
 import off.kys.backtalk.plugin.model.PluginManifest
 import off.kys.backtalk.plugin.model.PluginSettings
 import off.kys.backtalk.plugin.model.PluginSource
 import off.kys.backtalk.plugin.model.Text
-import off.kys.backtalk.plugin.model.TextBlock
+import off.kys.backtalk.plugin.model.TextContent
 import off.kys.backtalk.plugin.model.TextRef
 import off.kys.backtalk.plugin.model.TextTier
 import off.kys.backtalk.plugin.model.ViewDocument
@@ -62,22 +66,33 @@ class ViewModeViewModelTest {
     /** What the store hands out when the user answers an option; the test pushes into this. */
     private val answers = MutableSharedFlow<PluginSettings>(extraBufferCapacity = 4)
 
+    /**
+     * What the journal looks like: pushing a list into it is how a test emits a Room change. A shared flow
+     * rather than a state one, because Room re-emits the whole table for every write, and a state flow would
+     * swallow the replay of an unchanged table before the screen ever saw it.
+     */
+    private val journal = MutableSharedFlow<List<MessageEntity>>(replay = 1, extraBufferCapacity = 4)
+
     /** How many times the screen asked for a runtime, which is how a test tells a rebuild from a restart. */
     private var runtimeRequests = 0
 
     private val manifest = PluginManifest(
         id = PLUGIN,
         title = Text(TextRef.Res("threads_title")),
-        icon = PluginIcons.DEFAULT,
+        icon = IconRef.App(PluginIcons.DEFAULT),
         order = 10,
         enabledByDefault = true,
-        apiVersion = 2,
-        description = null
+        apiVersion = LuaCoercion.API_VERSION,
+        description = null,
+        entries = PluginEntries(
+            feed = PluginHandler("feed", "build"),
+            detail = PluginHandler("detail", "build")
+        )
     )
 
     private val entry = PluginEntry(
         id = PLUGIN,
-        source = PluginSource.Bundled(PLUGIN, "plugins/$PLUGIN.lua"),
+        source = PluginSource.Bundled(PLUGIN, "plugins/$PLUGIN"),
         manifest = manifest,
         error = null,
         enabled = true,
@@ -87,7 +102,8 @@ class ViewModeViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        every { useCases.getAllMessages() } returns flowOf(listOf(message(1, 0), message(2, 60_000L)))
+        journal.tryEmit(rows)
+        every { useCases.getAllMessages() } returns journal
         coEvery { plugins.entry(PLUGIN) } returns entry
         coEvery { plugins.runtimeFor(PLUGIN) } answers {
             runtimeRequests += 1
@@ -134,6 +150,36 @@ class ViewModeViewModelTest {
 
         verify(exactly = 0) { runtime.buildFeed(any(), any()) }
         verify(exactly = 1) { runtime.buildDetail(any(), "2", any()) }
+    }
+
+    @Test
+    fun `a journal that changed nothing is not rebuilt`() {
+        val viewModel = feed()
+        awaitState(viewModel) { it.document != null }
+
+        // A write anywhere in the journal re-emits every row, including a write to a message this document
+        // cannot see. The rows handed over the second time are the ones already on screen, so building again
+        // would only spend the sandbox doing nothing.
+        journal.tryEmit(rows)
+        Thread.sleep(SETTLE_MILLIS)
+        verify(exactly = 1) { runtime.buildFeed(any(), any()) }
+
+        journal.tryEmit(rows + message(3, 120_000L))
+        verify(timeout = 2_000, exactly = 2) { runtime.buildFeed(any(), any()) }
+    }
+
+    @Test
+    fun `an unchanged journal rebuilds once the hour a heading names has moved on`() {
+        var now = 0L
+        val viewModel = feed(clock = { now })
+        awaitState(viewModel) { it.document != null }
+
+        // The rows and the answers are the ones already on screen, but a grouping that names a day or an
+        // hour reads differently once the clock has crossed the gap a header is drawn for.
+        now = Constants.TIME_GAP_FOR_HEADER
+        journal.tryEmit(rows)
+
+        verify(timeout = 2_000, exactly = 2) { runtime.buildFeed(any(), any()) }
     }
 
     @Test
@@ -194,8 +240,8 @@ class ViewModeViewModelTest {
         verify(exactly = 1) { runtime.release() }
     }
 
-    private fun feed(): ViewModeViewModel =
-        ViewModeViewModel(PLUGIN, null, useCases, plugins, store, ApiLimits())
+    private fun feed(clock: () -> Long = System::currentTimeMillis): ViewModeViewModel =
+        ViewModeViewModel(PLUGIN, null, useCases, plugins, store, ApiLimits(), clock)
 
     /**
      * Pops the screen off the back stack. `onCleared` is protected and the framework is the only thing
@@ -224,35 +270,33 @@ class ViewModeViewModelTest {
         const val PLUGIN = "threads"
         const val WAIT_MILLIS = 5_000L
 
+        /** Long enough for a build that was skipped to have shown up as one that was not. */
+        const val SETTLE_MILLIS = 250L
+
+        /** The journal the screen opens on. Pushing these same rows again is a write elsewhere in the table. */
+        val rows = listOf(message(1, 0), message(2, 60_000L))
+
         /** Different from the manifest title on purpose: a document may rename its own screen. */
         val DocumentTitle = Text(TextRef.Literal("Feed"))
 
         fun document(id: String) = ViewDocument(
             title = DocumentTitle,
             emptyText = null,
-            body = listOf(
-                Layout.Feed(
-                    items = listOf(
-                        Card(
-                            id = id,
-                            variant = CardVariant.FEED,
-                            avatar = Avatar.PERSON_PRIMARY,
-                            appearance = null,
-                            markers = emptyList(),
-                            title = null,
-                            subtitle = null,
-                            connector = false,
-                            divider = true,
-                            text = TextBlock(sourceId = id, maxLines = 5, tier = TextTier.BODY),
-                            media = null,
-                            quoted = null,
-                            badge = null,
-                            actions = emptyList(),
-                            onClick = null
-                        )
-                    ),
+            rows = listOf(
+                NodeList(
+                    key = null,
+                    style = NodeStyle(),
+                    sticky = false,
                     title = null,
-                    sticky = false
+                    children = listOf(
+                        NodeText(
+                            key = "body",
+                            style = NodeStyle(),
+                            sticky = false,
+                            tier = TextTier.BODY,
+                            value = TextContent.FromMessage(id, maxLines = 5)
+                        )
+                    )
                 )
             )
         )

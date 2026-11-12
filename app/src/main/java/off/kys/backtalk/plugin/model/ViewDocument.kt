@@ -1,81 +1,56 @@
 package off.kys.backtalk.plugin.model
 
-/** A view mode: whatever the plugin returns, the native renderer draws it and never runs its code. */
+/**
+ * A view mode: the rows a plugin asked for, in the order it asked for them.
+ *
+ * A row is any [ViewNode], including a stream, so a plugin may emit plain rows or wrap them in a `list`
+ * to get a heading and shared decoration in one place. There is no widget layer above these rows and
+ * nothing below them: whatever the reader sees is drawn out of primitives by the native renderer.
+ */
 data class ViewDocument(
     val title: Text?,
     val emptyText: Text?,
-    val body: List<Layout>
+    val rows: List<ViewNode>
 )
 
-sealed interface Layout {
+enum class SurfaceToken {
+    NONE,
 
-    /** A heading drawn above this layout, or null when the plugin wants none. */
-    val title: Text?
+    /** A raised box: `surfaceContainerLow` on a rounded corner. */
+    CARD,
 
-    /** Whether that heading stays pinned while the rows under it scroll past. */
-    val sticky: Boolean
+    /**
+     * A box drawn on its own colour and edged with a hairline — the shape a quote or a note is read in.
+     * A border is never drawn on its own, because an edge with nothing behind it is not a container.
+     */
+    OUTLINE,
+    ELEVATED,
 
-    data class Feed(
-        val items: List<Card>,
-        override val title: Text?,
-        override val sticky: Boolean
-    ) : Layout
-
-    /** One conversation: the first card is the head, the rest are replies hanging off it. */
-    data class Thread(
-        val items: List<Card>,
-        override val title: Text?,
-        override val sticky: Boolean
-    ) : Layout
-
-    data class Grid(
-        val items: List<Card>,
-        val columns: Int,
-        override val title: Text?,
-        override val sticky: Boolean
-    ) : Layout
-
-    /** Each group brings its own heading; [title] and [sticky] head the whole timeline. */
-    data class Timeline(
-        val groups: List<TimelineGroup>,
-        override val title: Text?,
-        override val sticky: Boolean
-    ) : Layout
+    /** The tinted containers a chip or an avatar is drawn on. */
+    PRIMARY_CONTAINER, SECONDARY_CONTAINER, INVERSE
 }
 
-data class TimelineGroup(val title: Text?, val sticky: Boolean, val items: List<Card>)
+/** The colour a node's own border, connector or rule is drawn with. */
+enum class AccentToken { PRIMARY, SECONDARY, TERTIARY, ERROR, OUTLINE, OUTLINE_VARIANT }
+
+enum class ToneToken { DEFAULT, MUTED, EMPHASIZED, ACCENT }
 
 /**
- * How a card should look, named from a closed vocabulary. A plugin picks words; the renderer owns every
- * colour, corner and gap, so a script can restyle a row without ever reaching for a dp or a hex value.
+ * How big a node is — the one word a plugin may use for size, and the renderer decides what it means for
+ * the kind of node it is. On a glyph it is the glyph; on a container around a glyph it is the container,
+ * and on a piece of text it is the step within its tier.
  */
-data class Appearance(
-    val surface: SurfaceToken?,
-    val accent: AccentToken?,
-    val tone: ToneToken?,
-    val size: SizeToken?,
-    val density: DensityToken?,
-    val shape: ShapeToken?,
-    val align: AlignToken?,
-    val divider: DividerToken?
-)
+enum class SizeToken { TINY, COMPACT, NORMAL, PROMINENT }
 
-enum class SurfaceToken { NONE, CARD, OUTLINE, ELEVATED }
+/** Whether a node takes the room it is given or only the room its content needs. */
+enum class FitToken { FILL, HUG }
 
-/** The colour a card's own border and connector are drawn with. */
-enum class AccentToken { PRIMARY, SECONDARY, TERTIARY, ERROR, OUTLINE }
+/** How heavily a piece of text is drawn. Colour and weight are separate words on purpose. */
+enum class WeightToken { REGULAR, MEDIUM, SEMIBOLD, BOLD }
 
-enum class ToneToken { DEFAULT, MUTED, EMPHASIZED }
-
-enum class SizeToken { COMPACT, NORMAL, PROMINENT }
-
-enum class DensityToken { TIGHT, NORMAL, ROOMY }
+enum class AlignToken { START, CENTER, END, STRETCH }
 
 enum class ShapeToken { SQUARE, ROUNDED, PILL }
-
-enum class AlignToken { START, CENTER, END }
-
-enum class DividerToken { NONE, LINE, INSET }
 
 /**
  * A state the message itself is in. A plugin may only ask the renderer to show one; whether the message
@@ -83,83 +58,8 @@ enum class DividerToken { NONE, LINE, INSET }
  */
 enum class Marker { PINNED, REMINDER, EDITED, SCHEDULED }
 
-enum class CardVariant { FEED, DETAIL_HEAD, DETAIL_REPLY, CELL }
-
-enum class Avatar { PERSON_PRIMARY, PERSON_SECONDARY, NONE }
-
-enum class TextTier { BODY, HEADLINE, LEAD, CAPTION }
-
-/**
- * A row of a view mode. Everything that must stay correct for the user's locale or privacy rules is
- * resolved natively from [TextBlock], [MediaBlock] and [QuotedBlock] source ids, not from plugin text.
- */
-data class Card(
-    val id: String,
-    val variant: CardVariant,
-    val avatar: Avatar,
-    val appearance: Appearance?,
-    val markers: List<Marker>,
-    val title: Text?,
-    val subtitle: Text?,
-    val connector: Boolean,
-    val divider: Boolean,
-    val text: TextBlock?,
-    val media: MediaBlock?,
-    val quoted: QuotedBlock?,
-    val badge: Text?,
-    val actions: List<ActionItem>,
-    val onClick: OpenTarget?
-)
-
-/** The visible body text of a message, with the caption suppression rule applied by the renderer. */
-data class TextBlock(val sourceId: String, val maxLines: Int?, val tier: TextTier)
-
-/** Images and the voice bubble of a message, including playback wiring. */
-data class MediaBlock(val sourceId: String)
-
-/**
- * A quoted message. [author] and [caption] are labels the plugin chooses; the quote body itself is
- * always the real message, resolved by the renderer.
- */
-data class QuotedBlock(
-    val sourceId: String,
-    val replyCount: Long?,
-    val author: Text?,
-    val caption: Text?,
-    val onClick: OpenTarget?
-)
+/** How loudly a piece of text is read. The renderer owns the type scale behind each tier. */
+enum class TextTier { BODY, HEADLINE, LEAD, CAPTION, LABEL, MICRO }
 
 /** Where a click lands. An empty [focusId] is the plugin's own feed. */
 data class OpenTarget(val pluginId: String, val focusId: String)
-
-sealed interface ActionItem {
-    val icon: String
-    val label: Text?
-
-    data class Label(override val icon: String, override val label: Text?) : ActionItem
-
-    data class Copy(
-        override val icon: String,
-        override val label: Text?,
-        val sourceId: String
-    ) : ActionItem
-
-    data class Share(
-        override val icon: String,
-        override val label: Text?,
-        val sourceId: String
-    ) : ActionItem
-
-    data class Open(
-        override val icon: String,
-        override val label: Text?,
-        val target: OpenTarget
-    ) : ActionItem
-
-    /** Moves the reader to another row of the same document, without leaving it. */
-    data class ScrollTo(
-        override val icon: String,
-        override val label: Text?,
-        val sourceId: String
-    ) : ActionItem
-}

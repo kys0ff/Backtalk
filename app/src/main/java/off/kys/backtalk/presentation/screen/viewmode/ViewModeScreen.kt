@@ -113,6 +113,7 @@ class ViewModeScreen(
 
                 else -> DocumentRenderer(
                     document = document,
+                    pluginId = pluginId,
                     messages = state.messages,
                     onOpen = { target ->
                         openViewMode(navigator, target.pluginId, target.focusId)
@@ -120,6 +121,7 @@ class ViewModeScreen(
                     onCopy = { text -> context.copyToClipboard(text) },
                     onShare = { text -> context.shareText(text) },
                     modifier = content,
+                    timings = viewModel.timings,
                     emptyMessage = documentString(document.emptyText, state.messages)
                         ?: stringResource(R.string.plugin_empty)
                 )

@@ -10,6 +10,9 @@ sealed class PluginError {
 
     data class InvalidManifest(override val pluginId: String, val reason: String) : PluginError()
 
+    /** A package archive that will not be installed, named with the one rule it broke. */
+    data class InvalidPackage(override val pluginId: String, val reason: String) : PluginError()
+
     data class CompileFailed(override val pluginId: String, val reason: String) : PluginError()
 
     data class ScriptFailed(override val pluginId: String, val reason: String) : PluginError()

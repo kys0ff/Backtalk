@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import off.kys.backtalk.di.appModule
 import off.kys.backtalk.plugin.api.ApiLimits
+import off.kys.backtalk.plugin.engine.LuaCoercion
 import off.kys.backtalk.plugin.engine.LuaRuntimeFactory
 import off.kys.backtalk.plugin.model.PluginOption
 import off.kys.backtalk.plugin.registry.AndroidPluginSourceReader
@@ -32,6 +33,7 @@ import org.koin.core.Koin
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.core.parameter.parametersOf
+import java.io.ByteArrayInputStream
 import java.io.File
 
 /**
@@ -48,8 +50,17 @@ class PluginGraphTest {
     }
 
     private val assets = mockk<AssetManager> {
-        every { list(any()) } returns arrayOf("threads.lua", "readme.md")
-        every { open(any()) } answers { PLUGIN_SOURCE.toByteArray().inputStream() }
+        every { list(any()) } answers {
+            when (val path = firstArg<String>()) {
+                "plugins" -> arrayOf(PLUGIN, "notes.md")
+                "plugins/$PLUGIN" -> PLUGIN_PACKAGE.keys.toTypedArray()
+                else -> arrayOf()
+            }
+        }
+        every { open(any()) } answers {
+            val file = firstArg<String>().removePrefix("plugins/$PLUGIN/")
+            ByteArrayInputStream(PLUGIN_PACKAGE.getValue(file).toByteArray())
+        }
     }
 
     private val context = mockk<Context> {
@@ -117,11 +128,21 @@ class PluginGraphTest {
         const val PLUGIN = "threads"
         const val WAIT_MILLIS = 5_000L
 
-        val PLUGIN_SOURCE = """
-            meta = { id = "threads", title = "Threads", apiVersion = 2, options = {
-                { key = "feed_lines", kind = "number", label = "Lines", default = 5, min = 1, max = 40 }
-            } }
-            function build_feed() return { kind = "doc", body = {} } end
-        """.trimIndent()
+        /** The smallest package that still declares something the options screen can draw. */
+        val PLUGIN_PACKAGE = mapOf(
+            "manifest.lua" to """
+                return {
+                  id = "threads", title = "Threads", apiVersion = ${LuaCoercion.API_VERSION},
+                  entries = { feed = { module = "feed", handler = "build" },
+                              detail = { module = "detail", handler = "build" } },
+                  options = {
+                      { key = "feed_lines", kind = "number", label = "Lines",
+                        default = 5, min = 1, max = 40 }
+                  }
+                }
+            """.trimIndent(),
+            "feed.lua" to "return { build = function() return { kind = \"doc\", rows = {} } end }",
+            "detail.lua" to "return { build = function(id) return { kind = \"doc\", rows = {} } end }"
+        )
     }
 }

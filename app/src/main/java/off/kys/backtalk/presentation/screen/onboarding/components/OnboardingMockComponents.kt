@@ -44,19 +44,31 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import off.kys.backtalk.R
-import off.kys.backtalk.plugin.model.ActionItem
-import off.kys.backtalk.plugin.model.Avatar
-import off.kys.backtalk.plugin.model.Card
-import off.kys.backtalk.plugin.model.CardVariant
 import off.kys.backtalk.plugin.model.DateStyle
-import off.kys.backtalk.plugin.model.Layout
+import off.kys.backtalk.plugin.model.DividerToken
+import off.kys.backtalk.plugin.model.HostAction
+import off.kys.backtalk.plugin.model.IconRef
+import off.kys.backtalk.plugin.model.JustifyToken
+import off.kys.backtalk.plugin.model.NodeButton
+import off.kys.backtalk.plugin.model.NodeCard
+import off.kys.backtalk.plugin.model.NodeColumn
+import off.kys.backtalk.plugin.model.NodeIcon
+import off.kys.backtalk.plugin.model.NodeList
+import off.kys.backtalk.plugin.model.NodeRow
+import off.kys.backtalk.plugin.model.NodeStyle
+import off.kys.backtalk.plugin.model.NodeText
 import off.kys.backtalk.plugin.model.OpenTarget
 import off.kys.backtalk.plugin.model.PluginIcons
+import off.kys.backtalk.plugin.model.ShapeToken
+import off.kys.backtalk.plugin.model.SpacingToken
+import off.kys.backtalk.plugin.model.SurfaceToken
 import off.kys.backtalk.plugin.model.Text as DocumentText
 import off.kys.backtalk.plugin.model.TextArg
-import off.kys.backtalk.plugin.model.TextBlock
+import off.kys.backtalk.plugin.model.TextContent
 import off.kys.backtalk.plugin.model.TextRef
 import off.kys.backtalk.plugin.model.TextTier
+import off.kys.backtalk.plugin.model.ToneToken
+import off.kys.backtalk.plugin.model.ViewNode
 import off.kys.backtalk.plugin.model.ViewDocument
 import off.kys.backtalk.presentation.event.InputBarEvent
 import off.kys.backtalk.presentation.screen.messages.components.MessageBubble
@@ -214,6 +226,7 @@ fun ViewModesMock() {
     ) {
         DocumentRenderer(
             document = remember { viewModesMockDocument() },
+            pluginId = "threads",
             messages = mapOf("1" to OnboardingMocks.message1),
             onOpen = {},
             onCopy = {},
@@ -226,52 +239,120 @@ fun ViewModesMock() {
 private fun viewModesMockDocument() = ViewDocument(
     title = null,
     emptyText = null,
-    body = listOf(
-        Layout.Feed(
-            items = listOf(
-                Card(
-                    id = "1",
-                    variant = CardVariant.FEED,
-                    avatar = Avatar.PERSON_PRIMARY,
-                    appearance = null,
-                    markers = emptyList(),
-                    title = DocumentText(TextRef.Res("threads_you")),
-                    subtitle = DocumentText(
-                        ref = TextRef.Res("threads_at_you_timestamp"),
-                        args = listOf(TextArg.Timestamp(sourceId = "1", style = DateStyle.DATE))
-                    ),
-                    connector = false,
-                    divider = true,
-                    text = TextBlock(sourceId = "1", maxLines = 5, tier = TextTier.BODY),
-                    media = null,
-                    quoted = null,
-                    badge = null,
-                    actions = listOf(
-                        ActionItem.Label(
-                            icon = PluginIcons.CHAT,
-                            label = DocumentText(
-                                ref = TextRef.Res("threads_replies_count"),
-                                args = listOf(TextArg.Number(value = 1L))
-                            )
-                        ),
-                        ActionItem.Copy(
-                            icon = PluginIcons.COPY,
-                            label = DocumentText(TextRef.Res("common_copy")),
-                            sourceId = "1"
-                        ),
-                        ActionItem.Share(
-                            icon = PluginIcons.SHARE,
-                            label = DocumentText(TextRef.Res("common_share")),
-                            sourceId = "1"
-                        )
-                    ),
-                    onClick = OpenTarget(pluginId = "threads", focusId = "1")
-                )
-            ),
+    rows = listOf(
+        NodeList(
+            key = null,
+            style = NodeStyle(gap = SpacingToken.NORMAL),
+            sticky = false,
             title = null,
-            sticky = false
+            children = listOf(mockThreadCard())
         )
     )
+)
+
+/** The shape the shipped Threads view mode builds out of primitives: a row that frames itself, with an
+ * avatar, the post and a bar of verbs in it. */
+private fun mockThreadCard() = NodeCard(
+    key = null,
+    style = NodeStyle(
+        gap = SpacingToken.NORMAL,
+        padStart = SpacingToken.WIDE,
+        padEnd = SpacingToken.WIDE,
+        padTop = SpacingToken.ROOMY,
+        padBottom = SpacingToken.NORMAL
+    ),
+    sticky = false,
+    divider = DividerToken.HAIRLINE,
+    action = HostAction.Open(OpenTarget(pluginId = "threads", focusId = "1")),
+    children = listOf(
+        NodeRow(
+            key = null,
+            style = NodeStyle(gap = SpacingToken.NORMAL),
+            sticky = false,
+            children = listOf(
+                NodeIcon(
+                    key = null,
+                    style = NodeStyle(
+                        surface = SurfaceToken.PRIMARY_CONTAINER,
+                        shape = ShapeToken.PILL,
+                        pad = SpacingToken.NORMAL
+                    ),
+                    sticky = false,
+                    name = IconRef.App(PluginIcons.PERSON)
+                ),
+                NodeColumn(
+                    key = null,
+                    style = NodeStyle(flex = 1, gap = SpacingToken.TIGHT),
+                    sticky = false,
+                    children = listOf(
+                        mockLabel(
+                            text = DocumentText(TextRef.Res("threads_you")),
+                            tier = TextTier.BODY,
+                            tone = ToneToken.EMPHASIZED
+                        ),
+                        mockLabel(
+                            text = DocumentText(
+                                ref = TextRef.Res("threads_at_you_timestamp"),
+                                args = listOf(TextArg.Timestamp(sourceId = "1", style = DateStyle.DATE))
+                            ),
+                            tier = TextTier.CAPTION,
+                            tone = ToneToken.MUTED
+                        ),
+                        NodeText(
+                            key = null,
+                            style = NodeStyle(),
+                            sticky = false,
+                            tier = TextTier.BODY,
+                            value = TextContent.FromMessage(sourceId = "1", maxLines = 5)
+                        )
+                    )
+                )
+            )
+        ),
+        NodeRow(
+            key = null,
+            style = NodeStyle(gap = SpacingToken.WIDE, justify = JustifyToken.SPACE_BETWEEN),
+            sticky = false,
+            children = listOf(
+                mockAction(
+                    icon = PluginIcons.CHAT,
+                    action = HostAction.Inert,
+                    text = DocumentText(
+                        ref = TextRef.Res("threads_replies_count"),
+                        args = listOf(TextArg.Number(value = 1L))
+                    )
+                ),
+                mockAction(
+                    icon = PluginIcons.COPY,
+                    action = HostAction.Copy(sourceId = "1"),
+                    text = DocumentText(TextRef.Res("common_copy"))
+                ),
+                mockAction(
+                    icon = PluginIcons.SHARE,
+                    action = HostAction.Share(sourceId = "1"),
+                    text = DocumentText(TextRef.Res("common_share"))
+                )
+            )
+        )
+    )
+)
+
+private fun mockLabel(text: DocumentText, tier: TextTier, tone: ToneToken) = NodeText(
+    key = null,
+    style = NodeStyle(tone = tone),
+    sticky = false,
+    tier = tier,
+    value = TextContent.Static(text = text, maxLines = 1)
+)
+
+private fun mockAction(icon: String, action: HostAction, text: DocumentText) = NodeButton(
+    key = null,
+    style = NodeStyle(gap = SpacingToken.TIGHT),
+    sticky = false,
+    action = action,
+    label = text,
+    icon = IconRef.App(icon),
+    children = emptyList()
 )
 
 @Composable

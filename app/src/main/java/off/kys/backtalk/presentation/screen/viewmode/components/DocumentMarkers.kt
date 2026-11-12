@@ -23,9 +23,9 @@ import off.kys.backtalk.data.local.entity.MessageEntity
 import off.kys.backtalk.plugin.model.Marker
 
 /**
- * The state chips of a document row. A plugin asks for a state by name and this decides whether the
- * message is actually in it, reading the same columns the chat bubble reads — so a script can highlight
- * a pinned post, but can never claim a pin that isn't there.
+ * The state chips of a document row. A plugin asks for a state by name and the renderer decides whether
+ * the message is actually in it, reading the same columns the chat bubble does — so a script can
+ * highlight a pinned post, but can never claim a pin that isn't there.
  */
 internal fun Marker.isRealFor(message: MessageEntity): Boolean = when (this) {
     Marker.PINNED -> message.isPinned
@@ -34,20 +34,11 @@ internal fun Marker.isRealFor(message: MessageEntity): Boolean = when (this) {
     Marker.SCHEDULED -> message.scheduledTimestamp != null
 }
 
+/** One state, as the small pill the chat uses. The colour comes from the node that asked for it. */
 @Composable
-internal fun MarkerRow(markers: List<Marker>, message: MessageEntity?, contentColor: Color) {
-    if (markers.isEmpty() || message == null) return
-    val shown = markers.filter { it.isRealFor(message) }
-    if (shown.isEmpty()) return
-
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        shown.forEach { MarkerTag(it, contentColor) }
-    }
-}
-
-@Composable
-private fun MarkerTag(marker: Marker, contentColor: Color) {
+internal fun MarkerChip(marker: Marker, contentColor: Color, modifier: Modifier = Modifier) {
     Surface(
+        modifier = modifier,
         color = contentColor.copy(alpha = 0.15f),
         shape = RoundedCornerShape(4.dp)
     ) {

@@ -19,5 +19,14 @@ class JournalSnapshot(
 
     private val idIndex: Map<String, PluginMessage> = visible.associateBy { it.id }
 
+    /**
+     * Everything a plugin can see about these rows, folded into one number. A caller that has built a
+     * document from one snapshot can reuse it for the next snapshot with the same fingerprint, because no
+     * script reading the second one could tell it from the first.
+     */
+    val fingerprint: Int = visible.fold(visible.size) { total, message ->
+        31 * total + message.hashCode()
+    }
+
     fun byId(id: String): PluginMessage? = idIndex[id]
 }

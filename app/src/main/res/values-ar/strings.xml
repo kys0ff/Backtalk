@@ -288,12 +288,13 @@
     <string name="plugin_error_document">أعاد نمط العرض عرضًا غير صالح</string>
     <string name="plugin_error_manifest">نمط العرض غير مُعدّ بشكل صحيح</string>
     <string name="plugin_error_not_found">لم يتم العثور على نمط العرض</string>
+    <string name="plugin_error_package">هذه الحزمة ليست نمط عرض مكتملًا</string>
     <string name="plugin_error_script">توقف نمط العرض بسبب خطأ</string>
     <string name="plugin_error_too_large">هناك عناصر كثيرة جدًا للعرض</string>
-    <string name="plugin_error_unreadable">تعذّر قراءة ملف نمط العرض</string>
+    <string name="plugin_error_unreadable">تعذّر قراءة حزمة نمط العرض</string>
     <string name="plugin_import">استيراد نمط عرض</string>
     <string name="plugin_import_failed">تعذّر حفظ نمط العرض</string>
-    <string name="plugin_import_replaced">ملفك يحلّ محلّ نمط العرض المضمّن</string>
+    <string name="plugin_import_replaced">حزمتك تحلّ محلّ نمط العرض المضمّن</string>
     <string name="plugin_import_success">تم استيراد نمط العرض</string>
     <string name="plugin_import_too_large">الملف كبير جدًا ليكون نمط عرض</string>
     <string name="plugin_import_unreadable">تعذّر قراءة هذا الملف</string>
@@ -308,7 +309,7 @@
     <string name="plugin_options_desc">ما يتركه نمط العرض هذا لقرارك. يستطيع قراءة إجاباتك لكنه لا يستطيع تغييرها أبدًا.</string>
     <string name="plugin_options_none">لا يطلب نمط العرض هذا أي إعدادات.</string>
     <string name="plugin_options_reset">إعادة إلى الافتراضي</string>
-    <string name="plugin_settings_desc">نمط العرض ملف Lua يقرأ رسائلك ويعرضها بطريقة أخرى. لا يعمل إلا أثناء مشاهدته، ولا يمكنه تغيير ما كتبته.</string>
+    <string name="plugin_settings_desc">نمط العرض حزمة من ملفات Lua تقرأ رسائلك وتعيد عرضها بالنصوص والأيقونات والأزرار نفسها التي يبني بها التطبيق. هو يحدّد مواضع الأشياء، وأنت تحدّد مظهرها، لأن التطبيق يملك كل مقاس ولون على الشاشة. لا يعمل إلا أثناء مشاهدته، ولا يمكنه تغيير ما كتبته.</string>
     <string name="plugin_source_bundled">مضمّن مع Backtalk</string>
     <string name="plugin_source_installed">استوردته بنفسك</string>
     <!-- Reminder -->

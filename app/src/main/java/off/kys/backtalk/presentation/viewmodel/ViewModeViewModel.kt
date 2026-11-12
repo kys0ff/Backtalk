@@ -11,11 +11,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import off.kys.backtalk.common.Constants
 import off.kys.backtalk.data.local.entity.MessageEntity
 import off.kys.backtalk.domain.use_case_bundle.MessagesUseCases
 import off.kys.backtalk.plugin.api.ApiLimits
 import off.kys.backtalk.plugin.engine.PluginResult
 import off.kys.backtalk.plugin.engine.PluginRuntime
+import off.kys.backtalk.plugin.engine.PluginTimings
 import off.kys.backtalk.plugin.mapper.MessageDtoMapper
 import off.kys.backtalk.plugin.model.PluginError
 import off.kys.backtalk.plugin.model.PluginSettings
@@ -37,7 +39,8 @@ class ViewModeViewModel(
     private val useCases: MessagesUseCases,
     private val plugins: PluginRepository,
     private val store: PluginOptionStore,
-    private val limits: ApiLimits
+    private val limits: ApiLimits,
+    private val clock: () -> Long = System::currentTimeMillis
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ViewModeUiState())
@@ -45,6 +48,15 @@ class ViewModeViewModel(
 
     private var runtime: PluginRuntime? = null
     private var revision = 0L
+
+    /**
+     * Where the renderer reports the one phase of a build it owns. Not part of the UI state: a debug
+     * measurement is not something the screen should redraw for.
+     */
+    val timings: PluginTimings? get() = runtime?.timings
+
+    /** What the document on screen was built from, so a journal emission that changed nothing is dropped. */
+    private var lastBuild: Seen? = null
 
     /** Null until the plugin's declaration has been read, which is what keeps the first build honest. */
     private val answers = MutableStateFlow<PluginSettings?>(null)
@@ -74,11 +86,29 @@ class ViewModeViewModel(
 
     private suspend fun rebuild(messages: List<MessageEntity>, settings: PluginSettings) {
         val active = runtime ?: openRuntime() ?: return
+        // Built off-main like the run itself: the rows are the same ones the snapshot will hand over, so
+        // folding them is the cheapest way to learn whether anything a plugin could notice has moved.
+        val snapshot = withContext(Dispatchers.Default) {
+            MessageDtoMapper.snapshot(messages, revision + 1, limits.maxRows)
+        }
+        val seen = Seen(
+            fingerprint = snapshot.fingerprint,
+            settings = settings,
+            // Time is rounded to the gap a header is drawn for, because that is the coarsest difference a
+            // script can act on. Every timestamp the screen shows is resolved by the renderer rather than
+            // by Lua, so a skipped build cannot leave a stale one behind.
+            clockBucket = clock() / Constants.TIME_GAP_FOR_HEADER
+        )
+        // A plugin sees exactly three things: the rows it is handed, the answers the user chose and the
+        // clock. While none of them has moved the document it would build is the one already on screen, so
+        // a write somewhere else in the journal costs nothing.
+        if (seen == lastBuild) {
+            _uiState.value = _uiState.value.copy(isLoading = false)
+            return
+        }
+        lastBuild = seen
         revision += 1
 
-        val snapshot = withContext(Dispatchers.Default) {
-            MessageDtoMapper.snapshot(messages, revision, limits.maxRows)
-        }
         val outcome = withContext(Dispatchers.Default) {
             if (focusId == null) {
                 active.buildFeed(snapshot, settings)
@@ -128,4 +158,7 @@ class ViewModeViewModel(
         runtime = null
         super.onCleared()
     }
+
+    /** The whole of what a build could depend on. Equal values mean the same document. */
+    private data class Seen(val fingerprint: Int, val settings: PluginSettings, val clockBucket: Long)
 }

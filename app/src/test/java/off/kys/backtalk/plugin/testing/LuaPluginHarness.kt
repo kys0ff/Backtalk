@@ -4,32 +4,40 @@ import off.kys.backtalk.plugin.api.ApiLimits
 import off.kys.backtalk.plugin.api.JournalSnapshot
 import off.kys.backtalk.plugin.engine.LuaRuntimeFactory
 import off.kys.backtalk.plugin.engine.PluginResult
+import off.kys.backtalk.plugin.engine.LuaCoercion
 import off.kys.backtalk.plugin.engine.PluginRuntime
-import off.kys.backtalk.plugin.model.Layout
+import off.kys.backtalk.plugin.model.NodeBox
+import off.kys.backtalk.plugin.model.NodeButton
+import off.kys.backtalk.plugin.model.NodeCard
+import off.kys.backtalk.plugin.model.NodeColumn
+import off.kys.backtalk.plugin.model.NodeRow
+import off.kys.backtalk.plugin.model.NodeText
 import off.kys.backtalk.plugin.model.OptionValue
 import off.kys.backtalk.plugin.model.PluginError
 import off.kys.backtalk.plugin.model.PluginMessage
 import off.kys.backtalk.plugin.model.PluginSettings
 import off.kys.backtalk.plugin.model.PluginSource
+import off.kys.backtalk.plugin.model.StreamNode
+import off.kys.backtalk.plugin.model.TextContent
 import off.kys.backtalk.plugin.model.TextRef
 import off.kys.backtalk.plugin.model.ViewDocument
-import off.kys.backtalk.plugin.registry.PluginSourceReader
-import java.io.File
+import off.kys.backtalk.plugin.model.ViewNode
+import off.kys.backtalk.plugin.registry.MemoryPluginSourceReader
+import off.kys.backtalk.plugin.registry.PackageLimits
 
-class MemorySourceReader(private val text: String) : PluginSourceReader {
-    override fun sources(): List<PluginSource> = emptyList()
+/** The module a generated manifest points both of its entries at. */
+const val MAIN_MODULE = "main"
 
-    override fun read(source: PluginSource): String = text
-
-    override fun userDirectory(): File = File("/tmp/plugins")
-
-    override fun writeUserPlugin(pluginId: String, text: String): Boolean = false
-}
-
-/** Builds a real sandboxed runtime around a plugin source, exactly as the app does. */
+/**
+ * A real sandboxed runtime around a package built out of strings, in the shape the app ships and imports
+ * plugins in: one `manifest.lua`, one module behind each entry, and whatever else a `require` names.
+ */
 class LuaPluginHarness(
-    private val pluginId: String = "tester",
-    source: String,
+    pluginId: String = "tester",
+    manifest: String? = null,
+    module: String? = ENTRY_MODULE,
+    extraModules: Map<String, String> = emptyMap(),
+    assets: Map<String, ByteArray> = emptyMap(),
     messages: List<PluginMessage>,
     limits: ApiLimits = ApiLimits(),
     instructionBudget: Long = ApiLimits.DEFAULT_INSTRUCTION_BUDGET,
@@ -37,11 +45,18 @@ class LuaPluginHarness(
     answers: Map<String, OptionValue> = emptyMap()
 ) {
     private val result: PluginResult<PluginRuntime> = LuaRuntimeFactory(
-        sources = MemorySourceReader(source),
+        sources = MemoryPluginSourceReader(
+            buildMap {
+                put(PackageLimits.MANIFEST, (manifest ?: pluginManifest(pluginId)).toByteArray())
+                module?.let { put("$MAIN_MODULE.lua", it.toByteArray()) }
+                extraModules.forEach { (name, text) -> put("$name.lua", text.toByteArray()) }
+                assets.forEach { (name, bytes) -> put("${PackageLimits.ASSET_DIR}/$name", bytes) }
+            }
+        ),
         limits = limits,
         instructionBudget = instructionBudget,
         deadlineMillis = deadlineMillis
-    ).create(PluginSource.Bundled(pluginId, "plugins/$pluginId.lua"))
+    ).create(PluginSource.Bundled(pluginId, "plugins/$pluginId"))
 
     val snapshot = JournalSnapshot(messages, revision = 1L, maxRows = limits.maxRows)
 
@@ -63,7 +78,53 @@ class LuaPluginHarness(
     fun detail(focusId: String): ViewDocument = created.buildDetail(snapshot, focusId, settings).value()
 
     fun manifest() = created.manifest
+
+    companion object {
+        /** A harness over a whole package, read from wherever it ships. */
+        fun fromPackage(
+            pluginId: String,
+            files: Map<String, String>,
+            messages: List<PluginMessage>,
+            answers: Map<String, OptionValue> = emptyMap(),
+            limits: ApiLimits = ApiLimits()
+        ): LuaPluginHarness {
+            val assetPrefix = "${PackageLimits.ASSET_DIR}/"
+            val modules = files.keys
+                .filter { it != PackageLimits.MANIFEST && !it.startsWith(assetPrefix) }
+                .associate { it.removeSuffix(".lua") to files.getValue(it) }
+            return LuaPluginHarness(
+                pluginId = pluginId,
+                manifest = files[PackageLimits.MANIFEST],
+                module = modules[MAIN_MODULE],
+                extraModules = modules.filterKeys { it != MAIN_MODULE },
+                assets = files.filterKeys { it.startsWith(assetPrefix) }
+                    .mapKeys { (name, _) -> name.removePrefix(assetPrefix) }
+                    .mapValues { (_, text) -> text.toByteArray() },
+                messages = messages,
+                answers = answers,
+                limits = limits
+            )
+        }
+    }
 }
+
+/** The manifest a generated package gets: both of its entries live in `main.lua`. */
+fun pluginManifest(pluginId: String, fields: String = "") = """
+    return {
+      id = "$pluginId", title = "Tester", apiVersion = ${LuaCoercion.API_VERSION},
+      entries = {
+        feed = { module = "$MAIN_MODULE", handler = "build_feed" },
+        detail = { module = "$MAIN_MODULE", handler = "build_detail" }
+      },
+      $fields
+    }
+"""
+
+private val ENTRY_MODULE = """
+    local function build_feed() return { kind = "doc", rows = {} } end
+    local function build_detail(id) return { kind = "doc", rows = {} } end
+    return { build_feed = build_feed, build_detail = build_detail }
+""".trimIndent()
 
 fun <T> PluginResult<T>.value(): T = when (this) {
     is PluginResult.Success -> value
@@ -100,28 +161,49 @@ fun pluginMessage(
 )
 
 /**
- * A plugin whose `build_feed` body is supplied by the test. `doc(cards)` wraps them in a list layout
- * so the interesting part of a case stays a few lines of Lua.
+ * A module whose `build_feed` body is supplied by the test. `doc(rows)` wraps them in a document so the
+ * interesting part of a case stays a few lines of Lua. [atLoad] runs while the module is loading, which is
+ * the one phase the sandbox keeps the journal and the user's answers out of.
  */
-fun pluginReturning(body: String) = """
-    meta = { id = "tester", title = "Tester", apiVersion = 2 }
-    local function doc(items)
-      return { kind = "doc", title = "T", body = { { kind = "list", items = items } } }
+fun pluginReturning(body: String, atLoad: String = "") = """
+    local function doc(rows)
+      return { kind = "doc", title = "T", rows = rows }
     end
-    function build_feed()
+    $atLoad
+    local function build_feed()
       $body
     end
-    function build_detail(id)
-      return doc({ { kind = "card", id = id, title = "detail" } })
+    local function build_detail(id)
+      return doc({ { kind = "text", key = "detail", text = "detail " .. id } })
     end
+    return { build_feed = build_feed, build_detail = build_detail }
 """
 
-/** Literal text the test script put into the first card's title. */
-fun ViewDocument.firstCardLiteral(): String? {
-    val layout = body.firstOrNull() as? Layout.Feed ?: return null
-    val title = layout.items.firstOrNull()?.title?.ref as? TextRef.Literal ?: return null
-    return title.value
-}
+/** A module whose whole feed document is [document], for cases about the shape of a document. */
+fun pluginDocument(document: String) = """
+    local function build_feed() return $document end
+    local function build_detail(id) return { kind = "doc", rows = {} } end
+    return { build_feed = build_feed, build_detail = build_detail }
+"""
 
-fun ViewDocument.firstCardId(): String? =
-    ((body.firstOrNull() as? Layout.Feed)?.items?.firstOrNull())?.id
+/** Literal text the test script wrote into the first row that displays any. */
+fun ViewDocument.firstLiteral(): String? = rows.firstNotNullOfOrNull(ViewNode::literalText)
+
+/** The literal a node or one of its children was told to draw, in document order. */
+private fun ViewNode.literalText(): String? {
+    val own = if (this is NodeText) {
+        ((value as? TextContent.Static)?.text?.ref as? TextRef.Literal)?.value
+    } else {
+        null
+    }
+    val kids = when (this) {
+        is StreamNode -> children
+        is NodeRow -> children
+        is NodeColumn -> children
+        is NodeBox -> children
+        is NodeButton -> children
+        is NodeCard -> children
+        else -> return own
+    }
+    return own ?: kids.firstNotNullOfOrNull(ViewNode::literalText)
+}

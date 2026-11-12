@@ -2,6 +2,54 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- **View modes: a plugin system.** A journal can now be read in shapes the app does not know about. A view
+  mode is a package the app runs in a Lua sandbox and lists in the chat menu beside the built-in feed, and
+  **Settings → View modes** picks packages up, switches them on, orders them and imports others. The Threads
+  feed and thread detail ship as such a package instead of as screens of their own.
+- **A package, not a single file.** `manifest.lua` decides the menu entry, the options the mode asks for and
+  which module draws the feed and which draws one message; every other module is pulled in with `require`,
+  and only names the package itself holds resolve. A package ships in `assets/plugins/<id>/` or arrives as a
+  `.zip`, unpacked and run in the sandbox before a byte of it is kept and refused whole when it is over its
+  size, entry or module ceilings.
+- **Documents are built from primitives.** A package composes its own rows out of `card`, `text`, `button`,
+  `icon`, `chip`, `marker`, `media`, `date`, `rule` and `space`, arranged by `row`, `column` and `box`. A
+  `card` is one of them — a box that frames itself, holds whatever it is handed and fires only a host verb —
+  and there is no widget layer above the primitives, so what a view mode displays is the tree it wrote.
+- **Scrollable documents.** A `list` or a `grid` at the root of a document contributes rows to the one
+  scrolling column, so a feed of any length stays cheap to draw and a document never nests a scroll inside a
+  scroll.
+- **Styling is a closed vocabulary.** A package names tokens (`surface`, `tone`, `shape`, `size`, `gap`,
+  `pad`, `align`, `justify`, `fit`, `weight`, `divider`) and the four structural numbers (`flex`, `span`,
+  `columns`, `lines`). Sizes, colours and type remain the app's, so a view mode cannot break the theme, and
+  `pad_start`, `pad_top`, `pad_end` and `pad_bottom` give one side of a box more room than another — still in
+  words, never in points.
+- **Nothing a plugin returns is trusted.** Kinds, properties, token words and verbs are whitelisted, numbers
+  clamped and counts capped, and a value that spells a dimension or a colour is refused with the reason
+  instead of quietly ignored. Buttons and cards fire only the host's own verbs — copy, share, open,
+  `scroll_to`, inert — so there is no callback into Lua and no plugin state: a document cannot read a file,
+  block the UI or crash the app, and one that outgrows the renderer is refused rather than drawn.
+- **Options a plugin declares.** A manifest asks for the settings it needs — a switch, a number, a list of
+  choices or a line of text — the app draws them under the mode, and the answers arrive at build time.
+- **Plugin-owned vectors.** A package may ship SVGs in its own `assets/` and name them with
+  `asset:<file>.svg`, for a node's icon or for the glyph it wears in the chat menu. They are always drawn in
+  the app's colour and capped like every other plugin file.
+- **Plugin API version 1.** The first version, and the only one this build speaks; a package declaring
+  another is refused with the reason.
+
+### Removed
+- The built-in Threads screens: the feed, the thread detail and the top-threads block in Statistics. Threads
+  is now the packaged view mode the app installs with, drawn by the same renderer every other package uses.
+
+### Performance
+- **A view mode rebuilds only when it could see a difference.** A write to a message the document does not show no longer re-runs the plugin: the rows it was handed, the answers the user chose and the hour a heading names are what decide.
+- **Opening the chat menu no longer compiles Lua.** Harvested manifests are kept between process starts, keyed by the package's own bytes and the app version, and a module is compiled once per version instead of once per open. A package's vectors are decoded once and shared by every row that draws them.
+- **Debug builds say what a plugin cost.** One `PluginTimings` line in logcat per open and per document, with the time each phase took and the ceilings the host enforced.
+
+---
+
 ## [0.4.1] - 2026-07-25
 
 ### Added

@@ -7,11 +7,23 @@ package off.kys.backtalk.plugin.api
 data class ApiLimits(
     val maxRows: Int = 4000,
     val maxNodes: Int = 2000,
+
+    /** How deep a node tree may nest. Root children are depth one. */
+    val maxDepth: Int = 8,
+
+    /** How many children one inline container may hold. Streams use [maxLayoutItems] instead. */
+    val maxChildren: Int = 128,
     val maxTextLength: Int = 64 * 1024,
-    val maxStringCount: Int = 4096,
     val maxListLength: Int = 128,
-    val maxActionsPerCard: Int = 6,
+
+    /** How many buttons one document may carry, however they are nested. */
+    val maxButtons: Int = 512,
+
+    /** Root rows, and the children of each stream. */
     val maxLayoutItems: Int = 1200,
+    val maxFlex: Int = 12,
+    val maxColumns: Int = 6,
+    val maxLines: Int = 40,
     val maxOptionsPerPlugin: Int = 12,
     val maxOptionChoices: Int = 16,
     val maxOptionTextLength: Int = 64,

@@ -12,9 +12,13 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import off.kys.backtalk.common.pref.BacktalkPreferences
 import off.kys.backtalk.plugin.api.ApiLimits
+import off.kys.backtalk.plugin.engine.LuaCoercion
+import off.kys.backtalk.plugin.model.IconRef
 import off.kys.backtalk.plugin.model.OptionValue
+import off.kys.backtalk.plugin.model.PluginEntries
 import off.kys.backtalk.plugin.model.PluginError
 import off.kys.backtalk.plugin.model.PluginEntry
+import off.kys.backtalk.plugin.model.PluginHandler
 import off.kys.backtalk.plugin.model.PluginManifest
 import off.kys.backtalk.plugin.model.PluginOption
 import off.kys.backtalk.plugin.model.PluginSource
@@ -33,7 +37,7 @@ import org.junit.Test
 
 /**
  * The screen a user answers a plugin's questions on. Two rules hold it together: the rows are exactly
- * what `meta` declared, in the declared order, and the only thing that can change an answer is this
+ * what the manifest declared, in the declared order, and the only thing that can change an answer is this
  * screen writing to [PluginOptionStore] — a plugin has no way to answer its own questions.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -158,7 +162,7 @@ class PluginOptionsViewModelTest {
     fun `a plugin that did not load is shown as broken rather than as having no options`() {
         coEvery { plugins.entry(PLUGIN) } returns PluginEntry(
             id = PLUGIN,
-            source = PluginSource.Bundled(PLUGIN, "plugins/$PLUGIN.lua"),
+            source = PluginSource.Bundled(PLUGIN, "plugins/$PLUGIN"),
             manifest = null,
             error = PluginError.NotFound(PLUGIN),
             enabled = true,
@@ -176,17 +180,21 @@ class PluginOptionsViewModelTest {
     private fun manifest(options: List<PluginOption>) = PluginManifest(
         id = PLUGIN,
         title = Text(TextRef.Res("threads_title")),
-        icon = "round_thread_24px",
+        icon = IconRef.App("round_thread_24px"),
         order = 10,
         enabledByDefault = true,
-        apiVersion = 2,
+        apiVersion = LuaCoercion.API_VERSION,
         description = null,
+        entries = PluginEntries(
+            feed = PluginHandler("feed", "build"),
+            detail = PluginHandler("detail", "build")
+        ),
         options = options
     )
 
     private fun entry(pluginId: String, options: List<PluginOption>) = PluginEntry(
         id = pluginId,
-        source = PluginSource.Bundled(pluginId, "plugins/$pluginId.lua"),
+        source = PluginSource.Bundled(pluginId, "plugins/$pluginId"),
         manifest = manifest(options),
         error = null,
         enabled = true,

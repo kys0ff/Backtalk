@@ -278,12 +278,13 @@
     <string name="plugin_error_document">视图模式返回了无效的视图</string>
     <string name="plugin_error_manifest">视图模式配置不正确</string>
     <string name="plugin_error_not_found">未找到视图模式</string>
+    <string name="plugin_error_package">该包不是完整的视图模式</string>
     <string name="plugin_error_script">视图模式运行出错并已停止</string>
     <string name="plugin_error_too_large">显示的项目过多</string>
-    <string name="plugin_error_unreadable">无法读取视图模式文件</string>
+    <string name="plugin_error_unreadable">无法读取视图模式包</string>
     <string name="plugin_import">导入视图模式</string>
     <string name="plugin_import_failed">无法保存该视图模式</string>
-    <string name="plugin_import_replaced">你的文件已替换内置的视图模式</string>
+    <string name="plugin_import_replaced">你的包已替换内置的视图模式</string>
     <string name="plugin_import_success">已导入视图模式</string>
     <string name="plugin_import_too_large">文件过大，无法作为视图模式</string>
     <string name="plugin_import_unreadable">无法读取该文件</string>
@@ -298,7 +299,7 @@
     <string name="plugin_options_desc">这个视图模式交由你决定的事项。它只能读取你的回答，永远无法修改。</string>
     <string name="plugin_options_none">此视图模式没有需要设置的选项。</string>
     <string name="plugin_options_reset">恢复默认</string>
-    <string name="plugin_settings_desc">视图模式是一段 Lua 脚本，它只读取你的消息并换一种方式展示。它仅在你查看时运行，无法修改你写下的内容。</string>
+    <string name="plugin_settings_desc">视图模式是一个由 Lua 文件组成的包，它读取你的消息，并用应用自身使用的文本、图标和按钮重新排布它们。它决定内容放在哪里，你决定它们看起来如何，因为屏幕上的每个尺寸和颜色都由应用掌握。它仅在你查看时运行，无法修改你写下的内容。</string>
     <string name="plugin_source_bundled">随 Backtalk 附带</string>
     <string name="plugin_source_installed">由你导入</string>
     <!-- Reminder -->

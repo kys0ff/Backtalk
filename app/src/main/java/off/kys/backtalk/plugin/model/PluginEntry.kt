@@ -12,8 +12,8 @@ data class PluginEntry(
     val title: Text?
         get() = manifest?.title
 
-    val icon: String
-        get() = manifest?.icon ?: PluginIcons.DEFAULT
+    val icon: IconRef
+        get() = manifest?.icon ?: IconRef.App(PluginIcons.DEFAULT)
 
     val isEnabledByDefault: Boolean
         get() = manifest?.enabledByDefault ?: false

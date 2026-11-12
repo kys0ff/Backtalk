@@ -33,14 +33,29 @@ class HostLib(private val limits: ApiLimits) {
         set("maxNodes", object : ZeroArgFunction() {
             override fun call(): LuaValue = LuaValue.valueOf(limits.maxNodes)
         })
+        set("maxDepth", object : ZeroArgFunction() {
+            override fun call(): LuaValue = LuaValue.valueOf(limits.maxDepth)
+        })
+        set("maxChildren", object : ZeroArgFunction() {
+            override fun call(): LuaValue = LuaValue.valueOf(limits.maxChildren)
+        })
         set("maxText", object : ZeroArgFunction() {
             override fun call(): LuaValue = LuaValue.valueOf(limits.maxTextLength)
         })
-        set("maxActions", object : ZeroArgFunction() {
-            override fun call(): LuaValue = LuaValue.valueOf(limits.maxActionsPerCard)
+        set("maxButtons", object : ZeroArgFunction() {
+            override fun call(): LuaValue = LuaValue.valueOf(limits.maxButtons)
         })
         set("maxItems", object : ZeroArgFunction() {
             override fun call(): LuaValue = LuaValue.valueOf(limits.maxLayoutItems)
+        })
+        set("maxFlex", object : ZeroArgFunction() {
+            override fun call(): LuaValue = LuaValue.valueOf(limits.maxFlex)
+        })
+        set("maxColumns", object : ZeroArgFunction() {
+            override fun call(): LuaValue = LuaValue.valueOf(limits.maxColumns)
+        })
+        set("maxLines", object : ZeroArgFunction() {
+            override fun call(): LuaValue = LuaValue.valueOf(limits.maxLines)
         })
     }
 

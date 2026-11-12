@@ -12,20 +12,20 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import off.kys.backtalk.plugin.registry.PackageLimits
 import off.kys.backtalk.plugin.registry.PluginImporter
 import off.kys.backtalk.plugin.registry.PluginOptionStore
 import off.kys.backtalk.plugin.registry.PluginRepository
-import off.kys.backtalk.plugin.registry.PluginSourceReader
 import off.kys.backtalk.presentation.state.plugins.ImportNotice
 import off.kys.backtalk.presentation.state.plugins.PluginsUiState
 import java.io.ByteArrayOutputStream
 
 /**
  * Lets the user decide which view modes exist: pick them up, switch them on, order them and import a
- * script they wrote themselves.
+ * package they wrote themselves.
  *
- * Nothing here keeps a LuaJ runtime alive. The only moment a script is executed is the one where the
- * importer compiles it to check that it is worth filing away.
+ * Nothing here keeps a LuaJ runtime alive. The only moment a package is executed is the one where the
+ * importer opens it to check that it is worth filing away.
  */
 class PluginsViewModel(
     private val application: Application,
@@ -57,10 +57,12 @@ class PluginsViewModel(
         if (_state.value.isBusy) return
         viewModelScope.launch {
             _state.update { it.copy(isBusy = true) }
-            val notice = when (val script = read(uri)) {
-                Script.Oversized -> ImportNotice.TooLarge
-                Script.Unreadable -> ImportNotice.Unreadable
-                is Script.Text -> when (val outcome = importer.importScript(script.name, script.content)) {
+            val notice = when (val picked = read(uri)) {
+                Picked.Oversized -> ImportNotice.TooLarge
+                Picked.Unreadable -> ImportNotice.Unreadable
+                is Picked.Archive -> when (
+                    val outcome = importer.importPackage(picked.name, picked.archive)
+                ) {
                     is PluginImporter.Outcome.Imported ->
                         ImportNotice.Imported(outcome.pluginId, outcome.replacesBundled)
 
@@ -89,39 +91,36 @@ class PluginsViewModel(
         }
     }
 
-    private sealed interface Script {
-        data class Text(val name: String, val content: String) : Script
-        data object Oversized : Script
-        data object Unreadable : Script
+    private sealed interface Picked {
+        data class Archive(val name: String, val archive: ByteArray) : Picked
+        data object Oversized : Picked
+        data object Unreadable : Picked
     }
 
-    /** Reads a picked file, refusing anything bigger than a plugin file is ever allowed to be. */
-    private suspend fun read(uri: Uri): Script = withContext(Dispatchers.IO) {
+    /** Reads a picked file, refusing anything bigger than a package archive is ever allowed to be. */
+    private suspend fun read(uri: Uri): Picked = withContext(Dispatchers.IO) {
         val name = DocumentFile.fromSingleUri(application, uri)?.name ?: FALLBACK_NAME
         val stream = application.contentResolver.openInputStream(uri)
-            ?: return@withContext Script.Unreadable
+            ?: return@withContext Picked.Unreadable
 
         val bytes = stream.use { input ->
             val collected = ByteArrayOutputStream()
             val chunk = ByteArray(CHUNK_BYTES)
             var read = input.read(chunk)
             while (read >= 0) {
-                if (collected.size() + read > PluginSourceReader.MAX_SOURCE_BYTES) {
-                    return@withContext Script.Oversized
+                if (collected.size() + read > PackageLimits.MAX_ZIP_BYTES) {
+                    return@withContext Picked.Oversized
                 }
                 collected.write(chunk, 0, read)
                 read = input.read(chunk)
             }
             collected.toByteArray()
         }
-        if (bytes.isEmpty()) return@withContext Script.Unreadable
-
-        runCatching { bytes.decodeToString() }
-            .fold(onSuccess = { Script.Text(name, it) }, onFailure = { Script.Unreadable })
+        if (bytes.isEmpty()) Picked.Unreadable else Picked.Archive(name, bytes)
     }
 
     private companion object {
-        const val FALLBACK_NAME = "plugin.lua"
+        const val FALLBACK_NAME = "plugin.zip"
         const val CHUNK_BYTES = 8 * 1024
     }
 }

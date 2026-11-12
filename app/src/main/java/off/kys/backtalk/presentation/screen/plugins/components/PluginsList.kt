@@ -33,7 +33,7 @@ import off.kys.backtalk.R
 import off.kys.backtalk.plugin.model.PluginEntry
 import off.kys.backtalk.presentation.screen.preferences.components.SettingsIcon
 import off.kys.backtalk.presentation.screen.viewmode.components.DocumentError
-import off.kys.backtalk.presentation.screen.viewmode.components.documentIcon
+import off.kys.backtalk.presentation.screen.viewmode.components.documentPainter
 import off.kys.backtalk.presentation.screen.viewmode.components.documentString
 import off.kys.backtalk.presentation.state.plugins.PluginsUiState
 
@@ -126,7 +126,7 @@ private fun PluginRow(
             )
         },
         leadingContent = {
-            SettingsIcon(painter = painterResource(documentIcon(entry.icon, R.drawable.round_thread_24px)))
+            SettingsIcon(painter = documentPainter(entry.icon, entry.id, R.drawable.round_thread_24px))
         },
         trailingContent = {
             Row(

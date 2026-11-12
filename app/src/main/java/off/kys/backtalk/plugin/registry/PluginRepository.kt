@@ -28,7 +28,11 @@ class PluginRepository(
     /** Every plugin, bundled and installed, in the order the menu should show them. */
     suspend fun entries(): List<PluginEntry> = withContext(Dispatchers.IO) {
         val order = decode(preferences.pluginOrder)
-        sources.sources()
+        val found = sources.sources()
+        // This list is the only thing that says which packages exist, so it is also what forgets the
+        // declarations a package left behind when an app update or an uninstall dropped it.
+        indexer.prune(found.mapTo(mutableSetOf()) { it.pluginId })
+        found
             .map { source -> entryOf(source, order) }
             .sortedWith(compareBy({ it.first }, { it.second.id }))
             .map { it.second }

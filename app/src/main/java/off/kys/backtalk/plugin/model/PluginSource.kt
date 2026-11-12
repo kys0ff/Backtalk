@@ -2,11 +2,16 @@ package off.kys.backtalk.plugin.model
 
 import java.io.File
 
-/** Where a plugin's Lua source is stored, and whether the app shipped it. */
+/**
+ * Where a plugin package lives, and whether the app shipped it.
+ *
+ * Both halves point at a *directory*: `manifest.lua`, the modules and `assets/` are read from it on
+ * demand. A `.zip` is only ever a distribution format, never a place the app executes from.
+ */
 sealed interface PluginSource {
     val pluginId: String
 
-    data class Bundled(override val pluginId: String, val assetPath: String) : PluginSource
+    data class Bundled(override val pluginId: String, val assetDir: String) : PluginSource
 
-    data class Installed(override val pluginId: String, val file: File) : PluginSource
+    data class Installed(override val pluginId: String, val directory: File) : PluginSource
 }

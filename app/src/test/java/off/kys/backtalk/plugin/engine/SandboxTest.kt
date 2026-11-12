@@ -1,13 +1,15 @@
 package off.kys.backtalk.plugin.engine
 
 import off.kys.backtalk.plugin.api.ApiLimits
+import off.kys.backtalk.plugin.model.NodeMedia
 import off.kys.backtalk.plugin.model.OptionValue
 import off.kys.backtalk.plugin.model.PluginError
 import off.kys.backtalk.plugin.model.PluginMessage
 import off.kys.backtalk.plugin.testing.LuaPluginHarness
 import off.kys.backtalk.plugin.testing.error
-import off.kys.backtalk.plugin.testing.firstCardId
-import off.kys.backtalk.plugin.testing.firstCardLiteral
+import off.kys.backtalk.plugin.testing.firstLiteral
+import off.kys.backtalk.plugin.testing.pluginDocument
+import off.kys.backtalk.plugin.testing.pluginManifest
 import off.kys.backtalk.plugin.testing.pluginMessage
 import off.kys.backtalk.plugin.testing.pluginReturning
 import org.junit.Assert.assertEquals
@@ -28,7 +30,7 @@ class SandboxTest {
         instructionBudget: Long = ApiLimits.DEFAULT_INSTRUCTION_BUDGET,
         deadlineMillis: Long = ApiLimits.DEFAULT_DEADLINE_MILLIS
     ) = LuaPluginHarness(
-        source = pluginReturning(body),
+        module = pluginReturning(body),
         messages = messages,
         limits = limits,
         instructionBudget = instructionBudget,
@@ -37,15 +39,12 @@ class SandboxTest {
 
     /** A plugin whose whole document is written by the test, for shape errors. */
     private fun documentHarness(document: String) = LuaPluginHarness(
-        source = """
-            meta = { id = "tester", title = "Tester", apiVersion = 2 }
-            function build_feed()
-              return $document
-            end
-            function build_detail(id) return { kind = "doc", body = {} } end
-        """.trimIndent(),
+        module = pluginDocument(document),
         messages = emptyList()
     )
+
+    /** A one-row document displaying [expression], so a probe of the runtime stays a line. */
+    private fun probe(expression: String) = """return doc({ { kind = "text", text = $expression } })"""
 
     @Test
     fun `the installed lua libraries behave`() {
@@ -54,11 +53,11 @@ class SandboxTest {
             local parts = { string.upper("ab"), table.concat({ "x", "y" }, "-"),
                             tostring(math.floor(3.7)), tostring(2 + 3) }
             table.insert(parts, tostring(pcall(function() error("boom") end)))
-            return doc({ { kind = "card", id = "1", title = table.concat(parts, "|") } })
+            return doc({ { kind = "text", text = table.concat(parts, "|") } })
             """
         ).feed()
 
-        assertEquals("AB|x-y|3|5|false", document.firstCardLiteral())
+        assertEquals("AB|x-y|3|5|false", document.firstLiteral())
     }
 
     @Test
@@ -67,11 +66,11 @@ class SandboxTest {
             """
             local rows = { { n = 3 }, { n = 1 }, { n = 2 } }
             table.sort(rows, function(a, b) return a.n < b.n end)
-            return doc({ { kind = "card", id = "1", title = tostring(rows[1].n) } })
+            return doc({ { kind = "text", text = tostring(rows[1].n) } })
             """
         ).feed()
 
-        assertEquals("1", document.firstCardLiteral())
+        assertEquals("1", document.firstLiteral())
     }
 
     @Test
@@ -79,18 +78,35 @@ class SandboxTest {
         val document = harness(
             """
             local reachable = { class = class, import = import, java = java, luajava = luajava,
-                               io = io, os = os, require = require, package = package,
-                               coroutine = coroutine, debug = debug, load = load,
-                               loadfile = loadfile, dofile = dofile, print = print, _G = _G }
+                               io = io, os = os, package = package, coroutine = coroutine,
+                               debug = debug, load = load, loadfile = loadfile, dofile = dofile,
+                               print = print, _G = _G }
             local open = ""
             for name, value in pairs(reachable) do
               if value ~= nil then open = open .. name .. " " end
             end
-            return doc({ { kind = "card", id = "1", title = open } })
+            return doc({ { kind = "text", text = open } })
             """
         ).feed()
 
-        assertEquals("", document.firstCardLiteral())
+        // Everything the sandbox owns is named, and the only way out of a document is a returned table.
+        assertEquals("", document.firstLiteral())
+    }
+
+    /**
+     * `require` is the one door that opened with packages: it exists, and it is the sandbox's own
+     * function rather than Lua's `package`-backed one, which is absent along with everything above.
+     */
+    @Test
+    fun `require is the package's own module door`() {
+        val document = harness(
+            """
+            local found = pcall(require, "no such module")
+            return doc({ { kind = "text", text = type(require) .. "/" .. type(package) .. "/" .. tostring(found) } })
+            """
+        ).feed()
+
+        assertEquals("function/nil/false", document.firstLiteral())
     }
 
     @Test
@@ -117,13 +133,14 @@ class SandboxTest {
         val document = harness(
             """
             local found = journal.byId("$huge")
-            return doc({ { kind = "card", id = found.id, title = tostring(found.id == "$huge") } })
+            return doc({ { kind = "text", text = tostring(found.id == "$huge") },
+                         { kind = "media", from = found.id } })
             """,
             messages = listOf(pluginMessage(huge, 1_000L, seq = 0))
         ).feed()
 
-        assertEquals("true", document.firstCardLiteral())
-        assertEquals(huge, document.firstCardId())
+        assertEquals("true", document.firstLiteral())
+        assertEquals(huge, (document.rows[1] as NodeMedia).sourceId)
     }
 
     @Test
@@ -134,15 +151,12 @@ class SandboxTest {
             pluginMessage("3", 3_000L, seq = 2)
         )
         val document = harness(
-            """
-            return doc({ { kind = "card", id = "1",
-                           title = tostring(journal.count()) .. "/" .. tostring(journal.truncated) } })
-            """,
+            probe("""tostring(journal.count()) .. "/" .. tostring(journal.truncated)"""),
             messages = messages,
             limits = ApiLimits().copy(maxRows = 2)
         ).feed()
 
-        assertEquals("2/true", document.firstCardLiteral())
+        assertEquals("2/true", document.firstLiteral())
     }
 
     @Test
@@ -159,25 +173,23 @@ class SandboxTest {
               for _, m in ipairs(rows) do out[#out + 1] = m.id end
               return table.concat(out, ",")
             end
-            return doc({ { kind = "card", id = "1", title =
+            return doc({ { kind = "text", text =
                 ids(journal.pinned()) .. "|" .. ids(journal.reminders()) .. "|" ..
                 ids(journal.between(1000, 3000)) } })
             """,
             messages = messages
         ).feed()
 
-        assertEquals("2|3|1,2", document.firstCardLiteral())
+        assertEquals("2|3|1,2", document.firstLiteral())
 
         // A row the snapshot dropped is not searched, even when it would have matched.
         val capped = harness(
-            """
-            return doc({ { kind = "card", id = "1", title = tostring(#journal.pinned()) } })
-            """,
+            probe("tostring(#journal.pinned())"),
             messages = messages,
             limits = ApiLimits().copy(maxRows = 1)
         ).feed()
 
-        assertEquals("0", capped.firstCardLiteral())
+        assertEquals("0", capped.firstLiteral())
     }
 
     @Test
@@ -197,7 +209,7 @@ class SandboxTest {
               return table.concat(out, ",")
             end
             local replies = journal.groupedBy("repliedToId")
-            return doc({ { kind = "card", id = "1", title =
+            return doc({ { kind = "text", text =
                 ids(replies["1"]) .. "|" .. ids(replies["2"]) .. "|" ..
                 ids(journal.groupedBy("mediaType")["image"]) .. "|" ..
                 ids(journal.groupedBy("isReminder")[true]) .. "|" ..
@@ -207,27 +219,25 @@ class SandboxTest {
             messages = messages
         ).feed()
 
-        assertEquals("2,3|4|5|3|5/1,2,3,4|true", document.firstCardLiteral())
+        assertEquals("2,3|4|5|3|5/1,2,3,4|true", document.firstLiteral())
 
         // A message nobody replies to has no bucket, and rows the cap dropped are never indexed.
         val outside = harness(
             """
             local replies = journal.groupedBy("repliedToId")
-            return doc({ { kind = "card", id = "1",
-                           title = tostring(replies["5"]) .. "/" .. tostring(#(replies["1"] or {})) } })
+            return doc({ { kind = "text", text =
+                tostring(replies["5"]) .. "/" .. tostring(#(replies["1"] or {})) } })
             """,
             messages = messages,
             limits = ApiLimits().copy(maxRows = 2)
         ).feed()
 
-        assertEquals("nil/1", outside.firstCardLiteral())
+        assertEquals("nil/1", outside.firstLiteral())
     }
 
     @Test
     fun `grouping refuses a field the API does not offer`() {
-        val failure = harness(
-            """return doc({ { kind = "card", id = "1", title = journal.groupedBy("text") } })"""
-        ).feedResult().error()
+        val failure = harness(probe("""journal.groupedBy("text")""")).feedResult().error()
 
         assertTrue("expected ScriptFailed, got $failure", failure is PluginError.ScriptFailed)
         val reason = (failure as PluginError.ScriptFailed).reason
@@ -240,7 +250,7 @@ class SandboxTest {
             """
             local picture = journal.byId("1")
             local voice = journal.byId("2")
-            return doc({ { kind = "card", id = "1", title =
+            return doc({ { kind = "text", text =
                 tostring(picture.isPinned) .. "/" .. tostring(picture.isReminder) .. "/" ..
                 tostring(picture.hasMedia) .. "/" .. tostring(picture.mediaCount) .. "/" ..
                 tostring(voice.hasVoice) .. "/" .. tostring(voice.hasMedia) } })
@@ -251,12 +261,12 @@ class SandboxTest {
             )
         ).feed()
 
-        assertEquals("false/false/true/1/true/false", document.firstCardLiteral())
+        assertEquals("false/false/true/1/true/false", document.firstLiteral())
     }
 
     @Test
     fun `host names the local day and the ceilings a script has to fit`() {
-        val limits = ApiLimits().copy(maxRows = 7, maxActionsPerCard = 3, maxLayoutItems = 11)
+        val limits = ApiLimits().copy(maxRows = 7, maxButtons = 3, maxLayoutItems = 11)
         val previous = TimeZone.getDefault()
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
         try {
@@ -265,26 +275,31 @@ class SandboxTest {
             val day = harness(
                 """
                 local bounds = host.dayBounds($noon)
-                return doc({ { kind = "card", id = "1", title =
+                return doc({ { kind = "text", text =
                     tostring(bounds.from == $midnight) .. "/" ..
                     tostring(bounds.to == ${midnight + 86_400_000L}) } })
                 """
             ).feed()
 
-            assertEquals("true/true", day.firstCardLiteral())
+            assertEquals("true/true", day.firstLiteral())
 
             val ceilings = harness(
-                """
-                return doc({ { kind = "card", id = "1", title = tostring(
-                    host.maxRows() == ${limits.maxRows} and host.maxNodes() == ${limits.maxNodes} and
-                    host.maxText() == ${limits.maxTextLength} and
-                    host.maxActions() == ${limits.maxActionsPerCard} and
-                    host.maxItems() == ${limits.maxLayoutItems}) } })
-                """,
+                probe(
+                    """tostring(
+                        host.maxRows() == ${limits.maxRows} and host.maxNodes() == ${limits.maxNodes} and
+                        host.maxDepth() == ${limits.maxDepth} and
+                        host.maxChildren() == ${limits.maxChildren} and
+                        host.maxText() == ${limits.maxTextLength} and
+                        host.maxButtons() == ${limits.maxButtons} and
+                        host.maxItems() == ${limits.maxLayoutItems} and
+                        host.maxFlex() == ${limits.maxFlex} and
+                        host.maxColumns() == ${limits.maxColumns} and
+                        host.maxLines() == ${limits.maxLines})"""
+                ),
                 limits = limits
             ).feed()
 
-            assertEquals("true", ceilings.firstCardLiteral())
+            assertEquals("true", ceilings.firstLiteral())
         } finally {
             TimeZone.setDefault(previous)
         }
@@ -294,9 +309,9 @@ class SandboxTest {
     fun `a document over the node cap is rejected`() {
         val failure = harness(
             """
-            local cards = {}
-            for i = 1, 40 do cards[i] = { kind = "card", id = tostring(i), title = "x" } end
-            return doc(cards)
+            local rows = {}
+            for i = 1, 40 do rows[i] = { kind = "text", text = tostring(i) } end
+            return doc(rows)
             """,
             limits = ApiLimits().copy(maxNodes = 6)
         ).feedResult().error()
@@ -305,15 +320,26 @@ class SandboxTest {
     }
 
     @Test
-    fun `an unknown layout kind is rejected`() {
-        val failure = documentHarness(
-            """{ kind = "doc", title = "T", body = { { kind = "carousel", items = {} } } }"""
+    fun `a document over the row cap is rejected`() {
+        val failure = harness(
+            """
+            local rows = {}
+            for i = 1, 9 do rows[i] = { kind = "text", text = tostring(i) } end
+            return doc(rows)
+            """,
+            limits = ApiLimits().copy(maxLayoutItems = 8)
         ).feedResult().error()
 
-        assertTrue(
-            "expected InvalidDocument, got $failure",
-            failure is PluginError.InvalidDocument
-        )
+        assertTrue("expected TooLarge, got $failure", failure is PluginError.TooLarge)
+    }
+
+    @Test
+    fun `an unknown node kind is rejected`() {
+        val failure = documentHarness(
+            """{ kind = "doc", title = "T", rows = { { kind = "carousel" } } }"""
+        ).feedResult().error()
+
+        assertTrue("expected InvalidDocument, got $failure", failure is PluginError.InvalidDocument)
     }
 
     @Test
@@ -325,16 +351,16 @@ class SandboxTest {
 
     @Test
     fun `a syntax error is reported without running anything`() {
-        val harness = LuaPluginHarness(source = "this is not lua at all", messages = emptyList())
+        val harness = LuaPluginHarness(module = "this is not lua at all", messages = emptyList())
 
         val failure = harness.createdError
         assertTrue("expected CompileFailed, got $failure", failure is PluginError.CompileFailed)
     }
 
     @Test
-    fun `a plugin without a meta table is rejected`() {
+    fun `a plugin whose entry module returns nothing is rejected`() {
         val harness = LuaPluginHarness(
-            source = "function build_feed() return {} end",
+            module = "local function build_feed() return {} end",
             messages = emptyList()
         )
 
@@ -348,11 +374,10 @@ class SandboxTest {
     @Test
     fun `config reads what the user answered`() {
         val document = configHarness(
-            """
-            return doc({ { kind = "card", id = "1", title =
-                tostring(config.boolean("flag")) .. "/" .. tostring(config.number("count")) .. "/" ..
-                config.text("word") .. "/" .. config.text("tier") } })
-            """,
+            probe(
+                """tostring(config.boolean("flag")) .. "/" .. tostring(config.number("count")) .. "/" ..
+                    config.text("word") .. "/" .. config.text("tier")"""
+            ),
             answers = mapOf(
                 "flag" to OptionValue.Flag(true),
                 "count" to OptionValue.Number(12.0),
@@ -361,20 +386,19 @@ class SandboxTest {
             )
         ).feed()
 
-        assertEquals("true/12/dear diary/lead", document.firstCardLiteral())
+        assertEquals("true/12/dear diary/lead", document.firstLiteral())
     }
 
     @Test
     fun `config answers with the declared default while the user has said nothing`() {
         val document = configHarness(
-            """
-            return doc({ { kind = "card", id = "1", title =
-                tostring(config.boolean("flag")) .. "/" .. tostring(config.number("count")) .. "/" ..
-                config.text("word") .. "/" .. config.text("tier") } })
-            """
+            probe(
+                """tostring(config.boolean("flag")) .. "/" .. tostring(config.number("count")) .. "/" ..
+                    config.text("word") .. "/" .. config.text("tier")"""
+            )
         ).feed()
 
-        assertEquals("false/5/hi/body", document.firstCardLiteral())
+        assertEquals("false/5/hi/body", document.firstLiteral())
     }
 
     @Test
@@ -387,32 +411,29 @@ class SandboxTest {
             local declared = {}
             for _, name in ipairs(config.keys()) do declared[#declared + 1] = name end
             table.sort(declared)
-            return doc({ { kind = "card", id = "1",
-                title = table.concat(offered, ",") .. "#" .. table.concat(declared, ",") } })
+            return doc({ { kind = "text", text =
+                table.concat(offered, ",") .. "#" .. table.concat(declared, ",") } })
             """
         ).feed()
 
         // No setter, and no fifth door: writing is the app's job, so a script cannot answer its own options.
-        assertEquals("boolean,keys,number,text#count,flag,tier,word", document.firstCardLiteral())
+        assertEquals("boolean,keys,number,text#count,flag,tier,word", document.firstLiteral())
     }
 
     @Test
     fun `an option the plugin never declared reads nil`() {
         val document = configHarness(
-            """
-            return doc({ { kind = "card", id = "1", title =
-                tostring(config.number("archive_days")) .. "/" .. tostring(config.text("archive_days")) } })
-            """
+            probe(
+                """tostring(config.number("archive_days")) .. "/" .. tostring(config.text("archive_days"))"""
+            )
         ).feed()
 
-        assertEquals("nil/nil", document.firstCardLiteral())
+        assertEquals("nil/nil", document.firstLiteral())
     }
 
     @Test
     fun `reading an option as the wrong kind stops the script`() {
-        val failure = configHarness(
-            """return doc({ { kind = "card", id = "1", title = config.text("count") } })"""
-        ).feedResult().error()
+        val failure = configHarness(probe("""config.text("count")""")).feedResult().error()
 
         assertTrue("expected ScriptFailed, got $failure", failure is PluginError.ScriptFailed)
         val reason = (failure as PluginError.ScriptFailed).reason
@@ -422,7 +443,7 @@ class SandboxTest {
     @Test
     fun `an answer is only readable while a build is running`() {
         val harness = configHarness(
-            """return doc({})""",
+            "return doc({})",
             chunk = """local early = config.number("count")"""
         )
 
@@ -436,14 +457,14 @@ class SandboxTest {
             """
             config.word = "forged"
             config.count = 999
-            return doc({ { kind = "card", id = "1", title =
+            return doc({ { kind = "text", text =
                 config.text("word") .. "/" .. tostring(config.number("count")) } })
             """
         ).feed()
 
         // The answers live with the host and arrive with each build, so fields a script adds to the table
         // are nothing but scribble: they cannot replace an answer, let alone reach the app.
-        assertEquals("hi/5", document.firstCardLiteral())
+        assertEquals("hi/5", document.firstLiteral())
     }
 
     /**
@@ -453,22 +474,22 @@ class SandboxTest {
      */
     @Test
     fun `one plugin never reads another plugin's answers`() {
-        assertEquals("alpha/3", scoped("alpha", 3.0).feed().firstCardLiteral())
-        assertEquals("beta/8", scoped("beta", 8.0).feed().firstCardLiteral())
+        assertEquals("alpha/3", scoped("alpha", 3.0).feed().firstLiteral())
+        assertEquals("beta/8", scoped("beta", 8.0).feed().firstLiteral())
     }
 
     private fun scoped(pluginId: String, answer: Double) = LuaPluginHarness(
         pluginId = pluginId,
-        source = """
-            meta = { id = "$pluginId", title = "T", apiVersion = 2, options = {
+        manifest = pluginManifest(
+            pluginId,
+            fields = """options = {
                 { key = "count", kind = "number", label = "c", default = 1, min = 1, max = 40 }
-            } }
-            function build_feed()
-              return { kind = "doc", body = { { kind = "list", items = { { kind = "card", id = "1",
-                       title = "$pluginId/" .. tostring(config.number("count")) } } } } }
-            end
-            function build_detail(id) return { kind = "doc", body = {} } end
-        """.trimIndent(),
+            }"""
+        ),
+        module = pluginDocument(
+            """{ kind = "doc", rows = { { kind = "text",
+                text = "$pluginId/" .. tostring(config.number("count")) } } }"""
+        ),
         messages = emptyList(),
         answers = mapOf("count" to OptionValue.Number(answer))
     )
@@ -482,23 +503,17 @@ class SandboxTest {
         answers: Map<String, OptionValue> = emptyMap(),
         chunk: String = ""
     ) = LuaPluginHarness(
-        source = """
-            meta = { id = "tester", title = "Tester", apiVersion = 2, options = {
+        manifest = pluginManifest(
+            "tester",
+            fields = """options = {
                 { key = "flag", kind = "boolean", label = "f", default = false },
                 { key = "count", kind = "number", label = "c", default = 5, min = 1, max = 40, integral = true },
                 { key = "word", kind = "text", label = "w", default = "hi" },
                 { key = "tier", kind = "enum", label = "t", default = "body",
                   choices = { { value = "body" }, { value = "lead" } } }
-            } }
-            $chunk
-            local function doc(items)
-              return { kind = "doc", title = "T", body = { { kind = "list", items = items } } }
-            end
-            function build_feed()
-              $body
-            end
-            function build_detail(id) return doc({}) end
-        """.trimIndent(),
+            }"""
+        ),
+        module = pluginReturning(body, atLoad = chunk),
         messages = emptyList(),
         answers = answers
     )

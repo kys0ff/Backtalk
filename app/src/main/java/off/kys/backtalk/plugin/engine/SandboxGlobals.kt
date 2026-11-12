@@ -18,7 +18,9 @@ import java.io.PrintStream
  *  - `LuajavaLib` (the only `java.lang.reflect` door in LuaJ) is never installed, so `class`,
  *    `import`, `newInstance` and Java coercion do not exist. `JsePlatform` is never used.
  *  - `IoLib`/`OsLib` are absent, so there is no file, socket, environment or process access.
- *  - `PackageLib` is absent, so there is no `require` and no native library loading.
+ *  - `PackageLib` is absent, so there is no search path, no C loader and no stock `require`. The
+ *    `require` a package ends up with is [ModuleLoader]'s, installed by the runtime factory after this
+ *    sweep, and it can only name a module of one package.
  *  - `CoroutineLib` is absent because each Lua coroutine resume starts a real Java thread.
  *  - `load`/`loadfile`/`dofile`/`_G`/`print` are removed after `BaseLib` installs them.
  *  - `DebugLib` is set as the engine hook only, never as the `debug` global.
@@ -34,7 +36,12 @@ object SandboxGlobals {
         }
     )
 
-    fun create(watchdog: Watchdog, journal: LuaValue, host: LuaValue, config: LuaValue): Globals {
+    fun create(
+        watchdog: Watchdog,
+        journal: LuaValue,
+        host: LuaValue,
+        config: LuaValue
+    ): Globals {
         val globals = Globals()
         LuaC.install(globals)
 

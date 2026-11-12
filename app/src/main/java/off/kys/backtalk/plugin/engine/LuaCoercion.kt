@@ -1,59 +1,95 @@
 package off.kys.backtalk.plugin.engine
 
 import off.kys.backtalk.plugin.api.ApiLimits
-import off.kys.backtalk.plugin.model.ActionItem
 import off.kys.backtalk.plugin.model.AccentToken
 import off.kys.backtalk.plugin.model.AlignToken
-import off.kys.backtalk.plugin.model.Appearance
-import off.kys.backtalk.plugin.model.Avatar
-import off.kys.backtalk.plugin.model.Card
-import off.kys.backtalk.plugin.model.CardVariant
 import off.kys.backtalk.plugin.model.DateStyle
-import off.kys.backtalk.plugin.model.DensityToken
 import off.kys.backtalk.plugin.model.DividerToken
-import off.kys.backtalk.plugin.model.Layout
+import off.kys.backtalk.plugin.model.FitToken
+import off.kys.backtalk.plugin.model.HostAction
+import off.kys.backtalk.plugin.model.IconRef
+import off.kys.backtalk.plugin.model.JustifyToken
 import off.kys.backtalk.plugin.model.Marker
-import off.kys.backtalk.plugin.model.MediaBlock
+import off.kys.backtalk.plugin.model.NodeBox
+import off.kys.backtalk.plugin.model.NodeButton
+import off.kys.backtalk.plugin.model.NodeCard
+import off.kys.backtalk.plugin.model.NodeChip
+import off.kys.backtalk.plugin.model.NodeColumn
+import off.kys.backtalk.plugin.model.NodeDate
+import off.kys.backtalk.plugin.model.NodeGrid
+import off.kys.backtalk.plugin.model.NodeIcon
+import off.kys.backtalk.plugin.model.NodeList
+import off.kys.backtalk.plugin.model.NodeMarker
+import off.kys.backtalk.plugin.model.NodeMedia
+import off.kys.backtalk.plugin.model.NodeRow
+import off.kys.backtalk.plugin.model.NodeRule
+import off.kys.backtalk.plugin.model.NodeSpace
+import off.kys.backtalk.plugin.model.NodeStyle
+import off.kys.backtalk.plugin.model.NodeText
 import off.kys.backtalk.plugin.model.OpenTarget
+import off.kys.backtalk.plugin.model.PlaceToken
+import off.kys.backtalk.plugin.model.PluginEntries
 import off.kys.backtalk.plugin.model.PluginError
+import off.kys.backtalk.plugin.model.PluginHandler
 import off.kys.backtalk.plugin.model.PluginIcons
 import off.kys.backtalk.plugin.model.PluginManifest
 import off.kys.backtalk.plugin.model.PluginOption
-import off.kys.backtalk.plugin.model.QuotedBlock
+import off.kys.backtalk.plugin.model.RuleOrientation
 import off.kys.backtalk.plugin.model.ShapeToken
 import off.kys.backtalk.plugin.model.SizeToken
+import off.kys.backtalk.plugin.model.SpacingToken
 import off.kys.backtalk.plugin.model.SurfaceToken
 import off.kys.backtalk.plugin.model.Text
 import off.kys.backtalk.plugin.model.TextArg
-import off.kys.backtalk.plugin.model.TextBlock
+import off.kys.backtalk.plugin.model.TextContent
 import off.kys.backtalk.plugin.model.TextRef
 import off.kys.backtalk.plugin.model.TextTier
-import off.kys.backtalk.plugin.model.TimelineGroup
 import off.kys.backtalk.plugin.model.ToneToken
 import off.kys.backtalk.plugin.model.ViewDocument
+import off.kys.backtalk.plugin.model.ViewNode
+import off.kys.backtalk.plugin.model.WeightToken
+import off.kys.backtalk.plugin.registry.PackageLimits
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaValue
 
 /**
- * The only bridge from Lua to Kotlin. Every value the runtime hands back is treated as untrusted
- * input: kinds are whitelisted, values are type checked, and node, item and string counts are capped,
- * so a hostile or buggy script cannot make the renderer build an unbounded tree.
+ * The only bridge from Lua to Kotlin. Every value the runtime hands back is treated as untrusted input:
+ * kinds, properties, token words and verbs are whitelisted, numbers are clamped to what the renderer can
+ * honour, and node, child and string counts are capped, so neither a hostile nor a buggy script can make
+ * the renderer build a tree it cannot draw.
  */
 object LuaCoercion {
 
-    /** The one plugin API this build speaks. Nothing shipped a script against another version. */
-    const val API_VERSION = 2
+    /** The plugin API this build speaks. It is the first one, so nothing shipped a script against another. */
+    const val API_VERSION = 1
 
     private const val RESOURCE_PREFIX = "@string/"
+    private const val ASSET_PREFIX = "asset:"
     private const val MAX_ARGS = 4
+
     private val ID_PATTERN = Regex("[a-z0-9][a-z0-9_-]{0,39}")
     private val RESOURCE_KEY = Regex("[A-Za-z][A-Za-z0-9_]{0,63}")
     private val OPTION_KEY = Regex("[a-z][a-z0-9_]{0,31}")
+    private val HANDLER_NAME = Regex("[a-zA-Z_][a-zA-Z0-9_]{0,31}")
+    private val NODE_KEY = Regex("[a-z][a-z0-9_-]{0,31}")
+
+    /** Words that read like a dimension or a colour, which only the renderer is allowed to own. */
+    private val DIMENSION = Regex("\\d+(?:[.,]\\d+)?\\s*(?:dp|sp|px|pt)")
+    private val COLOR = Regex("#[0-9a-fA-F]{3,8}|rgba?\\(")
+
+    /** The whole vocabulary a document is written in, named in one place so errors can list it. */
+    private val NODE_KINDS = listOf(
+        "list", "grid", "row", "column", "box", "card", "button", "text", "icon",
+        "chip", "marker", "media", "date", "rule", "space"
+    )
+
+    /** The four words that give one edge of a box more room than another. Still tokens, never sizes. */
+    private val PAD_EDGES = setOf("pad_start", "pad_top", "pad_end", "pad_bottom")
 
     /**
      * @param pluginId the id the plugin is stored under.
-     * @param enforceId whether `meta.id` has to agree with it. An import is read before it is filed
-     * away, so there the id inside the script is the one that counts.
+     * @param enforceId whether `id` has to agree with it. An import is read before it is filed away, so
+     * there the id inside the manifest is the one that counts.
      */
     fun manifest(
         meta: LuaValue,
@@ -64,21 +100,21 @@ object LuaCoercion {
         fun invalid(reason: String) =
             PluginResult.Failure(PluginError.InvalidManifest(pluginId, reason))
 
-        val table = meta as? LuaTable ?: return invalid("the plugin has no meta table")
+        val table = meta as? LuaTable ?: return invalid("the plugin has no manifest table")
         fun string(name: String): String? = table.get(name).takeIf { it.isstring() }?.tojstring()
 
-        val id = string("id") ?: return invalid("meta.id is required")
+        val id = string("id") ?: return invalid("the manifest needs an id")
         if (!id.matches(ID_PATTERN)) {
-            return invalid("meta.id '$id' must be lowercase letters, digits, '_' or '-'")
+            return invalid("id '$id' must be lowercase letters, digits, '_' or '-'")
         }
         val titleValue = table.get("title")
-        if (titleValue.isnil()) return invalid("meta.title is required")
+        if (titleValue.isnil()) return invalid("the manifest needs a title")
         val apiVersion = table.get("apiVersion").takeIf { it.isnumber() }?.toint() ?: API_VERSION
         if (apiVersion != API_VERSION) {
             return invalid("plugin requires apiVersion $apiVersion, this build speaks $API_VERSION")
         }
         if (enforceId && id != pluginId) {
-            return invalid("meta.id '$id' does not match '$pluginId'")
+            return invalid("id '$id' does not match '$pluginId'")
         }
 
         // A menu label may name a string resource, be a literal, or carry the plugin's own
@@ -88,14 +124,15 @@ object LuaCoercion {
             PluginResult.Success(
                 PluginManifest(
                     id = id,
-                    title = reader.textValue(titleValue, "meta.title"),
-                    icon = string("icon") ?: PluginIcons.DEFAULT,
+                    title = reader.textValue(titleValue, "title"),
+                    icon = reader.manifestIcon(table.get("icon")),
                     order = table.get("order").takeIf { it.isnumber() }?.toint() ?: 100,
                     enabledByDefault = table.get("enabledByDefault").takeIf { it.isboolean() }
                         ?.toboolean() ?: true,
                     apiVersion = apiVersion,
                     description = table.get("description").takeUnless(LuaValue::isnil)
-                        ?.let { reader.textValue(it, "meta.description") },
+                        ?.let { reader.textValue(it, "description") },
+                    entries = reader.entries(table.get("entries")),
                     options = table.get("options").takeUnless(LuaValue::isnil)
                         ?.let { reader.options(it) }.orEmpty()
                 )
@@ -124,23 +161,52 @@ object LuaCoercion {
             }
     }
 
+    /**
+     * Where a node sits decides what it may be. [ROOT] children are the document's rows, [STREAM] children
+     * are the rows one `list` or `grid` produced, and [INLINE] children are laid out inside a single row.
+     */
+    private enum class Parent {
+        ROOT,
+        STREAM,
+        INLINE
+    }
+
     private class Reader(private val pluginId: String, private val limits: ApiLimits) {
 
         private var nodes = 0
+        private var buttons = 0
+
+        // ---- manifest ----------------------------------------------------
 
         /**
-         * The settings a plugin offers the user, read from `meta.options`. A half-parsed declaration would
-         * make the options screen, the stored answer and the script disagree about what a key holds, so any
+         * The settings a plugin offers the user, read from `options`. A half-parsed declaration would make
+         * the options screen, the stored answer and the script disagree about what a key holds, so any
          * defect here invalidates the whole manifest rather than dropping one option quietly.
          */
         fun options(value: LuaValue): List<PluginOption> {
-            val table = value.asTable("meta.options")
+            val table = value.asTable("options")
             val count = table.length().capped("options", limits.maxOptionsPerPlugin)
             val declared = (1..count).map { index -> option(table.get(index).asTable("option")) }
             val keys = declared.map(PluginOption::key)
             keys.groupingBy { it }.eachCount().entries.firstOrNull { it.value > 1 }
                 ?.let { invalid("duplicate option key '${it.key}'") }
             return declared
+        }
+
+        /** Both halves of a view mode are required: a feed with no detail would have nowhere to go. */
+        fun entries(value: LuaValue): PluginEntries = PluginEntries(
+            feed = handler(value, "feed"),
+            detail = handler(value, "detail")
+        )
+
+        private fun handler(entries: LuaValue, which: String): PluginHandler {
+            val entry = entries.takeIf { it.istable() }?.get(which)?.takeIf { it.istable() }?.checktable()
+            val module = entry?.stringOrNull("module")?.takeIf(PackageLimits::isModuleName)
+            val function = entry?.stringOrNull("handler")?.takeIf { it.matches(HANDLER_NAME) }
+            if (module == null || function == null) {
+                invalid("a manifest must name a feed module and a detail module")
+            }
+            return PluginHandler(module, function)
         }
 
         private fun option(table: LuaTable): PluginOption {
@@ -209,7 +275,7 @@ object LuaCoercion {
                 default = value,
                 min = min,
                 max = max,
-                integral = table.boolOrNull("integral", false)
+                integral = table.flag("integral")
             )
         }
 
@@ -241,164 +307,389 @@ object LuaCoercion {
             return PluginOption.Choice(key = key, label = label, default = answer, choices = alternatives)
         }
 
+        // ---- document ----------------------------------------------------
+
         fun document(value: LuaValue): ViewDocument {
             val table = value.asTable("document")
             table.requireKind("doc")
+            only(table, setOf("title", "empty", "rows"), "document")
             return ViewDocument(
                 title = table.textOrNull("title"),
                 emptyText = table.textOrNull("empty"),
-                body = table.get("body").let { body ->
-                    if (body.isnil()) emptyList() else layoutSequence(body.asTable("body"))
+                rows = childrenOf(table.get("rows"), Parent.ROOT, 0, null, limits.maxLayoutItems)
+            )
+        }
+
+        // ---- nodes -------------------------------------------------------
+
+        private fun node(value: LuaValue, parent: Parent, depth: Int, spanMax: Int?): ViewNode {
+            val table = value.asTable("node")
+            if (depth > limits.maxDepth) tooLarge("node nesting", limits.maxDepth)
+            val kind = table.kindOrNull() ?: invalid("a node needs a kind")
+            val declared = allowedProps(kind)
+                ?: invalid("unknown node kind '$kind', expected one of ${NODE_KINDS.joinToString(", ")}")
+            val allowed = if (spanMax != null) declared + "span" else declared
+            only(table, allowed + setOf("kind", "key"), kind)
+            countNode()
+
+            val key = table.stringOrNull("key")?.also {
+                if (!it.matches(NODE_KEY)) {
+                    invalid("node key '$it' must be lowercase letters, digits, '_' or '-'")
                 }
-            )
-        }
+            }
+            val style = styleOf(table, allowed, spanMax)
+            val children = table.get("children")
 
-        private fun layoutSequence(body: LuaTable): List<Layout> {
-            val count = body.length().capped("body entries", limits.maxLayoutItems)
-            return (1..count).map { index -> layout(body.get(index)) }
-        }
-
-        private fun layout(value: LuaValue): Layout {
-            val table = value.asTable("layout")
-            countNode()
-            val title = table.textOrNull("title")
-            val sticky = table.boolOrNull("sticky", false)
-            return when (table.requireKind()) {
-                "list" -> Layout.Feed(cards(table, CardVariant.FEED), title, sticky)
-                "thread" -> Layout.Thread(
-                    items = cards(table, CardVariant.DETAIL_REPLY, CardVariant.DETAIL_HEAD),
-                    title = title,
-                    sticky = sticky
+            return when (kind) {
+                "list" -> NodeList(
+                    key = key,
+                    style = style,
+                    sticky = table.flag("sticky"),
+                    title = table.textOrNull("title"),
+                    children = streamOf(table, parent, children, spanMax = null)
                 )
 
-                "grid" -> Layout.Grid(
-                    items = cards(table, CardVariant.CELL),
-                    columns = table.intOrNull("columns", 2, 1, 6),
-                    title = title,
-                    sticky = sticky
+                "grid" -> {
+                    val columns = number(table, "columns", 1, limits.maxColumns, fallback = 2)
+                    NodeGrid(
+                        key = key,
+                        style = style,
+                        sticky = table.flag("sticky"),
+                        title = table.textOrNull("title"),
+                        columns = columns,
+                        children = streamOf(table, parent, children, columns)
+                    )
+                }
+
+                "row" -> NodeRow(key, style, false, childrenOf(children, Parent.INLINE, depth, spanMax, limits.maxChildren))
+                "column" -> NodeColumn(key, style, false, childrenOf(children, Parent.INLINE, depth, spanMax, limits.maxChildren))
+                "box" -> NodeBox(key, style, false, childrenOf(children, Parent.INLINE, depth, spanMax, limits.maxChildren))
+
+                "card" -> {
+                    // A card leads somewhere only when it names a verb. Without one it is a box, and a box
+                    // that does nothing still must not pretend to be tappable.
+                    val action = if (table.get("verb").isnil()) null else action(table)
+                    if (action != null) countButton()
+                    NodeCard(
+                        key = key,
+                        style = style,
+                        sticky = false,
+                        divider = token(table, "divider", DividerToken.entries, DividerToken.NONE)!!,
+                        action = action,
+                        children = childrenOf(children, Parent.INLINE, depth, spanMax, limits.maxChildren)
+                    )
+                }
+
+                "button" -> {
+                    countButton()
+                    val action = action(table)
+                    NodeButton(
+                        key = key,
+                        style = style,
+                        sticky = false,
+                        action = action,
+                        label = table.textOrNull("label"),
+                        icon = table.get("icon").icon("icon", action),
+                        children = childrenOf(children, Parent.INLINE, depth, spanMax, limits.maxChildren)
+                    )
+                }
+
+                "text" -> NodeText(
+                    key = key,
+                    style = style,
+                    sticky = false,
+                    tier = token(table, "tier", TextTier.entries, TextTier.BODY)!!,
+                    value = textContent(table)
                 )
 
-                "timeline" -> Layout.Timeline(timelineGroups(table), title, sticky)
-                else -> invalid("unknown layout kind '${table.kindOrNull()}'")
+                "icon" -> NodeIcon(key, style, false, name = iconName(table))
+
+                "chip" -> NodeChip(
+                    key = key,
+                    style = style,
+                    sticky = false,
+                    label = table.textOrNull("text"),
+                    icon = table.get("icon").icon("icon", null)
+                )
+
+                "marker" -> NodeMarker(
+                    key = key,
+                    style = style,
+                    sticky = false,
+                    state = token(table, "state", Marker.entries, null)
+                        ?: invalid("a marker names a state: ${words(Marker.entries)}"),
+                    sourceId = table.messageId("from", "a marker")
+                )
+
+                "media" -> NodeMedia(key, style, false, table.messageId("from", "a media node"))
+
+                "date" -> NodeDate(
+                    key = key,
+                    style = style,
+                    sticky = false,
+                    sourceId = table.messageId("from", "a date"),
+                    dateStyle = token(table, "date", DateStyle.entries, DateStyle.DATE)!!,
+                    tier = token(table, "tier", TextTier.entries, TextTier.CAPTION)!!
+                )
+
+                "rule" -> NodeRule(
+                    key = key,
+                    style = style,
+                    sticky = false,
+                    orientation = token(table, "dir", RuleOrientation.entries, RuleOrientation.HORIZONTAL)!!,
+                    inset = table.flag("inset"),
+                    solid = table.flag("solid")
+                )
+
+                // Room to place is the whole point of a gap, so a space that names no word for one means
+                // the normal step rather than nothing at all.
+                else -> NodeSpace(
+                    key = key,
+                    style = if (table.get("gap").isnil()) style.copy(gap = SpacingToken.NORMAL) else style,
+                    sticky = false
+                )
             }
         }
 
-        private fun timelineGroups(table: LuaTable): List<TimelineGroup> {
-            val groups = table.get("groups").asTable("timeline groups")
-            val count = groups.length().capped("timeline groups", limits.maxLayoutItems)
-            return (1..count).map { index ->
-                val group = groups.get(index).asTable("timeline group")
-                countNode()
-                TimelineGroup(
-                    title = group.textOrNull("title"),
-                    sticky = group.boolOrNull("sticky", false),
-                    items = cards(group, CardVariant.FEED)
-                )
-            }
-        }
-
-        private fun cards(
+        /** The children of a `list` or a `grid`, which are hoisted into the document's one scrolling column. */
+        private fun streamOf(
             table: LuaTable,
-            variant: CardVariant,
-            headVariant: CardVariant? = null
-        ): List<Card> {
-            val items = table.get("items").asTable("items")
-            val count = items.length().capped("cards", limits.maxLayoutItems)
-            return (1..count).map { index ->
-                card(items.get(index), headVariant?.takeIf { index == 1 } ?: variant)
+            parent: Parent,
+            children: LuaValue,
+            spanMax: Int?
+        ): List<ViewNode> {
+            if (parent != Parent.ROOT) {
+                val kind = table.requireKind()
+                invalid(
+                    if (parent == Parent.STREAM) {
+                        "a $kind cannot nest in another stream — its children are already rows of " +
+                            "this document"
+                    } else {
+                        "a $kind must be a direct child of the document — a view mode scrolls one column, " +
+                            "so use a column for a bounded stack"
+                    }
+                )
+            }
+            // A stream's children are rows, so they are one level of the tree below it and never deeper.
+            return childrenOf(children, Parent.STREAM, 1, spanMax, limits.maxLayoutItems)
+        }
+
+        private fun childrenOf(
+            value: LuaValue,
+            parent: Parent,
+            depth: Int,
+            spanMax: Int?,
+            limit: Int
+        ): List<ViewNode> {
+            if (value.isnil()) return emptyList()
+            // The document's own list is `rows`; every other list is written under a node's `children`.
+            val field = if (parent == Parent.ROOT) "rows" else "children"
+            val table = value.asTable(field)
+            val count = table.length().capped(field, limit)
+            return (1..count).map { index -> node(table.get(index), parent, depth + 1, spanMax) }
+        }
+
+        private fun textContent(table: LuaTable): TextContent {
+            val from = table.get("from")
+            val text = table.get("text")
+            val hasFrom = !from.isnil()
+            val hasText = !text.isnil()
+            return when {
+                hasFrom && hasText -> invalid("a text node names both 'text' and 'from'")
+                !hasFrom && !hasText -> invalid("a text node needs 'text' or a message in 'from'")
+                hasFrom -> TextContent.FromMessage(
+                    sourceId = table.messageId("from", "a text node"),
+                    maxLines = lines(table)
+                )
+
+                else -> TextContent.Static(textValue(text, "text"), lines(table))
             }
         }
 
-        private fun card(value: LuaValue, variant: CardVariant): Card {
-            val table = value.asTable("card")
-            countNode()
-            val resolved = table.stringOrNull("variant")?.let { variantOf(it) } ?: variant
-            val defaults = Defaults.of(resolved)
-            return Card(
-                id = table.requireString("id"),
-                variant = resolved,
-                avatar = avatarOf(table.stringOrNull("avatar") ?: defaults.avatar),
-                appearance = table.get("appearance").takeIf { it.istable() }
-                    ?.let { appearance(it.asTable("appearance")) },
-                markers = markers(table),
-                title = table.textOrNull("title"),
-                subtitle = table.textOrNull("subtitle"),
-                connector = table.boolOrNull("connector", defaults.connector),
-                divider = table.boolOrNull("divider", defaults.divider),
-                text = table.blockOrNull("text")?.let { textBlock(it) },
-                media = table.blockOrNull("media")?.let { mediaBlock(it) },
-                quoted = table.blockOrNull("quoted")?.let { quoted(it) },
-                badge = table.textOrNull("badge"),
-                actions = actions(table),
-                onClick = table.get("onClick").takeIf { it.istable() }?.let { open(it.asTable("onClick")) }
-            )
+        private fun lines(table: LuaTable): Int? {
+            val value = table.get("lines")
+            if (value.isnil()) return null
+            if (!value.isnumber()) invalid("'lines' must be a number between 1 and ${limits.maxLines}")
+            return value.toint().coerceIn(1, limits.maxLines)
         }
 
-        private fun textBlock(table: LuaTable): TextBlock {
-            table.requireKind("text")
-            countNode()
-            return TextBlock(
-                sourceId = table.requireString("from"),
-                maxLines = table.get("maxLines").takeIf { it.isnumber() }?.toint()?.coerceIn(1, 40),
-                tier = tierOf(table.stringOrNull("style") ?: "body")
-            )
-        }
+        /**
+         * What a button may ask the host to do. Nothing here runs plugin code: a verb picks one of five
+         * closed behaviours, and each takes exactly the fields it needs.
+         */
+        private fun action(table: LuaTable): HostAction {
+            val verb = table.stringOrNull("verb")?.lowercase()
+                ?: invalid("a button needs a verb: copy, share, open, scroll_to or inert")
+            return when (verb) {
+                "copy" -> HostAction.Copy(table.messageId("from", "a copy button"))
+                "share" -> HostAction.Share(table.messageId("from", "a share button"))
+                "open" -> HostAction.Open(
+                    OpenTarget(
+                        pluginId = table.nameOrNull("plugin") ?: pluginId,
+                        focusId = table.nameOrNull("focus").orEmpty()
+                    )
+                )
 
-        private fun mediaBlock(table: LuaTable): MediaBlock {
-            table.requireKind("media")
-            countNode()
-            return MediaBlock(table.requireString("from"))
-        }
-
-        private fun quoted(table: LuaTable): QuotedBlock {
-            table.requireKind("quoted")
-            countNode()
-            return QuotedBlock(
-                sourceId = table.requireString("from"),
-                replyCount = table.get("replyCount").takeIf { it.isnumber() }
-                    ?.tolong()?.coerceIn(0, MAX_REPLY_COUNT),
-                author = table.textOrNull("author"),
-                caption = table.textOrNull("caption"),
-                onClick = table.get("onClick").takeIf { it.istable() }
-                    ?.let { open(it.asTable("quoted onClick")) }
-            )
-        }
-
-        private fun actions(table: LuaTable): List<ActionItem> {
-            val raw = table.get("actions")
-            if (!raw.istable()) return emptyList()
-            val items = raw.asTable("actions")
-            val count = items.length().capped("actions", limits.maxActionsPerCard)
-            return (1..count).map { index -> action(items.get(index).asTable("action")) }
-        }
-
-        private fun action(table: LuaTable): ActionItem {
-            countNode()
-            val label = table.textOrNull("label")
-            return when (val kind = table.requireString("act")) {
-                "label" -> ActionItem.Label(icon(table, PluginIcons.CHAT), label)
-                "copy" -> ActionItem.Copy(icon(table, PluginIcons.COPY), label, table.requireString("from"))
-                "share" -> ActionItem.Share(icon(table, PluginIcons.SHARE), label, table.requireString("from"))
-                "open" -> ActionItem.Open(icon(table, PluginIcons.CHAT), label, open(table))
-                "scroll_to" ->
-                    ActionItem.ScrollTo(icon(table, PluginIcons.SCROLL), label, table.requireString("target"))
-                else -> invalid("unknown action '$kind'")
+                "scroll_to" -> HostAction.ScrollTo(table.messageId("target", "a scroll_to button"))
+                "inert" -> HostAction.Inert
+                else -> invalid("unknown verb '$verb', expected copy, share, open, scroll_to or inert")
             }
         }
 
-        private fun icon(table: LuaTable, fallback: String) =
-            table.stringOrNull("icon") ?: fallback
+        /**
+         * An icon name, either one of the app's own drawables or `asset:` plus a vector this package ships.
+         * A plugin asset keeps only its name: the renderer resolves it against the package that produced
+         * the document, so no plugin can point into another one's files.
+         */
+        private fun LuaValue.icon(field: String, action: HostAction?): IconRef? = when {
+            isWord() -> iconRef(tojstring())
+            isnil() -> action?.let { iconRef(defaultIconFor(it)) }
+            else -> invalid("'$field' must be an icon name")
+        }
 
-        /** An `open` that names no focus points at the plugin's own feed. */
-        private fun open(table: LuaTable): OpenTarget = OpenTarget(
-            pluginId = table.stringOrNull("plugin") ?: pluginId,
-            focusId = table.stringOrNull("focus").orEmpty()
-        )
+        private fun defaultIconFor(action: HostAction): String = when (action) {
+            is HostAction.Copy -> PluginIcons.COPY
+            is HostAction.Share -> PluginIcons.SHARE
+            is HostAction.Open -> PluginIcons.CHAT
+            is HostAction.ScrollTo -> PluginIcons.SCROLL
+            HostAction.Inert -> PluginIcons.CHAT
+        }
 
-        /** A plugin label, whether it came from a document field or from `meta`. */
+        /**
+         * The glyph a package wears in the chat menu. It is spelled exactly like a node's `icon`, so the
+         * menu can show art the plugin shipped without the renderer learning a second naming rule.
+         */
+        fun manifestIcon(value: LuaValue): IconRef = value.icon("icon", null)
+            ?: IconRef.App(PluginIcons.DEFAULT)
+
+        /** The name an `icon` node draws, which is the whole reason the node exists. */
+        private fun iconName(table: LuaTable): IconRef =
+            table.get("name").takeIf { it.isWord() }?.tojstring()?.let(::iconRef)
+                ?: invalid("an icon needs a 'name' the app or this package can resolve")
+
+        private fun iconRef(raw: String): IconRef = when {
+            raw.startsWith(ASSET_PREFIX) -> {
+                val name = raw.removePrefix(ASSET_PREFIX)
+                if (!name.matches(PackageLimits.ASSET_NAME)) {
+                    invalid("asset icon '$raw' must name a file this package ships as assets/<name>.svg")
+                }
+                IconRef.Plugin(name)
+            }
+
+            !raw.matches(RESOURCE_KEY) -> invalid("icon name '$raw' is not something the app can resolve")
+            else -> IconRef.App(raw)
+        }
+
+        // ---- style -------------------------------------------------------
+
+        /**
+         * The properties one kind accepts, and therefore the only words that can reach [NodeStyle] for it.
+         * Numbers are legal on four structural properties only, so there is nowhere a dp could go.
+         */
+        private fun allowedProps(kind: String): Set<String>? = when (kind) {
+            "list" -> setOf("children", "title", "sticky", "gap", "pad", "surface", "shape")
+            "grid" -> setOf("children", "title", "sticky", "gap", "pad", "surface", "shape", "columns")
+            "row", "column" -> setOf(
+                "children", "gap", "pad", "align", "justify", "flex", "fit",
+                "surface", "shape", "accent", "tone"
+            ) + PAD_EDGES
+
+            // A box overlays its children, so it places them and gives them room; spacing them apart is
+            // what a row or a column is for.
+            "box" -> setOf("children", "pad", "place", "flex", "fit", "surface", "shape", "accent", "tone") +
+                PAD_EDGES
+
+            // A card frames itself. It takes the interactive words because a box that leads somewhere is
+            // the point of one, and it takes no label or icon because its content is its children.
+            "card" -> setOf(
+                "children", "verb", "from", "target", "plugin", "focus", "divider",
+                "gap", "pad", "align", "justify", "flex", "fit", "surface", "shape", "accent", "tone"
+            ) + PAD_EDGES
+
+            "button" -> setOf(
+                "children", "verb", "from", "target", "plugin", "focus", "label", "icon",
+                "gap", "pad", "align", "justify", "flex", "fit", "surface", "shape", "accent", "tone", "size"
+            ) + PAD_EDGES
+
+            "text" -> setOf(
+                "text", "from", "lines", "tier", "flex", "pad", "surface", "shape", "tone", "accent",
+                "size", "weight"
+            ) + PAD_EDGES
+
+            "icon" -> setOf("name", "size", "pad", "surface", "shape", "accent", "tone", "flex")
+            "chip" -> setOf("text", "icon", "gap", "size", "pad", "shape", "tone", "accent", "flex", "weight")
+            "marker" -> setOf("state", "from", "size", "shape", "tone", "flex")
+
+            // `size` on a media node picks how much of the message's attachments are shown: compact is one
+            // line saying the message carries something, which the renderer decides from the real message.
+            "media" -> setOf("from", "flex", "size", "pad", "tone", "accent") + PAD_EDGES
+            "date" -> setOf("from", "date", "tier", "tone", "flex", "size", "weight") + PAD_EDGES
+            "rule" -> setOf("dir", "inset", "solid", "accent", "pad") + PAD_EDGES
+            "space" -> setOf("gap", "flex")
+            else -> null
+        }
+
+        private fun styleOf(table: LuaTable, allowed: Set<String>, spanMax: Int?): NodeStyle {
+            var style = NodeStyle()
+            if ("gap" in allowed) style = style.copy(gap = token(table, "gap", SpacingToken.entries, SpacingToken.NONE)!!)
+            if ("pad" in allowed) style = style.copy(pad = token(table, "pad", SpacingToken.entries, SpacingToken.NONE)!!)
+            if ("pad_start" in allowed) style = style.copy(padStart = token(table, "pad_start", SpacingToken.entries, null))
+            if ("pad_top" in allowed) style = style.copy(padTop = token(table, "pad_top", SpacingToken.entries, null))
+            if ("pad_end" in allowed) style = style.copy(padEnd = token(table, "pad_end", SpacingToken.entries, null))
+            if ("pad_bottom" in allowed) style = style.copy(padBottom = token(table, "pad_bottom", SpacingToken.entries, null))
+            if ("align" in allowed) style = style.copy(align = token(table, "align", AlignToken.entries, AlignToken.START)!!)
+            if ("justify" in allowed) style = style.copy(justify = token(table, "justify", JustifyToken.entries, JustifyToken.START)!!)
+            if ("place" in allowed) style = style.copy(place = token(table, "place", PlaceToken.entries, PlaceToken.TOP_START)!!)
+            if ("fit" in allowed) style = style.copy(fit = token(table, "fit", FitToken.entries, FitToken.FILL)!!)
+            if ("surface" in allowed) style = style.copy(surface = token(table, "surface", SurfaceToken.entries, SurfaceToken.NONE)!!)
+            if ("shape" in allowed) style = style.copy(shape = token(table, "shape", ShapeToken.entries, ShapeToken.ROUNDED)!!)
+            if ("accent" in allowed) style = style.copy(accent = token(table, "accent", AccentToken.entries, AccentToken.OUTLINE_VARIANT)!!)
+            if ("tone" in allowed) style = style.copy(tone = token(table, "tone", ToneToken.entries, ToneToken.DEFAULT)!!)
+            if ("size" in allowed) style = style.copy(size = token(table, "size", SizeToken.entries, SizeToken.NORMAL)!!)
+            if ("weight" in allowed) style = style.copy(weight = token(table, "weight", WeightToken.entries, null))
+            if ("flex" in allowed) style = style.copy(flex = number(table, "flex", 0, limits.maxFlex, fallback = 0))
+            if ("span" in allowed) style = style.copy(span = number(table, "span", 1, spanMax ?: 1, fallback = 1))
+            return style
+        }
+
+        /**
+         * Reads one token word. A number there is a load error, and so is a string that looks like a
+         * dimension or a colour: the renderer owns sizes and colours, and a plugin that spells one gets
+         * to hear why rather than watch it vanish.
+         */
+        private fun <T : Enum<T>> token(
+            table: LuaTable,
+            name: String,
+            values: List<T>,
+            fallback: T?
+        ): T? {
+            val value = table.get(name)
+            if (value.isnil()) return fallback
+            if (!value.isWord()) invalid("'$name' must be a word the renderer knows, got ${value.typename()}")
+            val raw = value.tojstring()
+            if (raw.contains(DIMENSION) || raw.contains(COLOR)) {
+                invalid("'$name' takes a token word — the renderer owns every dimension and colour")
+            }
+            return values.firstOrNull { it.name.lowercase() == raw.lowercase() }
+                ?: invalid("unknown $name '$raw', expected one of ${words(values)}")
+        }
+
+        private fun words(values: List<Enum<*>>): String =
+            values.joinToString(", ") { it.name.lowercase() }
+
+        private fun number(table: LuaTable, name: String, min: Int, max: Int, fallback: Int): Int {
+            val value = table.get(name)
+            if (value.isnil()) return fallback
+            if (!value.isnumber()) invalid("'$name' must be a number between $min and $max")
+            return value.toint().coerceIn(min, max)
+        }
+
+        // ---- text --------------------------------------------------------
+
+        /** A plugin label, whether it came from a document node or from the manifest. */
         fun textValue(value: LuaValue, field: String): Text = when {
             value.isnumber() -> Text(TextRef.Literal(value.tojstring().cut()))
-            value.isstring() -> Text(textRef(value.tojstring().cut(), pluginId))
+            value.isstring() -> Text(textRef(value.tojstring().cut()))
             value.istable() -> structuredText(value.asTable(field))
             else -> invalid("'$field' must be text, a number or a table")
         }
@@ -410,11 +701,12 @@ object LuaCoercion {
 
         private fun structuredText(table: LuaTable): Text {
             countNode()
+            only(table, setOf("text", "i18n", "args"), "text")
             val i18n = table.get("i18n")
             val ref = if (i18n.istable()) {
                 localized(i18n.asTable("i18n"))
             } else {
-                textRef(table.requireString("text").cut(), pluginId)
+                textRef(table.requireString("text").cut())
             }
             val args = table.get("args").takeIf { it.istable() }
                 ?.let { argSequence(it.asTable("args")) }
@@ -434,11 +726,13 @@ object LuaCoercion {
                 value.isstring() -> TextArg.Literal(value.tojstring().cut())
                 value.istable() -> {
                     val table = value.asTable("timestamp argument")
+                    only(table, setOf("ts", "date"), "timestamp")
                     TextArg.Timestamp(
-                        sourceId = table.requireString("ts"),
-                        style = dateOf(table.stringOrNull("date") ?: "date")
+                        sourceId = table.messageId("ts", "a timestamp"),
+                        style = token(table, "date", DateStyle.entries, DateStyle.DATE)!!
                     )
                 }
+
                 else -> invalid("a text argument must be a number, string or timestamp")
             }
         }
@@ -451,115 +745,82 @@ object LuaCoercion {
                 val next = pair.arg(1)
                 if (next.isnil()) break
                 key = next
-                entries[next.checkjstring()] = pair.arg(2).checkjstring().cut()
+                val value = pair.arg(2)
+                if (!next.isWord() || !value.isWord()) {
+                    invalid("i18n entries map a language code to a string")
+                }
+                entries[next.tojstring()] = value.tojstring().cut()
             }
             if (entries.size >= limits.maxListLength) tooLarge("i18n entries", limits.maxListLength)
             return TextRef.Localized(entries)
         }
 
-        private fun variantOf(name: String): CardVariant = when (name) {
-            "feed" -> CardVariant.FEED
-            "head" -> CardVariant.DETAIL_HEAD
-            "reply" -> CardVariant.DETAIL_REPLY
-            "cell" -> CardVariant.CELL
-            else -> invalid("unknown card variant '$name'")
-        }
+        /** Labels are either app string resources or the plugin's own text. */
+        private fun textRef(raw: String): TextRef =
+            if (raw.startsWith(RESOURCE_PREFIX)) {
+                val key = raw.removePrefix(RESOURCE_PREFIX)
+                if (!key.matches(RESOURCE_KEY)) invalid("bad string key '$raw'")
+                TextRef.Res(key)
+            } else {
+                TextRef.Literal(raw)
+            }
 
-        private fun avatarOf(name: String): Avatar = when (name) {
-            "primary" -> Avatar.PERSON_PRIMARY
-            "secondary" -> Avatar.PERSON_SECONDARY
-            "none" -> Avatar.NONE
-            else -> invalid("unknown avatar '$name'")
-        }
+        // ---- plumbing ----------------------------------------------------
 
-        private fun tierOf(name: String): TextTier = when (name) {
-            "headline" -> TextTier.HEADLINE
-            "lead" -> TextTier.LEAD
-            "caption" -> TextTier.CAPTION
-            "body" -> TextTier.BODY
-            else -> invalid("unknown text style '$name'")
+        /**
+         * Every property a node carries has to be one its kind knows. A typo used to fall through to a
+         * quietly plain card; with no widget layer left to absorb it, it is a load error naming the kind.
+         */
+        private fun only(table: LuaTable, allowed: Set<String>, what: String) {
+            var key = LuaValue.NIL
+            while (true) {
+                val pair = table.next(key)
+                val next = pair.arg(1)
+                if (next.isnil()) return
+                key = next
+                if (!next.isstring()) invalid("a $what holds named properties, not a value at index $next")
+                val name = next.tojstring()
+                if (name != "kind" && name !in allowed) invalid("unknown property '$name' on a $what")
+            }
         }
 
         /**
-         * A card's look, read as words from a closed list. Nothing here is a colour or a size: the
-         * renderer owns those, and an unknown word is a load error rather than a silently plain card.
+         * A message id. Scripts hand ids over as strings or as numbers, and their shape is whatever the
+         * journal already said, so this only insists that one exists.
          */
-        private fun appearance(value: LuaValue): Appearance {
-            val table = value.asTable("appearance")
-            countNode()
-            return Appearance(
-                surface = table.token("surface")?.let { tokenOf(it, SurfaceToken.entries, "surface") },
-                accent = table.token("accent")?.let { tokenOf(it, AccentToken.entries, "accent") },
-                tone = table.token("tone")?.let { tokenOf(it, ToneToken.entries, "tone") },
-                size = table.token("size")?.let { tokenOf(it, SizeToken.entries, "size") },
-                density = table.token("density")?.let { tokenOf(it, DensityToken.entries, "density") },
-                shape = table.token("shape")?.let { tokenOf(it, ShapeToken.entries, "shape") },
-                align = table.token("align")?.let { tokenOf(it, AlignToken.entries, "align") },
-                divider = table.token("divider")?.let { tokenOf(it, DividerToken.entries, "divider") }
-            )
-        }
+        private fun LuaTable.messageId(name: String, what: String): String =
+            nameOrNull(name)?.cut() ?: invalid("$what needs a '$name' message id")
 
-        private fun LuaTable.token(name: String): String? =
-            get(name).takeIf { it.isstring() }?.tojstring()?.lowercase()
-
-        /**
-         * The states a card claims. Names are the only thing a plugin may say here, and a set keeps a
-         * script from listing the same marker twice to get two chips.
-         */
-        private fun markers(table: LuaTable): List<Marker> {
-            val value = table.get("markers")
-            if (value.isnil()) return emptyList()
-            val list = value.asTable("markers")
-            countNode()
-            val count = list.length().capped("markers", limits.maxListLength)
-            return (1..count).map { index ->
-                val name = list.get(index).takeIf { it.isstring() }?.tojstring()?.lowercase()
-                    ?: invalid("a marker must be a name")
-                tokenOf(name, Marker.entries, "marker")
-            }.distinct()
-        }
-
-        private fun <T : Enum<T>> tokenOf(name: String, values: List<T>, what: String): T =
-            values.firstOrNull { it.name.lowercase() == name }
-                ?: invalid("unknown $what '$name', expected one of ${values.joinToString { it.name.lowercase() }}")
-
-        private fun dateOf(name: String): DateStyle = when (name) {
-            "date" -> DateStyle.DATE
-            "time" -> DateStyle.TIME
-            "full" -> DateStyle.FULL
-            else -> invalid("unknown date style '$name'")
-        }
+        /** An id or an id-like name, which a script may write as either a string or a number. */
+        private fun LuaTable.nameOrNull(name: String): String? =
+            get(name).takeIf { it.isstring() || it.isnumber() }?.tojstring()
 
         private fun LuaValue.asTable(what: String): LuaTable =
             this as? LuaTable ?: invalid("$what must be a table, got ${typename()}")
 
-        private fun LuaTable.blockOrNull(name: String): LuaTable? =
-            get(name).takeIf { it.istable() }?.asTable(name)
-
         private fun LuaTable.kindOrNull(): String? = get("kind").takeIf { it.isstring() }?.tojstring()
+
+        private fun LuaTable.requireKind(): String = kindOrNull() ?: invalid("a node needs a kind")
 
         private fun LuaTable.requireKind(expected: String) {
             val kind = kindOrNull()
-            if (kind != null && kind != expected) {
-                invalid("expected kind '$expected', got '$kind'")
-            }
+            if (kind != null && kind != expected) invalid("expected kind '$expected', got '$kind'")
         }
-
-        private fun LuaTable.requireKind(): String = kindOrNull()
-            ?: invalid("a layout needs a kind")
 
         private fun LuaTable.requireString(name: String): String =
             stringOrNull(name) ?: get(name).takeIf { it.isnumber() }?.tojstring()
-                ?: invalid("'$name' is required in a $pluginId card")
+                ?: invalid("'$name' is required")
 
         private fun LuaTable.stringOrNull(name: String): String? =
             get(name).takeIf { it.isstring() }?.tojstring()
 
-        private fun LuaTable.boolOrNull(name: String, fallback: Boolean): Boolean =
-            get(name).takeIf { it.isboolean() }?.toboolean() ?: fallback
-
-        private fun LuaTable.intOrNull(name: String, fallback: Int, min: Int, max: Int): Int =
-            get(name).takeIf { it.isnumber() }?.toint()?.coerceIn(min, max) ?: fallback
+        /** A yes-or-no property. A script that writes `inset = "yes"` means it, so it is told the word failed. */
+        private fun LuaTable.flag(name: String): Boolean {
+            val value = get(name)
+            if (value.isnil()) return false
+            if (!value.isboolean()) invalid("'$name' must be true or false, got ${value.typename()}")
+            return value.toboolean()
+        }
 
         private fun Int.capped(what: String, limit: Int): Int {
             if (this > limit) tooLarge(what, limit)
@@ -570,41 +831,24 @@ object LuaCoercion {
             if (++nodes > limits.maxNodes) tooLarge("document nodes", limits.maxNodes)
         }
 
+        private fun countButton() {
+            if (++buttons > limits.maxButtons) tooLarge("buttons", limits.maxButtons)
+        }
+
         private fun String.cut(): String =
             if (length > limits.maxTextLength) take(limits.maxTextLength) else this
+
+        /**
+         * Whether a value was written as a word. LuaJ counts a number as a string because Lua coerces one
+         * in `tostring`, so everywhere the grammar wants a token, a name or a translation has to ask this
+         * instead — otherwise `pad = 12` arrives as the word "12" and only fails by accident.
+         */
+        private fun LuaValue.isWord(): Boolean = typename() == "string"
 
         private fun invalid(reason: String): Nothing =
             throw CoercionFailure(PluginError.InvalidDocument(pluginId, reason))
 
         private fun tooLarge(what: String, limit: Int): Nothing =
             throw CoercionFailure(PluginError.TooLarge(pluginId, what, limit))
-
-        private companion object {
-            const val MAX_REPLY_COUNT = 1_000_000L
-        }
-    }
-
-    /** Labels are either app string resources or the plugin's own text. */
-    private fun textRef(raw: String, pluginId: String): TextRef =
-        if (raw.startsWith(RESOURCE_PREFIX)) {
-            val key = raw.removePrefix(RESOURCE_PREFIX)
-            if (!key.matches(RESOURCE_KEY)) {
-                throw CoercionFailure(PluginError.InvalidDocument(pluginId, "bad string key '$raw'"))
-            }
-            TextRef.Res(key)
-        } else {
-            TextRef.Literal(raw)
-        }
-
-    /** Renderer defaults per card variant, so plugins stay terse. */
-    private data class Defaults(val avatar: String, val connector: Boolean, val divider: Boolean) {
-        companion object {
-            fun of(variant: CardVariant) = when (variant) {
-                CardVariant.FEED -> Defaults("primary", false, true)
-                CardVariant.DETAIL_HEAD -> Defaults("primary", false, true)
-                CardVariant.DETAIL_REPLY -> Defaults("secondary", true, false)
-                CardVariant.CELL -> Defaults("none", false, false)
-            }
-        }
     }
 }

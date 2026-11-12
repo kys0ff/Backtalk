@@ -66,6 +66,29 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        // Debug-only diagnostics call android.util.Log, and a JVM test has no logcat to write to.
+        unitTests.isReturnDefaultValues = true
+        // The appearance tests draw documents with Robolectric, which needs the merged resources, the real
+        // theme and enough heap for a framework jar to run Compose against.
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.maxHeapSize = "2g"
+            // Robolectric reaches into JDK internals to hand the instrumented framework its own file
+            // descriptors, and a modern JDK refuses it from an unnamed module without this.
+            it.jvmArgs(
+                "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
+                "--add-opens=java.base/java.lang=ALL-UNNAMED",
+                "--add-opens=java.base/java.lang.reflect=ALL-UNNAMED",
+                "--add-opens=java.base/java.io=ALL-UNNAMED",
+                "--add-opens=java.base/java.nio=ALL-UNNAMED",
+                "--add-opens=java.base/java.util=ALL-UNNAMED",
+                "--add-opens=java.base/sun.nio.ch=ALL-UNNAMED",
+                "--add-opens=java.base/java.util.concurrent=ALL-UNNAMED"
+            )
+        }
+    }
+
     sourceSets {
         getByName("androidTest") {
             assets.directories.add(file("$projectDir/schemas").absolutePath)
@@ -134,6 +157,10 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockk)
     testImplementation(libs.koin.test)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.room.testing)

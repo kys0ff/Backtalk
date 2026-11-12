@@ -11,31 +11,40 @@ import off.kys.backtalk.plugin.model.PluginSource
 import java.security.MessageDigest
 
 /**
- * Harvests the `meta` table of every plugin so the menu can be built without keeping a LuaJ runtime
- * alive. Reading a manifest costs one compile per plugin content, never per menu open: results are
- * cached by source fingerprint and only refreshed when a file actually changes.
+ * Harvests the manifest of every package so the menu can be built without keeping a LuaJ runtime alive.
+ *
+ * Three layers, cheapest first: a declaration already harvested in this process, one stored from an
+ * earlier run, and only then a compile. The first is believed on a [PluginSourceReader.stamp], which costs
+ * a directory walk; the second on a fingerprint of the bytes themselves, which costs a read and a hash but
+ * still no Lua. Opening the menu after a restart therefore compiles nothing at all.
+ *
+ * The fingerprint covers the manifest *and* every module, because the menu shows what a whole package
+ * declares. Digesting `manifest.lua` alone would serve a stale menu the moment a plugin's feed module
+ * changed underneath it.
  */
 class PluginManifestIndexer(
     private val sources: PluginSourceReader,
-    private val factory: LuaRuntimeFactory
+    private val factory: LuaRuntimeFactory,
+    private val store: PluginManifestStore
 ) {
 
     private val cache = mutableMapOf<String, Cached>()
 
     suspend fun manifest(source: PluginSource): PluginResult<PluginManifest> =
         withContext(Dispatchers.IO) {
-            val text = sources.read(source)
-                ?: return@withContext PluginResult.Failure(PluginError.Unreadable(source.pluginId))
-
-            val fingerprint = fingerprint(text)
+            val stamp = sources.stamp(source)
             cache[source.pluginId]
-                ?.takeIf { it.fingerprint == fingerprint }
+                ?.takeIf { stamp != null && it.stamp == stamp }
                 ?.let { return@withContext it.result }
 
-            // Compiling a plugin runs its top-level statements, so the budget the runtime enforces
-            // during a build is enforced here too; anything the chunk registers is dropped right after.
-            val result = factory.create(source).map { it.manifest }
-            cache[source.pluginId] = Cached(fingerprint, result)
+            val fingerprint = fingerprint(source)
+                ?: return@withContext PluginResult.Failure(PluginError.Unreadable(source.pluginId))
+
+            val result = store.read(source.pluginId, fingerprint)
+                ?.let { PluginResult.Success(it) }
+                ?: harvest(source, fingerprint)
+
+            cache[source.pluginId] = Cached(stamp, result)
             result
         }
 
@@ -43,10 +52,33 @@ class PluginManifestIndexer(
         cache.clear()
     }
 
-    private fun fingerprint(text: String): String =
-        MessageDigest.getInstance("SHA-256")
-            .digest(text.toByteArray())
-            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+    /** Forgets the declarations of packages that are no longer there, in this process and on disk. */
+    fun prune(existingPluginIds: Set<String>) {
+        cache.keys.retainAll(existingPluginIds)
+        store.prune(existingPluginIds)
+    }
 
-    private data class Cached(val fingerprint: String, val result: PluginResult<PluginManifest>)
+    /**
+     * Compiling a package runs its manifest and both entry modules, so the budget the runtime enforces
+     * during a build is enforced here too; anything it registers is dropped right after.
+     */
+    private fun harvest(source: PluginSource, fingerprint: String): PluginResult<PluginManifest> {
+        val result = factory.create(source).map { it.manifest }
+        (result as? PluginResult.Success)?.let {
+            store.write(source.pluginId, fingerprint, it.value)
+        }
+        return result
+    }
+
+    private fun fingerprint(source: PluginSource): String? {
+        val manifest = sources.readManifest(source) ?: return null
+        val digest = MessageDigest.getInstance("SHA-256").apply { update(manifest.toByteArray()) }
+        sources.moduleNames(source).forEach { module ->
+            digest.update(module.toByteArray())
+            sources.readModule(source, module)?.let { digest.update(it.toByteArray()) }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+    }
+
+    private data class Cached(val stamp: String?, val result: PluginResult<PluginManifest>)
 }
