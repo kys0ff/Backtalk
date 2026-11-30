@@ -7,13 +7,11 @@ All notable changes to this project will be documented in this file.
 ### Added
 - **View modes: a plugin system.** A journal can now be read in shapes the app does not know about. A view
   mode is a package the app runs in a Lua sandbox and lists in the chat menu beside the built-in feed, and
-  **Settings → View modes** picks packages up, switches them on, orders them and imports others. The Threads
-  feed and thread detail ship as such a package instead of as screens of their own.
+  **Settings → View modes** picks packages up, switches them on, orders them and imports others.
 - **A package, not a single file.** `manifest.lua` decides the menu entry, the options the mode asks for and
   which module draws the feed and which draws one message; every other module is pulled in with `require`,
-  and only names the package itself holds resolve. A package ships in `assets/plugins/<id>/` or arrives as a
-  `.zip`, unpacked and run in the sandbox before a byte of it is kept and refused whole when it is over its
-  size, entry or module ceilings.
+  and only names the package itself holds resolve. A package arrives as a `.zip`, unpacked and run in the
+  sandbox before a byte of it is kept, and refused whole when it is over its size, entry or module ceilings.
 - **Documents are built from primitives.** A package composes its own rows out of `card`, `text`, `button`,
   `icon`, `chip`, `marker`, `media`, `date`, `rule` and `space`, arranged by `row`, `column` and `box`. A
   `card` is one of them — a box that frames itself, holds whatever it is handed and fires only a host verb —
@@ -33,20 +31,57 @@ All notable changes to this project will be documented in this file.
   block the UI or crash the app, and one that outgrows the renderer is refused rather than drawn.
 - **Options a plugin declares.** A manifest asks for the settings it needs — a switch, a number, a list of
   choices or a line of text — the app draws them under the mode, and the answers arrive at build time.
-- **Plugin-owned vectors.** A package may ship SVGs in its own `assets/` and name them with
-  `asset:<file>.svg`, for a node's icon or for the glyph it wears in the chat menu. They are always drawn in
-  the app's colour and capped like every other plugin file.
+- **A package brings its own words and pictures.** A label is either plain text or an `i18n` table with one
+  line per language, read in the user's locale, and an icon names a vector the package ships in its own
+  `assets/` with `asset:<file>.svg` — for a node or for the glyph it wears in the chat menu. The app's string
+  table and its drawables are not a plugin's to name, so `@string/…` and a drawable name are refused with the
+  reason, and the app's own glyph only ever stands in for a package that shipped nothing. Plugin vectors are
+  always drawn in the app's colour and capped like every other plugin file.
 - **Plugin API version 1.** The first version, and the only one this build speaks; a package declaring
   another is refused with the reason.
+- **An import says what it is doing.** While a package is unpacked, run in the sandbox and filed, the status
+  banner names the picked file and the import button stops answering, so a wait is never mistaken for a
+  refusal. Afterwards it reports the outcome: a new package as imported, one filed over the same id as
+  updated, and a refusal with the rule it broke and the reason the script gave — which the old copy had to
+  drop — beside a **Try again** that opens the picker again. Nothing is written for a refusal, so retrying a
+  fixed package never costs the mode that was already there.
+- **A mode can be taken back out.** Long pressing a row in **Settings → View modes** asks once, then deletes
+  the package's own directory and forgets its cached declaration and stored answers, so it leaves the menu on
+  the next read. The `.zip` the user imported stays on their device untouched, so a removal is always undoable
+  by importing that file again.
 
 ### Removed
-- The built-in Threads screens: the feed, the thread detail and the top-threads block in Statistics. Threads
-  is now the packaged view mode the app installs with, drawn by the same renderer every other package uses.
+- **The app ships no view modes.** The Threads package has a repository of its own now, and the channel that
+  read a package out of the APK went with it: a view mode is only ever something the user handed over in
+  **Settings → View modes**, and that list starts out empty. `plugin_source_bundled` and
+  `plugin_import_replaced` — the copy that told a shipped package from an imported one — left with it.
+- The built-in Threads screens: the feed, the thread detail and the top-threads block in Statistics. They are
+  drawn by a view mode package instead, through the same renderer every other package uses.
+- The `threads_*` strings. They were the words one view mode spoke, so they live in that package's own
+  translations now and the app no longer carries copy it cannot show anywhere else.
 
 ### Performance
 - **A view mode rebuilds only when it could see a difference.** A write to a message the document does not show no longer re-runs the plugin: the rows it was handed, the answers the user chose and the hour a heading names are what decide.
 - **Opening the chat menu no longer compiles Lua.** Harvested manifests are kept between process starts, keyed by the package's own bytes and the app version, and a module is compiled once per version instead of once per open. A package's vectors are decoded once and shared by every row that draws them.
 - **Debug builds say what a plugin cost.** One `PluginTimings` line in logcat per open and per document, with the time each phase took and the ceilings the host enforced.
+- **A view mode's art is read before it is drawn.** Making a mode ready now waits for every vector its document names, each decoded once at the largest box a glyph is drawn into, so the first frame shows the package's own art instead of a beat of the host's placeholder. The screen says what it is doing while it waits: "Getting *<mode>* ready".
+
+### Fixed
+- **A package's own glyphs reach the screen.** A view mode's vectors never drew: the host held up its own
+  placeholder until the load had finished, while the loader waits for the box the picture is drawn into before
+  it reads a byte — so nothing was asked for, and nothing arrived. The placeholder now travels inside the
+  request as the picture shown while it runs, which is what a package that ships no such file still needs.
+  Every avatar in a Threads-style mode wore the app's own sign; a copy or share button looked right only
+  because the glyph standing in for it happens to be the same drawing.
+- **A package that does not ship the glyph it named is refused.** A manifest could wear `icon = "asset:logo.svg"`
+  without the archive holding that file, and the menu drew the app's own glyph with no way to tell why. The
+  importer still has every byte of the package when it reads the manifest, so it checks the name there and
+  refuses the import with the missing path, like every other rule a broken package breaks.
+- **A view mode lost to an interrupted import comes back.** The staging and backup directories an import
+  swaps through were listed as packages themselves, so a crash mid-swap left a phantom mode on the uninstalled
+  list and, worse, could hide the real one in a backup nobody read again. Listing now ignores anything that is
+  not a legal package name, and clears a leftover staging directory or puts back a package left in a backup, so
+  the next read of the list is the truth.
 
 ---
 
