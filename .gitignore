@@ -10,3 +10,21 @@
 .cxx
 /app/schemas/
 .kotlin/
+
+# --- android-batch: standardized ignore rules ---
+app/release/
+**/release/
+*.apk
+*.aab
+*.dm
+**/mapping.txt
+.artifacts/
+.refact/
+*.artifact.md
+__pycache__/
+*.jks
+*.keystore
+keystore.properties
+secrets.*
+.env
+# --- end android-batch ---
