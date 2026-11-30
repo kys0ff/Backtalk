@@ -62,6 +62,7 @@ import off.kys.backtalk.presentation.viewmodel.PluginOptionsViewModel
 import off.kys.backtalk.presentation.viewmodel.RemindersViewModel
 import off.kys.backtalk.presentation.viewmodel.SettingsViewModel
 import off.kys.backtalk.presentation.viewmodel.SharedMediaViewModel
+import off.kys.backtalk.presentation.screen.viewmode.components.PluginGlyphWarmer
 import off.kys.backtalk.presentation.viewmodel.PluginsViewModel
 import off.kys.backtalk.presentation.viewmodel.StatisticsViewModel
 import off.kys.backtalk.presentation.viewmodel.ViewModeViewModel
@@ -211,6 +212,7 @@ private fun Module.viewModelModule() {
             useCases = get(),
             plugins = get(),
             store = get(),
+            glyphs = get(),
             limits = get()
         )
     }
@@ -265,6 +267,7 @@ private fun Module.pluginModule() {
     single { PluginManifestIndexer(get(), get(), get()) }
     single { PluginOptionStore(get(), get()) }
     single { PluginRepository(get(), get(), get(), get()) }
+    single { PluginGlyphWarmer(androidContext(), get()) }
     single {
         PluginImporter(
             sources = get(),

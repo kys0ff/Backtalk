@@ -31,7 +31,6 @@ import off.kys.backtalk.plugin.model.OptionValue
 import off.kys.backtalk.plugin.model.PlaceToken
 import off.kys.backtalk.plugin.model.PluginError
 import off.kys.backtalk.plugin.model.PluginHandler
-import off.kys.backtalk.plugin.model.PluginIcons
 import off.kys.backtalk.plugin.model.PluginOption
 import off.kys.backtalk.plugin.model.RuleOrientation
 import off.kys.backtalk.plugin.model.ShapeToken
@@ -47,6 +46,7 @@ import off.kys.backtalk.plugin.model.ToneToken
 import off.kys.backtalk.plugin.model.ViewNode
 import off.kys.backtalk.plugin.model.WeightToken
 import off.kys.backtalk.plugin.model.referencedIds
+import off.kys.backtalk.plugin.model.referencedIcons
 import off.kys.backtalk.plugin.testing.LuaPluginHarness
 import off.kys.backtalk.plugin.testing.MAIN_MODULE
 import off.kys.backtalk.plugin.testing.error
@@ -122,27 +122,27 @@ class LuaCoercionTest {
         val view = document(
             """
             return { kind = "doc",
-                     title = "@string/threads_title",
+                     title = { i18n = { en = "Threads", es = "Hilos" } },
                      empty = { i18n = { en = "Nothing here", tr = "Burada yok" } },
                      rows = {
                        { kind = "list", key = "feed", title = "Feed", sticky = true,
                          gap = "normal", pad = "roomy", surface = "card", shape = "pill",
                          children = {
                            { kind = "button", key = "open", verb = "open", plugin = "other", focus = "9",
-                             label = "@string/threads_open", icon = "asset:thread.svg",
+                             label = "Open", icon = "asset:thread.svg",
                              surface = "outline", size = "prominent",
                              children = {
-                               { kind = "icon", name = "round_person_24", pad = "normal",
+                               { kind = "icon", name = "asset:person.svg", pad = "normal",
                                  surface = "primary_container", shape = "PILL", size = "compact" },
                                { kind = "column", flex = 1, gap = "tight", align = "stretch", tone = "muted",
                                  children = {
                                    { kind = "text", tier = "caption",
-                                     text = { text = "@string/threads_on",
+                                     text = { i18n = { en = "On", tr = "Acık" },
                                               args = { { ts = "5", date = "time" }, 42, "plain" } } },
                                    { kind = "text", from = "7", lines = 400 } } },
                                { kind = "media", from = "7", flex = 2 } } },
                            { kind = "row", justify = "space_around", accent = "tertiary", children = {
-                             { kind = "chip", text = 12, icon = "round_chat_bubble_outline_24" },
+                             { kind = "chip", text = 12, icon = "asset:chat.svg" },
                              { kind = "marker", state = "pinned", from = "7" },
                              { kind = "date", from = "7", date = "full" },
                              { kind = "rule", dir = "vertical", inset = true },
@@ -153,7 +153,10 @@ class LuaCoercionTest {
             """
         )
 
-        assertEquals(TextRef.Res("threads_title"), requireNotNull(view.title).ref)
+        assertEquals(
+            mapOf("en" to "Threads", "es" to "Hilos"),
+            (requireNotNull(view.title).ref as TextRef.Localized).values
+        )
         assertEquals(
             mapOf("en" to "Nothing here", "tr" to "Burada yok"),
             (requireNotNull(view.emptyText).ref as TextRef.Localized).values
@@ -171,13 +174,13 @@ class LuaCoercionTest {
         val opening = feed.children[0] as NodeButton
         assertEquals("open", opening.key)
         assertEquals(HostAction.Open(OpenTarget("other", "9")), opening.action)
-        assertEquals(TextRef.Res("threads_open"), requireNotNull(opening.label).ref)
-        assertEquals(IconRef.Plugin("thread.svg"), opening.icon)
+        assertEquals(Text(TextRef.Literal("Open")), opening.label)
+        assertEquals(IconRef("thread.svg"), opening.icon)
         assertEquals(SurfaceToken.OUTLINE, opening.style.surface)
         assertEquals(SizeToken.PROMINENT, opening.style.size)
 
         val avatar = opening.children[0] as NodeIcon
-        assertEquals(IconRef.App(PluginIcons.PERSON), avatar.name)
+        assertEquals(IconRef("person.svg"), avatar.name)
         assertEquals(SurfaceToken.PRIMARY_CONTAINER, avatar.style.surface)
         assertEquals(ShapeToken.PILL, avatar.style.shape)
         assertEquals(SizeToken.COMPACT, avatar.style.size)
@@ -189,7 +192,10 @@ class LuaCoercionTest {
 
         val heading = staticText(column.children[0])
         assertEquals(TextTier.CAPTION, (column.children[0] as NodeText).tier)
-        assertEquals(TextRef.Res("threads_on"), heading.text.ref)
+        assertEquals(
+            mapOf("en" to "On", "tr" to "Acık"),
+            (heading.text.ref as TextRef.Localized).values
+        )
         assertEquals(
             listOf(TextArg.Timestamp("5", DateStyle.TIME), TextArg.Number(42L), TextArg.Literal("plain")),
             heading.text.args
@@ -208,7 +214,7 @@ class LuaCoercionTest {
 
         val chip = actions.children[0] as NodeChip
         assertEquals("12", literal(chip.label))
-        assertEquals(IconRef.App(PluginIcons.CHAT), chip.icon)
+        assertEquals(IconRef("chat.svg"), chip.icon)
         assertEquals(Marker.PINNED, (actions.children[1] as NodeMarker).state)
 
         val date = actions.children[2] as NodeDate
@@ -252,7 +258,7 @@ class LuaCoercionTest {
     fun `a timestamp argument becomes the native date the renderer formats`() {
         val args = staticText(
             row(
-                """kind = "text", text = { text = "@string/threads_on", args = { { ts = "5" } } }"""
+                """kind = "text", text = { text = "On", args = { { ts = "5" } } }"""
             )
         ).text.args
 
@@ -447,7 +453,11 @@ class LuaCoercionTest {
             """kind = "text", text = "x", from = "7" """ to "names both 'text' and 'from'",
             """kind = "text" """ to "needs 'text' or a message in 'from'",
             """kind = "text", text = true""" to "'text' must be text, a number or a table",
-            """kind = "text", text = "@string/not a key!" """ to "bad string key",
+            // The app's string table is not a plugin's to name, key-shaped or not.
+            """kind = "text", text = "@string/not a key!" """ to "names the app's own strings",
+            """kind = "text", text = "@string/threads_title" """ to "names the app's own strings",
+            """kind = "text", text = { text = "@string/threads_on", args = { 1 } } """
+                to "names the app's own strings",
             """kind = "text", text = { i18n = { en = 7 } }""" to "i18n entries map a language code",
             """kind = "text", text = { text = "x", extra = 1 } """ to "unknown property 'extra' on a text",
             """kind = "text", text = { text = "x", args = { { ts = "5", day = "time" } } } """
@@ -492,28 +502,23 @@ class LuaCoercionTest {
     }
 
     @Test
-    fun `a verb brings its own glyph and an icon names a file somebody can resolve`() {
-        val icons = mapOf(
-            "copy" to PluginIcons.COPY,
-            "share" to PluginIcons.SHARE,
-            "open" to PluginIcons.CHAT,
-            "scroll_to" to PluginIcons.SCROLL,
-            "inert" to PluginIcons.CHAT
-        )
-        icons.forEach { (verb, name) ->
+    fun `a verb brings no glyph of its own and an icon names only this package's file`() {
+        listOf("copy", "share", "open", "scroll_to", "inert").forEach { verb ->
             val button = row("""kind = "button", verb = "$verb", from = "7", target = "7" """) as NodeButton
-            assertEquals(IconRef.App(name), button.icon)
+            // The host owns no art a script can inherit: an action that names nothing is drawn as its word.
+            assertNull("$verb button wears a glyph it never named", button.icon)
         }
 
         val named = row("""kind = "icon", name = "asset:thread.svg" """) as NodeIcon
-        assertEquals(IconRef.Plugin("thread.svg"), named.name)
+        assertEquals(IconRef("thread.svg"), named.name)
 
         val cases = listOf(
             """kind = "icon" """ to "an icon needs a 'name'",
             """kind = "icon", name = "asset:thread" """ to "must name a file this package ships",
             """kind = "icon", name = "asset:../secret.svg" """ to "must name a file this package ships",
             """kind = "icon", name = "asset:sub/dir.svg" """ to "must name a file this package ships",
-            """kind = "icon", name = "not a name!" """ to "is not something the app can resolve",
+            """kind = "icon", name = "round_person_24" """ to "must be 'asset:' plus a vector",
+            """kind = "icon", name = "not a name!" """ to "must be 'asset:' plus a vector",
             """kind = "icon", name = 7""" to "an icon needs a 'name'",
             """kind = "chip", text = "x", icon = true""" to "'icon' must be an icon name",
             """kind = "button", verb = "open", icon = "asset:BAD.svg" """
@@ -619,7 +624,7 @@ class LuaCoercionTest {
                   { kind = "media", from = "8" },
                   { kind = "date", from = "9" },
                   { kind = "marker", state = "edited", from = "7" },
-                  { kind = "chip", text = { text = "@string/threads_on", args = { { ts = "5" } } } },
+                  { kind = "chip", text = { text = "On", args = { { ts = "5" } } } },
                   { kind = "button", verb = "open", plugin = "other", focus = "11" },
                   { kind = "button", verb = "scroll_to", target = "12" },
                   { kind = "button", verb = "copy", from = "13" } } } } } } }
@@ -628,6 +633,30 @@ class LuaCoercionTest {
 
         // A plugin id is not a message, and neither is the feed an open points back to when it names no focus.
         assertEquals(setOf("5", "7", "8", "9", "11", "12", "13"), view.referencedIds())
+    }
+
+    @Test
+    fun `a document names every glyph its rows draw`() {
+        val view = document(
+            """
+            return { kind = "doc", title = "T", rows = {
+              { kind = "list", children = {
+                { kind = "icon", name = "asset:avatar.svg" },
+                { kind = "text", from = "7" },
+                { kind = "row", children = {
+                  { kind = "chip", text = "3", icon = "asset:reply.svg" },
+                  { kind = "button", verb = "copy", from = "13", icon = "asset:copy.svg", children = {
+                    { kind = "icon", name = "asset:deep.svg" }
+                  } }
+                } }
+              } }
+            } }
+            """
+        )
+
+        // Every name a node asks for, however deep it is nested, and nothing that is not art: a name missed
+        // here is a frame of the host's own glyph where the package's should have been.
+        assertEquals(setOf("avatar.svg", "copy.svg", "deep.svg", "reply.svg"), view.referencedIcons())
     }
 
     @Test
@@ -702,12 +731,12 @@ class LuaCoercionTest {
     fun `meta options arrive as the four kinds the app can draw`() {
         val options = declared(
             """
-            { key = "feed_lines", kind = "number",  label = "@string/opt_lines",
+            { key = "feed_lines", kind = "number",  label = { i18n = { en = "Lines", tr = "Satır" } },
               default = 5, min = 1, max = 40, integral = true },
-            { key = "show_media", kind = "boolean", label = "@string/opt_media", default = false },
+            { key = "show_media", kind = "boolean", label = "Media", default = false },
             { key = "feed_style", kind = "enum",    label = "Style", default = "lead",
-              choices = { { value = "lead" }, { value = "body", label = "@string/opt_body" } } },
-            { key = "note",       kind = "text",    label = "@string/opt_note", default = "hello" },
+              choices = { { value = "lead" }, { value = "body", label = "Body text" } } },
+            { key = "note",       kind = "text",    label = "Note", default = "hello" },
             """
         )
 
@@ -723,7 +752,7 @@ class LuaCoercionTest {
         )
 
         val lines = options[0] as PluginOption.Number
-        assertEquals(Text(TextRef.Res("opt_lines")), lines.label)
+        assertEquals(Text(TextRef.Localized(mapOf("en" to "Lines", "tr" to "Satır"))), lines.label)
         assertEquals(5.0, lines.default, 0.0)
         assertEquals(1.0, lines.min, 0.0)
         assertEquals(40.0, lines.max, 0.0)
@@ -736,7 +765,7 @@ class LuaCoercionTest {
         // A choice with no label of its own is named by the value the script reads, so nothing here is
         // text the app invented and the plugin never asked for.
         assertEquals(Text(TextRef.Literal("lead")), style.choices[0].label)
-        assertEquals(Text(TextRef.Res("opt_body")), style.choices[1].label)
+        assertEquals(Text(TextRef.Literal("Body text")), style.choices[1].label)
 
         assertEquals("hello", (options[3] as PluginOption.TextEntry).default)
     }
@@ -798,15 +827,16 @@ class LuaCoercionTest {
         assertEquals(100, manifest.order)
         assertEquals(true, manifest.enabledByDefault)
         assertEquals(LuaCoercion.API_VERSION, manifest.apiVersion)
-        assertEquals(IconRef.App(PluginIcons.DEFAULT), manifest.icon)
+        // A package that ships no vector declares none; the app's own placeholder is the renderer's choice.
+        assertNull(manifest.icon)
         assertEquals(emptyList<PluginOption>(), manifest.options)
         assertEquals(PluginHandler(MAIN_MODULE, "build_feed"), manifest.entries.feed)
         assertEquals(PluginHandler(MAIN_MODULE, "build_feed"), manifest.entries.detail)
     }
 
     @Test
-    fun `a manifest wears either the apps glyph or one the package ships`() {
-        fun declared(icon: String): IconRef {
+    fun `a manifest names a vector this package ships or declares none`() {
+        fun declared(icon: String): IconRef? {
             val harness = LuaPluginHarness(
                 manifest = """
                     return { id = "tester", title = "T", icon = $icon,
@@ -818,8 +848,7 @@ class LuaCoercionTest {
             return harness.manifest().icon
         }
 
-        assertEquals(IconRef.App("round_share_24"), declared("\"round_share_24\""))
-        assertEquals(IconRef.Plugin("thread.svg"), declared("\"asset:thread.svg\""))
+        assertEquals(IconRef("thread.svg"), declared("\"asset:thread.svg\""))
 
         fun rejected(icon: String): String {
             val harness = LuaPluginHarness(
@@ -834,12 +863,13 @@ class LuaCoercionTest {
             return (error as PluginError.InvalidManifest).reason
         }
 
-        // The prefix is the whole difference between the app's resources and the package's own files, so a
-        // name that spells neither — or spells one badly — is refused rather than drawn as a guess.
+        // The prefix is the whole difference between the package's own files and everything else, so a name
+        // that spells neither — or spells one badly — is refused rather than drawn as a guess.
         assertTrue(rejected("7").contains("must be an icon name"))
         assertTrue(rejected("\"asset:thread.png\"").contains("assets/<name>.svg"))
         assertTrue(rejected("\"asset:\"").contains("assets/<name>.svg"))
-        assertTrue(rejected("\"other/thread.svg\"").contains("not something the app can resolve"))
+        assertTrue(rejected("\"round_share_24\"").contains("must be 'asset:'"))
+        assertTrue(rejected("\"other/thread.svg\"").contains("must be 'asset:'"))
     }
 
     private fun assertInvalid(what: String, fragment: String, failure: () -> PluginError) {

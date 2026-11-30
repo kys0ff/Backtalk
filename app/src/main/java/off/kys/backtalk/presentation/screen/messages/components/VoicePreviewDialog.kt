@@ -141,7 +141,7 @@ fun VoicePreviewDialog(
                         modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
-                            painter=painterResource(R.drawable.round_close_24),
+                            painter = painterResource(R.drawable.round_close_24),
                             contentDescription = "Discard recording",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )

@@ -29,15 +29,14 @@ import off.kys.backtalk.plugin.registry.PackageLimits
 const val MAIN_MODULE = "main"
 
 /**
- * A real sandboxed runtime around a package built out of strings, in the shape the app ships and imports
- * plugins in: one `manifest.lua`, one module behind each entry, and whatever else a `require` names.
+ * A real sandboxed runtime around a package built out of strings, in the shape a package has: one
+ * `manifest.lua`, one module behind each entry, and whatever else a `require` names.
  */
 class LuaPluginHarness(
     pluginId: String = "tester",
     manifest: String? = null,
     module: String? = ENTRY_MODULE,
     extraModules: Map<String, String> = emptyMap(),
-    assets: Map<String, ByteArray> = emptyMap(),
     messages: List<PluginMessage>,
     limits: ApiLimits = ApiLimits(),
     instructionBudget: Long = ApiLimits.DEFAULT_INSTRUCTION_BUDGET,
@@ -50,13 +49,12 @@ class LuaPluginHarness(
                 put(PackageLimits.MANIFEST, (manifest ?: pluginManifest(pluginId)).toByteArray())
                 module?.let { put("$MAIN_MODULE.lua", it.toByteArray()) }
                 extraModules.forEach { (name, text) -> put("$name.lua", text.toByteArray()) }
-                assets.forEach { (name, bytes) -> put("${PackageLimits.ASSET_DIR}/$name", bytes) }
             }
         ),
         limits = limits,
         instructionBudget = instructionBudget,
         deadlineMillis = deadlineMillis
-    ).create(PluginSource.Bundled(pluginId, "plugins/$pluginId"))
+    ).create(PluginSource.Candidate(pluginId))
 
     val snapshot = JournalSnapshot(messages, revision = 1L, maxRows = limits.maxRows)
 
@@ -78,34 +76,6 @@ class LuaPluginHarness(
     fun detail(focusId: String): ViewDocument = created.buildDetail(snapshot, focusId, settings).value()
 
     fun manifest() = created.manifest
-
-    companion object {
-        /** A harness over a whole package, read from wherever it ships. */
-        fun fromPackage(
-            pluginId: String,
-            files: Map<String, String>,
-            messages: List<PluginMessage>,
-            answers: Map<String, OptionValue> = emptyMap(),
-            limits: ApiLimits = ApiLimits()
-        ): LuaPluginHarness {
-            val assetPrefix = "${PackageLimits.ASSET_DIR}/"
-            val modules = files.keys
-                .filter { it != PackageLimits.MANIFEST && !it.startsWith(assetPrefix) }
-                .associate { it.removeSuffix(".lua") to files.getValue(it) }
-            return LuaPluginHarness(
-                pluginId = pluginId,
-                manifest = files[PackageLimits.MANIFEST],
-                module = modules[MAIN_MODULE],
-                extraModules = modules.filterKeys { it != MAIN_MODULE },
-                assets = files.filterKeys { it.startsWith(assetPrefix) }
-                    .mapKeys { (name, _) -> name.removePrefix(assetPrefix) }
-                    .mapValues { (_, text) -> text.toByteArray() },
-                messages = messages,
-                answers = answers,
-                limits = limits
-            )
-        }
-    }
 }
 
 /** The manifest a generated package gets: both of its entries live in `main.lua`. */

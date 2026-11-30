@@ -25,12 +25,12 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * The words a plugin may pick, and exactly what each of them became in the app's own message rows.
+ * The words a plugin may pick, and the dimension or colour each of them stands for.
  *
  * Nothing here needs a screen: every rule in the renderer is a function from a token to a dimension or a
- * colour, so the look the threads package reproduces can be pinned where it is actually decided. A
- * semantic tree cannot carry a colour, which makes this the only place the colour half of parity is
- * provable — [ThreadsAppearanceTest] measures what these produce once Compose has laid it out.
+ * colour, so it can be pinned where it is actually decided. A semantic tree cannot carry a colour, which
+ * makes this the only place the colour half of the mapping is provable — the instrumented appearance test
+ * measures what these produce once Compose has laid them out on a real screen.
  */
 class DocumentTokenMappingTest {
 
@@ -135,10 +135,10 @@ class DocumentTokenMappingTest {
     }
 
     @Test
-    fun `every rung a threads row reads at`() {
+    fun `every rung a tier of text reads at`() {
         val type = Typography
 
-        // A feed post and a reply are the body voice; the head is display type and a quote reads small.
+        // Each tier has a voice of its own, and the size words step within it rather than across.
         assertEquals(type.bodyLarge, textStyleOf(TextTier.BODY, SizeToken.NORMAL, null, ToneToken.DEFAULT, type))
         assertEquals(type.bodyMedium, textStyleOf(TextTier.BODY, SizeToken.COMPACT, null, ToneToken.DEFAULT, type))
         assertEquals(type.headlineSmall, textStyleOf(TextTier.HEADLINE, SizeToken.NORMAL, null, ToneToken.DEFAULT, type))
@@ -146,7 +146,7 @@ class DocumentTokenMappingTest {
         assertEquals(type.bodySmall, textStyleOf(TextTier.CAPTION, SizeToken.NORMAL, null, ToneToken.DEFAULT, type))
         assertEquals(type.labelSmall, textStyleOf(TextTier.LABEL, SizeToken.COMPACT, null, ToneToken.DEFAULT, type))
 
-        // The words that carry an author line, and the count under a quote, at the weights they had.
+        // A weight word rides on top of the tier's own voice, in either direction.
         assertEquals(
             type.bodyLarge.copy(fontWeight = FontWeight.Bold),
             textStyleOf(TextTier.BODY, SizeToken.NORMAL, WeightToken.BOLD, ToneToken.DEFAULT, type)

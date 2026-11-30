@@ -5,14 +5,14 @@ import java.io.File
 
 /**
  * Reads plugin packages. Kept behind an interface so the engine and its tests never depend on Android:
- * unit tests use [MemoryPluginSourceReader], the app uses assets plus the private files directory.
+ * unit tests use [MemoryPluginSourceReader], the app uses the private files directory an import writes to.
  *
  * A module name and an asset name are the only path inputs, and both are validated here against
  * [PackageLimits], so reaching outside a package is not something a caller has to remember to guard.
  */
 interface PluginSourceReader {
 
-    /** Every package the app ships plus every package the user installed. */
+    /** Every package the user has imported. */
     fun sources(): List<PluginSource>
 
     /** The text of `manifest.lua`, or null when the package does not have a readable one. */
@@ -49,4 +49,11 @@ interface PluginSourceReader {
      * written; a false never leaves a half-written package behind.
      */
     fun installPackage(pluginId: String, files: Map<String, ByteArray>): Boolean
+
+    /**
+     * Takes a package off the disk for good. False when it would not delete; a name with nothing behind it
+     * is already removed, so that reports success. What the user imported to make the package is theirs and
+     * stays where it is, so a removal is always undoable by importing that file again.
+     */
+    fun uninstallPackage(pluginId: String): Boolean = false
 }

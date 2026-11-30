@@ -34,6 +34,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.File
 
 /**
  * The screen a user answers a plugin's questions on. Two rules hold it together: the rows are exactly
@@ -59,10 +60,10 @@ class PluginOptionsViewModelTest {
     )
     private val store = PluginOptionStore(preferences, ApiLimits())
 
-    private val toggle = PluginOption.Toggle("show_media", Text(TextRef.Res("opt_media")), default = true)
+    private val toggle = PluginOption.Toggle("show_media", Text(TextRef.Literal("Media")), default = true)
     private val lines = PluginOption.Number(
         key = "feed_lines",
-        label = Text(TextRef.Res("opt_lines")),
+        label = Text(TextRef.Literal("Lines")),
         default = 5.0,
         min = 1.0,
         max = 40.0,
@@ -70,7 +71,7 @@ class PluginOptionsViewModelTest {
     )
     private val style = PluginOption.Choice(
         key = "feed_style",
-        label = Text(TextRef.Res("opt_style")),
+        label = Text(TextRef.Literal("Style")),
         default = "body",
         choices = listOf(
             PluginOption.Choice.Alt("body", Text(TextRef.Literal("body"))),
@@ -96,7 +97,7 @@ class PluginOptionsViewModelTest {
         val state = screen().uiState.value
 
         assertEquals(declaration, state.options)
-        assertEquals(Text(TextRef.Res("threads_title")), state.title)
+        assertEquals(Text(TextRef.Literal("Threads")), state.title)
         assertFalse(state.isLoading)
         assertNull(state.error)
         declaration.forEach { option ->
@@ -162,11 +163,10 @@ class PluginOptionsViewModelTest {
     fun `a plugin that did not load is shown as broken rather than as having no options`() {
         coEvery { plugins.entry(PLUGIN) } returns PluginEntry(
             id = PLUGIN,
-            source = PluginSource.Bundled(PLUGIN, "plugins/$PLUGIN"),
+            source = PluginSource.Installed(PLUGIN, File("/tmp/plugins/$PLUGIN")),
             manifest = null,
             error = PluginError.NotFound(PLUGIN),
-            enabled = true,
-            isBundled = false
+            enabled = true
         )
 
         val state = screen().uiState.value
@@ -179,8 +179,8 @@ class PluginOptionsViewModelTest {
 
     private fun manifest(options: List<PluginOption>) = PluginManifest(
         id = PLUGIN,
-        title = Text(TextRef.Res("threads_title")),
-        icon = IconRef.App("round_thread_24px"),
+        title = Text(TextRef.Literal("Threads")),
+        icon = IconRef("thread.svg"),
         order = 10,
         enabledByDefault = true,
         apiVersion = LuaCoercion.API_VERSION,
@@ -194,11 +194,10 @@ class PluginOptionsViewModelTest {
 
     private fun entry(pluginId: String, options: List<PluginOption>) = PluginEntry(
         id = pluginId,
-        source = PluginSource.Bundled(pluginId, "plugins/$pluginId"),
+        source = PluginSource.Installed(pluginId, File("/tmp/plugins/$pluginId")),
         manifest = manifest(options),
         error = null,
-        enabled = true,
-        isBundled = true
+        enabled = true
     )
 
     private companion object {

@@ -1,7 +1,6 @@
 package off.kys.backtalk.presentation.screen.viewmode
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -66,6 +65,9 @@ class ViewModeScreen(
         val audioPlayer = koinInject<AudioPlayer>()
         val viewModel = koinViewModel<ViewModeViewModel>(parameters = { parametersOf(pluginId, focusId.orEmpty()) })
         val state by viewModel.uiState.collectAsStateWithLifecycle()
+        val modeTitle = documentString(state.title, state.messages)
+            .orEmpty()
+            .ifEmpty { pluginId }
 
         DisposableEffect(Unit) {
             onDispose { audioPlayer.stop() }
@@ -75,12 +77,7 @@ class ViewModeScreen(
             topBar = {
                 TopAppBar(
                     title = {
-                        Text(
-                            text = documentString(state.title, state.messages)
-                                .orEmpty()
-                                .ifEmpty { pluginId },
-                            maxLines = 1
-                        )
+                        Text(text = modeTitle, maxLines = 1)
                     },
                     navigationIcon = {
                         HintTooltip(stringResource(R.string.common_back)) {
@@ -104,12 +101,7 @@ class ViewModeScreen(
             when {
                 error != null -> PluginErrorBody(error, content)
 
-                document == null -> Box(
-                    modifier = content,
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(36.dp))
-                }
+                document == null -> PreparingBody(modeTitle, content)
 
                 else -> DocumentRenderer(
                     document = document,
@@ -127,6 +119,30 @@ class ViewModeScreen(
                 )
             }
         }
+    }
+}
+
+/**
+ * What a view mode shows until its first document is worth drawing: the plugin running, the rows it points
+ * at arriving, and the package's own glyphs being read so that no row has to be drawn twice.
+ */
+@Composable
+private fun PreparingBody(title: String, modifier: Modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        CircularProgressIndicator(modifier = Modifier.size(36.dp))
+        Text(
+            text = stringResource(R.string.plugin_preparing, title),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.outline,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 16.dp)
+        )
     }
 }
 

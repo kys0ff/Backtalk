@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
 data class PluginManifest(
     val id: String,
     val title: Text,
-    val icon: IconRef,
+    val icon: IconRef?,
     val order: Int,
     val enabledByDefault: Boolean,
     val apiVersion: Int,

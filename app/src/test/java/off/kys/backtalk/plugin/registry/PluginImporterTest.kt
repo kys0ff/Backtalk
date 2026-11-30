@@ -20,15 +20,11 @@ import java.io.File
  */
 class PluginImporterTest {
 
-    private class Reader(
-        private val bundled: Set<String> = emptySet(),
-        private val writable: Boolean = true
-    ) : PluginSourceReader {
+    private class Reader(private val writable: Boolean = true) : PluginSourceReader {
         val installed = LinkedHashMap<String, Map<String, ByteArray>>()
 
         override fun sources(): List<PluginSource> =
-            bundled.map { PluginSource.Bundled(it, "plugins/$it") } +
-                installed.keys.map { PluginSource.Installed(it, File(userDirectory(), it)) }
+            installed.keys.map { PluginSource.Installed(it, File(userDirectory(), it)) }
 
         override fun readManifest(source: PluginSource): String? =
             installed[source.pluginId]?.get(PackageLimits.MANIFEST)?.decodeToString()
@@ -53,8 +49,8 @@ class PluginImporterTest {
         }
     }
 
-    private class Fixture(bundled: Set<String> = emptySet(), writable: Boolean = true) {
-        val reader = Reader(bundled, writable)
+    private class Fixture(writable: Boolean = true) {
+        val reader = Reader(writable)
         val repository: PluginRepository = mockk(relaxed = true)
         val importer = PluginImporter(reader, LuaRuntimeFactory(reader, ApiLimits()), repository)
     }
@@ -71,7 +67,7 @@ class PluginImporterTest {
 
         val outcome = fixture.importer.importPackage("Some Random Name.zip", archive)
 
-        assertEquals(PluginImporter.Outcome.Imported("my_modes", replacesBundled = false), outcome)
+        assertEquals(PluginImporter.Outcome.Imported("my_modes", replaced = false), outcome)
         val written = requireNotNull(fixture.reader.installed["my_modes"])
         assertEquals(
             setOf("manifest.lua", "feed.lua", "detail.lua", "assets/thread.svg"),
@@ -81,19 +77,18 @@ class PluginImporterTest {
     }
 
     @Test
-    fun `importing over a bundled package says so`() = runTest {
-        val fixture = Fixture(bundled = setOf("threads"))
-
-        val outcome = fixture.importer.importPackage(
-            "threads.zip",
-            zipOf(
-                "manifest.lua" to manifest(pluginId = "threads", title = "My threads"),
-                "feed.lua" to DRAWING,
-                "detail.lua" to DRAWING
-            )
+    fun `a package imported over an earlier one of the same id says it replaced it`() = runTest {
+        val fixture = Fixture()
+        val archive = zipOf(
+            "manifest.lua" to manifest(pluginId = "my_modes"),
+            "feed.lua" to DRAWING,
+            "detail.lua" to DRAWING
         )
 
-        assertEquals(PluginImporter.Outcome.Imported("threads", replacesBundled = true), outcome)
+        fixture.importer.importPackage("first.zip", archive)
+        val second = fixture.importer.importPackage("second.zip", archive)
+
+        assertEquals(PluginImporter.Outcome.Imported("my_modes", replaced = true), second)
     }
 
     @Test
@@ -207,9 +202,64 @@ class PluginImporterTest {
         verify(exactly = 1) { fixture.repository.refresh() }
     }
 
-    private fun manifest(pluginId: String, title: String = "My modes") = """
+    @Test
+    fun `a package whose menu glyph it does not ship is refused and nothing is written`() = runTest {
+        val fixture = Fixture()
+
+        val outcome = fixture.importer.importPackage(
+            "artless.zip",
+            zipOf(
+                "manifest.lua" to manifest(pluginId = "artless", icon = "nope.svg"),
+                "feed.lua" to DRAWING,
+                "detail.lua" to DRAWING
+            )
+        )
+
+        val error = (outcome as PluginImporter.Outcome.Refused).error
+        assertTrue("expected a manifest error, got $error", error is PluginError.InvalidManifest)
+        assertTrue("a refusal has to name the file: $error", "$error".contains("assets/nope.svg"))
+        assertTrue(fixture.reader.installed.isEmpty())
+        verify(exactly = 0) { fixture.repository.refresh() }
+    }
+
+    @Test
+    fun `a package that ships its own menu glyph imports`() = runTest {
+        val fixture = Fixture()
+
+        val outcome = fixture.importer.importPackage(
+            "wearing.zip",
+            zipOf(
+                "manifest.lua" to manifest(pluginId = "wearing", icon = "thread.svg"),
+                "feed.lua" to DRAWING,
+                "detail.lua" to DRAWING,
+                "assets/thread.svg" to "<svg/>"
+            )
+        )
+
+        assertEquals(PluginImporter.Outcome.Imported("wearing", replaced = false), outcome)
+        assertEquals("<svg/>", fixture.reader.installed["wearing"]?.get("assets/thread.svg")?.decodeToString())
+    }
+
+    @Test
+    fun `a package that ships no glyph wears the placeholder and imports`() = runTest {
+        val fixture = Fixture()
+
+        val outcome = fixture.importer.importPackage(
+            "plain.zip",
+            zipOf(
+                "manifest.lua" to manifest(pluginId = "plain"),
+                "feed.lua" to DRAWING,
+                "detail.lua" to DRAWING
+            )
+        )
+
+        assertEquals(PluginImporter.Outcome.Imported("plain", replaced = false), outcome)
+    }
+
+    private fun manifest(pluginId: String, title: String = "My modes", icon: String? = null) = """
         return {
           id = "$pluginId", title = "$title", apiVersion = ${LuaCoercion.API_VERSION},
+          ${icon?.let { "icon = \"asset:$it\"," }.orEmpty()}
           entries = { feed = { module = "feed", handler = "build" },
                       detail = { module = "detail", handler = "build" } }
         }

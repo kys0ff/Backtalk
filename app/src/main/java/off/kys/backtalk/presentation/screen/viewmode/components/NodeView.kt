@@ -266,8 +266,10 @@ private fun ButtonNode(
 }
 
 /**
- * A button with nothing in it is an icon action. Left unstyled it is the action bar of a row, drawn exactly
+ * A button with nothing in it is an action. Left unstyled it is the action bar of a row, drawn exactly
  * as the renderer drew it before nodes existed; a button that names a surface becomes a real pill instead.
+ * A plugin ships its own art, so an action with no `icon` is its word alone — and one with neither a word
+ * nor a glyph is nothing at all, which the renderer leaves out rather than drawing a hole in the row.
  */
 @Composable
 private fun IconButton(
@@ -279,8 +281,9 @@ private fun IconButton(
 ) {
     val styled = node.style.surface != SurfaceToken.NONE || node.style.shape != ShapeToken.ROUNDED ||
         node.style.tone != ToneToken.DEFAULT
-    val painter = documentPainter(node.icon, actions.pluginId, iconFallback(node.action))
+    val painter = node.icon?.let { documentPainter(it, actions.pluginId, iconFallback(node.action)) }
     if (!styled) {
+        if (painter == null && label.isEmpty()) return
         ActionIcon(painter, label, click)
         return
     }
@@ -295,12 +298,14 @@ private fun IconButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(drawn.gap)
     ) {
-        Icon(
-            painter = painter,
-            contentDescription = null,
-            modifier = Modifier.size(drawn.glyphSize),
-            tint = drawn.contentColor
-        )
+        painter?.let {
+            Icon(
+                painter = it,
+                contentDescription = null,
+                modifier = Modifier.size(drawn.glyphSize),
+                tint = drawn.contentColor
+            )
+        }
         if (label.isNotEmpty()) {
             Text(
                 text = label,
@@ -385,7 +390,7 @@ private fun ChipNode(
     val label = documentString(node.label, messages)
     if (label.isNullOrEmpty() && node.icon == null) return
     val drawn = nodeStyle(node.style)
-    val painter = documentPainter(node.icon, actions.pluginId, PluginIconFallback)
+    val painter = node.icon?.let { documentPainter(it, actions.pluginId, PluginIconFallback) }
     // A chip reads as a highlight rather than as text, so its unstyled voice is the accent.
     val tint = if (node.style.tone == ToneToken.DEFAULT) MaterialTheme.colorScheme.primary
     else drawn.contentColor
@@ -396,9 +401,9 @@ private fun ChipNode(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(drawn.gap)
         ) {
-            node.icon?.let { _ ->
+            painter?.let {
                 Icon(
-                    painter = painter,
+                    painter = it,
                     contentDescription = null,
                     modifier = Modifier.size(12.dp),
                     tint = tint
@@ -593,6 +598,10 @@ private fun displayMessageText(sourceId: String, messages: Map<String, MessageEn
     return if ((hasImages || hasVoice) && captions.isRestricted(text)) "" else text
 }
 
+/**
+ * The app's own glyph for a verb, standing in when a package names a vector it never shipped. The plugin
+ * did not pick this drawable — the renderer is covering for a missing file — so no script can reach it.
+ */
 private fun iconFallback(action: HostAction): Int = when (action) {
     is HostAction.Copy -> R.drawable.round_content_copy_24
     is HostAction.Share -> R.drawable.round_share_24

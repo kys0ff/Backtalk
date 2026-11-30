@@ -2,7 +2,6 @@ package off.kys.backtalk.plugin
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.content.res.AssetManager
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -49,32 +48,22 @@ class PluginGraphTest {
         every { getString(any(), any()) } answers { secondArg() }
     }
 
-    private val assets = mockk<AssetManager> {
-        every { list(any()) } answers {
-            when (val path = firstArg<String>()) {
-                "plugins" -> arrayOf(PLUGIN, "notes.md")
-                "plugins/$PLUGIN" -> PLUGIN_PACKAGE.keys.toTypedArray()
-                else -> arrayOf()
-            }
-        }
-        every { open(any()) } answers {
-            val file = firstArg<String>().removePrefix("plugins/$PLUGIN/")
-            ByteArrayInputStream(PLUGIN_PACKAGE.getValue(file).toByteArray())
-        }
-    }
+    private val packageRoot = File("build/plugin-graph-test-files")
 
     private val context = mockk<Context> {
         every { getSharedPreferences(any(), any()) } returns preferences
-        every { assets } returns this@PluginGraphTest.assets
-        // Imported plugins are read off the filesystem; pointing at a directory that is not there is how
-        // this test says the user has imported nothing.
-        every { filesDir } returns File("build/plugin-graph-test-files")
+        every { filesDir } returns packageRoot
     }
 
     private lateinit var koin: Koin
 
     @Before
     fun setUp() {
+        // Packages are read off the filesystem, so this test's package is written where the graph looks.
+        packageRoot.deleteRecursively()
+        val directory = File(packageRoot, "plugins/$PLUGIN").apply { mkdirs() }
+        PLUGIN_PACKAGE.forEach { (name, text) -> File(directory, name).writeText(text) }
+
         // A view model's scope is on the main dispatcher, which only exists in a test once it is set.
         Dispatchers.setMain(UnconfinedTestDispatcher())
         koin = startKoin {
@@ -87,6 +76,7 @@ class PluginGraphTest {
     fun tearDown() {
         stopKoin()
         Dispatchers.resetMain()
+        packageRoot.deleteRecursively()
     }
 
     @Test

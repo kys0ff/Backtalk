@@ -44,8 +44,9 @@ class PluginManifestStoreTest {
     fun `a declaration comes back as every part of itself`() {
         store.write(PLUGIN, FINGERPRINT, manifest)
 
-        // Options, arguments and both icon kinds are what a menu and a settings screen read, so a harvest
-        // that lost any of them would show a plugin that is not the one that was installed.
+        // Options, arguments, both kinds of label and the vector a package ships for itself are what a menu
+        // and a settings screen read, so a harvest that lost any of them would show a plugin that is not the
+        // one that was installed.
         assertEquals(manifest, store.read(PLUGIN, FINGERPRINT))
     }
 
@@ -114,10 +115,10 @@ class PluginManifestStoreTest {
         val manifest = PluginManifest(
             id = PLUGIN,
             title = Text(
-                TextRef.Res("threads_title"),
+                TextRef.Localized(mapOf("en" to "Threads", "ar" to "محادثات")),
                 listOf(TextArg.Literal("x"), TextArg.Number(3), TextArg.Timestamp("1", DateStyle.FULL))
             ),
-            icon = IconRef.Plugin("thread.svg"),
+            icon = IconRef("thread.svg"),
             order = 7,
             enabledByDefault = false,
             apiVersion = LuaCoercion.API_VERSION,
@@ -141,7 +142,7 @@ class PluginManifestStoreTest {
                     label = Text(TextRef.Literal("Style")),
                     default = "body",
                     choices = listOf(
-                        PluginOption.Choice.Alt("body", Text(TextRef.Res("plugin_style_body")))
+                        PluginOption.Choice.Alt("body", Text(TextRef.Literal("Body text")))
                     )
                 ),
                 PluginOption.TextEntry("note", Text(TextRef.Literal("Note")), default = "hello")

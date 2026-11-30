@@ -31,7 +31,6 @@ import off.kys.backtalk.plugin.model.PlaceToken
 import off.kys.backtalk.plugin.model.PluginEntries
 import off.kys.backtalk.plugin.model.PluginError
 import off.kys.backtalk.plugin.model.PluginHandler
-import off.kys.backtalk.plugin.model.PluginIcons
 import off.kys.backtalk.plugin.model.PluginManifest
 import off.kys.backtalk.plugin.model.PluginOption
 import off.kys.backtalk.plugin.model.RuleOrientation
@@ -68,7 +67,6 @@ object LuaCoercion {
     private const val MAX_ARGS = 4
 
     private val ID_PATTERN = Regex("[a-z0-9][a-z0-9_-]{0,39}")
-    private val RESOURCE_KEY = Regex("[A-Za-z][A-Za-z0-9_]{0,63}")
     private val OPTION_KEY = Regex("[a-z][a-z0-9_]{0,31}")
     private val HANDLER_NAME = Regex("[a-zA-Z_][a-zA-Z0-9_]{0,31}")
     private val NODE_KEY = Regex("[a-z][a-z0-9_-]{0,31}")
@@ -117,8 +115,8 @@ object LuaCoercion {
             return invalid("id '$id' does not match '$pluginId'")
         }
 
-        // A menu label may name a string resource, be a literal, or carry the plugin's own
-        // translations, so it is read with the same care as the text of a document.
+        // A menu label is either the text a package wrote or its own table of translations, so it is read
+        // with the same care as the text of a document.
         val reader = Reader(id, limits)
         return try {
             PluginResult.Success(
@@ -389,7 +387,7 @@ object LuaCoercion {
                         sticky = false,
                         action = action,
                         label = table.textOrNull("label"),
-                        icon = table.get("icon").icon("icon", action),
+                        icon = table.get("icon").icon("icon"),
                         children = childrenOf(children, Parent.INLINE, depth, spanMax, limits.maxChildren)
                     )
                 }
@@ -409,7 +407,7 @@ object LuaCoercion {
                     style = style,
                     sticky = false,
                     label = table.textOrNull("text"),
-                    icon = table.get("icon").icon("icon", null)
+                    icon = table.get("icon").icon("icon")
                 )
 
                 "marker" -> NodeMarker(
@@ -537,47 +535,44 @@ object LuaCoercion {
         }
 
         /**
-         * An icon name, either one of the app's own drawables or `asset:` plus a vector this package ships.
-         * A plugin asset keeps only its name: the renderer resolves it against the package that produced
-         * the document, so no plugin can point into another one's files.
+         * An icon: `asset:` plus a vector this package ships. A plugin names nothing else — not one of the
+         * app's drawables, and no glyph for a verb it did not choose to draw — so an absent `icon` is an
+         * action with a label and no art. A plugin asset keeps only its name: the renderer resolves it
+         * against the package that produced the document, so no plugin can point into another one's files.
          */
-        private fun LuaValue.icon(field: String, action: HostAction?): IconRef? = when {
+        private fun LuaValue.icon(field: String): IconRef? = when {
             isWord() -> iconRef(tojstring())
-            isnil() -> action?.let { iconRef(defaultIconFor(it)) }
+            isnil() -> null
             else -> invalid("'$field' must be an icon name")
-        }
-
-        private fun defaultIconFor(action: HostAction): String = when (action) {
-            is HostAction.Copy -> PluginIcons.COPY
-            is HostAction.Share -> PluginIcons.SHARE
-            is HostAction.Open -> PluginIcons.CHAT
-            is HostAction.ScrollTo -> PluginIcons.SCROLL
-            HostAction.Inert -> PluginIcons.CHAT
         }
 
         /**
          * The glyph a package wears in the chat menu. It is spelled exactly like a node's `icon`, so the
-         * menu can show art the plugin shipped without the renderer learning a second naming rule.
+         * menu can show art the plugin shipped. A package that ships none wears the app's own placeholder,
+         * which is the app drawing its own list rather than a plugin naming one of the app's drawables.
          */
-        fun manifestIcon(value: LuaValue): IconRef = value.icon("icon", null)
-            ?: IconRef.App(PluginIcons.DEFAULT)
+        fun manifestIcon(value: LuaValue): IconRef? = value.icon("icon")
 
         /** The name an `icon` node draws, which is the whole reason the node exists. */
         private fun iconName(table: LuaTable): IconRef =
             table.get("name").takeIf { it.isWord() }?.tojstring()?.let(::iconRef)
-                ?: invalid("an icon needs a 'name' the app or this package can resolve")
+                ?: invalid("an icon needs a 'name' this package ships as assets/<name>.svg")
 
-        private fun iconRef(raw: String): IconRef = when {
-            raw.startsWith(ASSET_PREFIX) -> {
-                val name = raw.removePrefix(ASSET_PREFIX)
-                if (!name.matches(PackageLimits.ASSET_NAME)) {
-                    invalid("asset icon '$raw' must name a file this package ships as assets/<name>.svg")
-                }
-                IconRef.Plugin(name)
+        /**
+         * Whether a name is spelled like a plugin asset. Nothing here asks whether the package actually
+         * holds that file: a manifest's glyph is proven by the importer, which still has the whole archive,
+         * while a node's glyph is not chosen until a journal has been read, so the renderer's placeholder is
+         * the only answer available for it.
+         */
+        private fun iconRef(raw: String): IconRef {
+            if (!raw.startsWith(ASSET_PREFIX)) {
+                invalid("icon '$raw' must be 'asset:' plus a vector this package ships itself")
             }
-
-            !raw.matches(RESOURCE_KEY) -> invalid("icon name '$raw' is not something the app can resolve")
-            else -> IconRef.App(raw)
+            val name = raw.removePrefix(ASSET_PREFIX)
+            if (!name.matches(PackageLimits.ASSET_NAME)) {
+                invalid("asset icon '$raw' must name a file this package ships as assets/<name>.svg")
+            }
+            return IconRef(name)
         }
 
         // ---- style -------------------------------------------------------
@@ -755,15 +750,20 @@ object LuaCoercion {
             return TextRef.Localized(entries)
         }
 
-        /** Labels are either app string resources or the plugin's own text. */
-        private fun textRef(raw: String): TextRef =
+        /**
+         * A package's own words, or nothing at all: the app's string table is not a plugin's to name. A
+         * label is either plain text or an `i18n` table of one string per language, which the renderer
+         * reads in the user's locale.
+         */
+        private fun textRef(raw: String): TextRef {
             if (raw.startsWith(RESOURCE_PREFIX)) {
-                val key = raw.removePrefix(RESOURCE_PREFIX)
-                if (!key.matches(RESOURCE_KEY)) invalid("bad string key '$raw'")
-                TextRef.Res(key)
-            } else {
-                TextRef.Literal(raw)
+                invalid(
+                    "'$raw' names the app's own strings, which a plugin cannot reach — " +
+                        "write the text itself, or a table of i18n translations"
+                )
             }
+            return TextRef.Literal(raw)
+        }
 
         // ---- plumbing ----------------------------------------------------
 

@@ -25,7 +25,7 @@ class PluginRepository(
     private val preferences: BacktalkPreferences
 ) {
 
-    /** Every plugin, bundled and installed, in the order the menu should show them. */
+    /** Every package the user imported, in the order the menu should show them. */
     suspend fun entries(): List<PluginEntry> = withContext(Dispatchers.IO) {
         val order = decode(preferences.pluginOrder)
         val found = sources.sources()
@@ -76,6 +76,15 @@ class PluginRepository(
         preferences.pluginOrder = encode(ids)
     }
 
+    /**
+     * Takes a package out of the list for good. What the user imported to make it is theirs and stays where
+     * it is, so a removal is always undoable by importing that file again — and the next [entries] drops
+     * the declaration cached from its bytes along with the answers it asked for.
+     */
+    suspend fun uninstall(pluginId: String): Boolean = withContext(Dispatchers.IO) {
+        sources.uninstallPackage(pluginId)
+    }
+
     /** Drops cached manifests, e.g. right after an import writes a new file. */
     fun refresh() {
         indexer.invalidate()
@@ -91,8 +100,7 @@ class PluginRepository(
             source = source,
             manifest = manifest,
             error = outcome.errorOrNull,
-            enabled = manifest != null && isEnabled(manifest),
-            isBundled = source is PluginSource.Bundled
+            enabled = manifest != null && isEnabled(manifest)
         )
         return (if (listed >= 0) listed else order.size + declared) to entry
     }

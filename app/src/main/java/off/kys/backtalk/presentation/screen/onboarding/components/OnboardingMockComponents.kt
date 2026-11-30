@@ -58,7 +58,6 @@ import off.kys.backtalk.plugin.model.NodeRow
 import off.kys.backtalk.plugin.model.NodeStyle
 import off.kys.backtalk.plugin.model.NodeText
 import off.kys.backtalk.plugin.model.OpenTarget
-import off.kys.backtalk.plugin.model.PluginIcons
 import off.kys.backtalk.plugin.model.ShapeToken
 import off.kys.backtalk.plugin.model.SpacingToken
 import off.kys.backtalk.plugin.model.SurfaceToken
@@ -215,9 +214,29 @@ fun VoiceMock() {
     }
 }
 
+/**
+ * The words the preview row speaks. This is onboarding chrome rather than a plugin's output, so the app
+ * writes them itself and hands the renderer plain text — the same route a package takes now that it carries
+ * its own translations instead of borrowing the app's.
+ */
+private class MockViewModeWords(
+    val you: String,
+    val atYouTimestamp: String,
+    val repliesCount: String,
+    val copy: String,
+    val share: String
+)
+
 /** The alternative-reading page: the plugin renderer drawing a canned document, with no VM involved. */
 @Composable
 fun ViewModesMock() {
+    val words = MockViewModeWords(
+        you = stringResource(R.string.chat_you),
+        atYouTimestamp = stringResource(R.string.onboarding_mock_at_you_timestamp),
+        repliesCount = stringResource(R.string.onboarding_mock_replies_count),
+        copy = stringResource(R.string.common_copy),
+        share = stringResource(R.string.common_share)
+    )
     Box(
         modifier = Modifier
             .height(320.dp)
@@ -225,8 +244,10 @@ fun ViewModesMock() {
         contentAlignment = Alignment.Center
     ) {
         DocumentRenderer(
-            document = remember { viewModesMockDocument() },
-            pluginId = "threads",
+            document = remember(words) { viewModesMockDocument(words) },
+            // No package stands behind this id: the preview is the renderer drawing a document the app
+            // wrote itself, which is what a view mode gets when it ships no art of its own.
+            pluginId = PREVIEW_PLUGIN,
             messages = mapOf("1" to OnboardingMocks.message1),
             onOpen = {},
             onCopy = {},
@@ -236,7 +257,9 @@ fun ViewModesMock() {
     }
 }
 
-private fun viewModesMockDocument() = ViewDocument(
+private const val PREVIEW_PLUGIN = "preview"
+
+private fun viewModesMockDocument(words: MockViewModeWords) = ViewDocument(
     title = null,
     emptyText = null,
     rows = listOf(
@@ -245,14 +268,14 @@ private fun viewModesMockDocument() = ViewDocument(
             style = NodeStyle(gap = SpacingToken.NORMAL),
             sticky = false,
             title = null,
-            children = listOf(mockThreadCard())
+            children = listOf(mockThreadCard(words))
         )
     )
 )
 
-/** The shape the shipped Threads view mode builds out of primitives: a row that frames itself, with an
- * avatar, the post and a bar of verbs in it. */
-private fun mockThreadCard() = NodeCard(
+/** The shape a view mode row is made of: a box that frames itself, with an avatar, the post and a bar of
+ * verbs inside it — the primitives a package composes, with no package composing them. */
+private fun mockThreadCard(words: MockViewModeWords) = NodeCard(
     key = null,
     style = NodeStyle(
         gap = SpacingToken.NORMAL,
@@ -263,7 +286,7 @@ private fun mockThreadCard() = NodeCard(
     ),
     sticky = false,
     divider = DividerToken.HAIRLINE,
-    action = HostAction.Open(OpenTarget(pluginId = "threads", focusId = "1")),
+    action = HostAction.Open(OpenTarget(pluginId = PREVIEW_PLUGIN, focusId = "1")),
     children = listOf(
         NodeRow(
             key = null,
@@ -278,7 +301,8 @@ private fun mockThreadCard() = NodeCard(
                         pad = SpacingToken.NORMAL
                     ),
                     sticky = false,
-                    name = IconRef.App(PluginIcons.PERSON)
+                    // A name nothing ships, so the app's own placeholder stands in for the disc.
+                    name = IconRef("avatar.svg")
                 ),
                 NodeColumn(
                     key = null,
@@ -286,13 +310,13 @@ private fun mockThreadCard() = NodeCard(
                     sticky = false,
                     children = listOf(
                         mockLabel(
-                            text = DocumentText(TextRef.Res("threads_you")),
+                            text = DocumentText(TextRef.Literal(words.you)),
                             tier = TextTier.BODY,
                             tone = ToneToken.EMPHASIZED
                         ),
                         mockLabel(
                             text = DocumentText(
-                                ref = TextRef.Res("threads_at_you_timestamp"),
+                                ref = TextRef.Literal(words.atYouTimestamp),
                                 args = listOf(TextArg.Timestamp(sourceId = "1", style = DateStyle.DATE))
                             ),
                             tier = TextTier.CAPTION,
@@ -315,22 +339,19 @@ private fun mockThreadCard() = NodeCard(
             sticky = false,
             children = listOf(
                 mockAction(
-                    icon = PluginIcons.CHAT,
                     action = HostAction.Inert,
                     text = DocumentText(
-                        ref = TextRef.Res("threads_replies_count"),
+                        ref = TextRef.Literal(words.repliesCount),
                         args = listOf(TextArg.Number(value = 1L))
                     )
                 ),
                 mockAction(
-                    icon = PluginIcons.COPY,
                     action = HostAction.Copy(sourceId = "1"),
-                    text = DocumentText(TextRef.Res("common_copy"))
+                    text = DocumentText(TextRef.Literal(words.copy))
                 ),
                 mockAction(
-                    icon = PluginIcons.SHARE,
                     action = HostAction.Share(sourceId = "1"),
-                    text = DocumentText(TextRef.Res("common_share"))
+                    text = DocumentText(TextRef.Literal(words.share))
                 )
             )
         )
@@ -345,13 +366,13 @@ private fun mockLabel(text: DocumentText, tier: TextTier, tone: ToneToken) = Nod
     value = TextContent.Static(text = text, maxLines = 1)
 )
 
-private fun mockAction(icon: String, action: HostAction, text: DocumentText) = NodeButton(
+private fun mockAction(action: HostAction, text: DocumentText) = NodeButton(
     key = null,
     style = NodeStyle(gap = SpacingToken.TIGHT),
     sticky = false,
     action = action,
     label = text,
-    icon = IconRef.App(icon),
+    icon = null,
     children = emptyList()
 )
 

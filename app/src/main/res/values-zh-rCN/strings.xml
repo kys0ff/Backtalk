@@ -219,8 +219,10 @@
     <string name="onboarding_get_started">开始使用</string>
     <string name="onboarding_messaging_desc">在熟悉的聊天界面中组织你的想法、任务和链接。</string>
     <string name="onboarding_messaging_title">给自己发消息</string>
+    <string name="onboarding_mock_at_you_timestamp">\@你 · %1$s</string>
     <string name="onboarding_mock_message_1">你好自己！今天应该记得多喝水。</string>
     <string name="onboarding_mock_message_2">好主意。保持水分！💧</string>
+    <string name="onboarding_mock_replies_count">回复 · %1$d</string>
     <string name="onboarding_mock_reminder">长按发送按钮来计划像这样的一条提醒！</string>
     <string name="onboarding_mock_voice_path" translatable="false">mock_path</string>
     <string name="onboarding_next">下一步</string>
@@ -255,8 +257,8 @@
     <string name="onboarding_skip">跳过</string>
     <string name="onboarding_sync_desc">通过手动或自动备份保护你的数据安全。在同一 Wi-Fi 下的设备间同步。</string>
     <string name="onboarding_sync_title">同步与备份</string>
-    <string name="onboarding_threads_desc">保持对话有序。回复任何消息以开启专注的想法线程。</string>
-    <string name="onboarding_threads_title">线程与回复</string>
+    <string name="onboarding_view_modes_desc">用另一种方式阅读你的记录。导入一个视图模式包，它会用自己的文字和图形重新排列你的消息。</string>
+    <string name="onboarding_view_modes_title">视图模式</string>
     <string name="onboarding_voice_desc">使用内置语音消息和波形随时记录快速想法。</string>
     <string name="onboarding_voice_title">语音笔记</string>
     <string name="onboarding_welcome_desc">你的私密、本地优先的笔记与消息应用。所有数据均保留在你的设备上。</string>
@@ -282,12 +284,16 @@
     <string name="plugin_error_script">视图模式运行出错并已停止</string>
     <string name="plugin_error_too_large">显示的项目过多</string>
     <string name="plugin_error_unreadable">无法读取视图模式包</string>
+    <string name="plugin_error_with_reason">%1$s — %2$s</string>
     <string name="plugin_import">导入视图模式</string>
     <string name="plugin_import_failed">无法保存该视图模式</string>
-    <string name="plugin_import_replaced">你的包已替换内置的视图模式</string>
+    <string name="plugin_import_progress">正在检查 %1$s…</string>
+    <string name="plugin_import_retry">重试</string>
     <string name="plugin_import_success">已导入视图模式</string>
     <string name="plugin_import_too_large">文件过大，无法作为视图模式</string>
     <string name="plugin_import_unreadable">无法读取该文件</string>
+    <string name="plugin_import_updated">已更新视图模式</string>
+    <string name="plugin_list_hint">长按视图模式即可将其移除。</string>
     <string name="plugin_move_down">下移</string>
     <string name="plugin_move_up">上移</string>
     <string name="plugin_option_empty">未设置</string>
@@ -299,9 +305,13 @@
     <string name="plugin_options_desc">这个视图模式交由你决定的事项。它只能读取你的回答，永远无法修改。</string>
     <string name="plugin_options_none">此视图模式没有需要设置的选项。</string>
     <string name="plugin_options_reset">恢复默认</string>
-    <string name="plugin_settings_desc">视图模式是一个由 Lua 文件组成的包，它读取你的消息，并用应用自身使用的文本、图标和按钮重新排布它们。它决定内容放在哪里，你决定它们看起来如何，因为屏幕上的每个尺寸和颜色都由应用掌握。它仅在你查看时运行，无法修改你写下的内容。</string>
-    <string name="plugin_source_bundled">随 Backtalk 附带</string>
-    <string name="plugin_source_installed">由你导入</string>
+    <string name="plugin_preparing">正在准备 %1$s</string>
+    <string name="plugin_remove">移除</string>
+    <string name="plugin_remove_failed">无法移除该视图模式</string>
+    <string name="plugin_remove_message">「%1$s」将从你的菜单中移除。你导入它所用的文件仍留在设备上，随时可以再次添加。</string>
+    <string name="plugin_remove_title">移除此视图模式？</string>
+    <string name="plugin_removed">已移除视图模式</string>
+    <string name="plugin_settings_desc">视图模式是一个由 Lua 文件组成的包，它读取你的消息，并用应用自身使用的文本、图标和按钮重新排布它们。它的文字和图形随包一起提供；它决定内容放在哪里，你决定它们看起来如何，因为屏幕上的每个尺寸和颜色都由应用掌握。它仅在你查看时运行，无法修改你写下的内容。</string>
     <!-- Reminder -->
     <string name="reminder_message_1">今天过得怎么样？花点时间跟自己聊聊。</string>
     <string name="reminder_message_10">反思一下你今天取得的一个小进步。</string>
@@ -492,19 +502,6 @@
     <string name="theme_dark">深色</string>
     <string name="theme_light">浅色</string>
     <string name="theme_system">系统默认</string>
-    <!-- Threads -->
-    <string name="threads_at_you">\@你</string>
-    <string name="threads_at_you_timestamp">\@你 · %1$s</string>
-    <string name="threads_empty">未发现线程</string>
-    <string name="threads_option_feed_lines">每条对话的文本行数</string>
-    <string name="threads_option_feed_style">列表中的文本样式</string>
-    <string name="threads_option_feed_style_body">正文</string>
-    <string name="threads_option_feed_style_caption">说明文字</string>
-    <string name="threads_option_feed_style_lead">导语</string>
-    <string name="threads_option_show_media">在列表中显示媒体</string>
-    <string name="threads_replies_count">回复 · %1$d</string>
-    <string name="threads_title">线程</string>
-    <string name="threads_you">你</string>
     <!-- Time -->
     <string name="time_format_12h">12 小时制</string>
     <string name="time_format_24h">24 小时制</string>

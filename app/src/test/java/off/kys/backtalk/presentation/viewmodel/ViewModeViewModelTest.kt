@@ -2,6 +2,7 @@ package off.kys.backtalk.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -9,10 +10,12 @@ import io.mockk.runs
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import off.kys.backtalk.common.Constants
 import off.kys.backtalk.data.local.entity.MessageEntity
 import off.kys.backtalk.domain.use_case_bundle.MessagesUseCases
@@ -22,6 +25,7 @@ import off.kys.backtalk.plugin.engine.PluginResult
 import off.kys.backtalk.plugin.engine.PluginRuntime
 import off.kys.backtalk.plugin.model.IconRef
 import off.kys.backtalk.plugin.model.NodeList
+import off.kys.backtalk.plugin.model.NodeIcon
 import off.kys.backtalk.plugin.model.NodeStyle
 import off.kys.backtalk.plugin.model.NodeText
 import off.kys.backtalk.plugin.model.OptionValue
@@ -29,7 +33,6 @@ import off.kys.backtalk.plugin.model.PluginEntries
 import off.kys.backtalk.plugin.model.PluginEntry
 import off.kys.backtalk.plugin.model.PluginError
 import off.kys.backtalk.plugin.model.PluginHandler
-import off.kys.backtalk.plugin.model.PluginIcons
 import off.kys.backtalk.plugin.model.PluginManifest
 import off.kys.backtalk.plugin.model.PluginSettings
 import off.kys.backtalk.plugin.model.PluginSource
@@ -40,6 +43,7 @@ import off.kys.backtalk.plugin.model.TextTier
 import off.kys.backtalk.plugin.model.ViewDocument
 import off.kys.backtalk.plugin.registry.PluginOptionStore
 import off.kys.backtalk.plugin.registry.PluginRepository
+import off.kys.backtalk.presentation.screen.viewmode.components.PluginGlyphWarmer
 import off.kys.backtalk.presentation.state.viewmode.ViewModeUiState
 import off.kys.backtalk.testing.message
 import org.junit.After
@@ -49,6 +53,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.File
 
 /**
  * The lifecycle the whole design rests on: a plugin runtime exists only while its screen does, only the
@@ -62,6 +67,9 @@ class ViewModeViewModelTest {
     private val plugins: PluginRepository = mockk()
     private val store: PluginOptionStore = mockk()
     private val runtime: PluginRuntime = mockk()
+
+    /** Reading a package's glyphs is a wait the tests do not want, so it returns at once by default. */
+    private val glyphs: PluginGlyphWarmer = mockk(relaxed = true)
 
     /** What the store hands out when the user answers an option; the test pushes into this. */
     private val answers = MutableSharedFlow<PluginSettings>(extraBufferCapacity = 4)
@@ -78,8 +86,8 @@ class ViewModeViewModelTest {
 
     private val manifest = PluginManifest(
         id = PLUGIN,
-        title = Text(TextRef.Res("threads_title")),
-        icon = IconRef.App(PluginIcons.DEFAULT),
+        title = Text(TextRef.Literal("Threads")),
+        icon = IconRef("thread.svg"),
         order = 10,
         enabledByDefault = true,
         apiVersion = LuaCoercion.API_VERSION,
@@ -92,11 +100,10 @@ class ViewModeViewModelTest {
 
     private val entry = PluginEntry(
         id = PLUGIN,
-        source = PluginSource.Bundled(PLUGIN, "plugins/$PLUGIN"),
+        source = PluginSource.Installed(PLUGIN, File("/tmp/plugins/$PLUGIN")),
         manifest = manifest,
         error = null,
-        enabled = true,
-        isBundled = true
+        enabled = true
     )
 
     @Before
@@ -143,8 +150,33 @@ class ViewModeViewModelTest {
     }
 
     @Test
+    fun `a document is not shown until its own glyphs are read`() {
+        // The warm is the last thing standing between the plugin and the screen, so a test that lets it
+        // return at once cannot tell it apart from one that never happened before the first frame. The wait
+        // is kept off the test dispatcher because this screen's clock is real time, not virtual.
+        coEvery { glyphs.warm(any(), any()) } coAnswers { withContext(Dispatchers.Default) { delay(WARM_MILLIS) } }
+
+        val viewModel = feed()
+
+        verify(timeout = 2_000) { runtime.buildFeed(any(), any()) }
+        assertNull("the document reached the screen while its art was still being read", viewModel.uiState.value.document)
+
+        val state = awaitState(viewModel) { it.document != null }
+        assertFalse(state.isLoading)
+        assertNull(state.error)
+    }
+
+    @Test
+    fun `every glyph the document names is asked for by name`() {
+        val viewModel = feed()
+        awaitState(viewModel) { it.document != null }
+
+        coVerify(exactly = 1) { glyphs.warm(PLUGIN, setOf("avatar.svg")) }
+    }
+
+    @Test
     fun `a focus opens one conversation instead of the feed`() {
-        val viewModel = ViewModeViewModel(PLUGIN, "2", useCases, plugins, store, ApiLimits())
+        val viewModel = ViewModeViewModel(PLUGIN, "2", useCases, plugins, store, glyphs, ApiLimits())
 
         awaitState(viewModel) { it.document != null }
 
@@ -241,7 +273,7 @@ class ViewModeViewModelTest {
     }
 
     private fun feed(clock: () -> Long = System::currentTimeMillis): ViewModeViewModel =
-        ViewModeViewModel(PLUGIN, null, useCases, plugins, store, ApiLimits(), clock)
+        ViewModeViewModel(PLUGIN, null, useCases, plugins, store, glyphs, ApiLimits(), clock)
 
     /**
      * Pops the screen off the back stack. `onCleared` is protected and the framework is the only thing
@@ -273,6 +305,9 @@ class ViewModeViewModelTest {
         /** Long enough for a build that was skipped to have shown up as one that was not. */
         const val SETTLE_MILLIS = 250L
 
+        /** Long enough for a document to reach the screen while the glyphs are still being read. */
+        const val WARM_MILLIS = 400L
+
         /** The journal the screen opens on. Pushing these same rows again is a write elsewhere in the table. */
         val rows = listOf(message(1, 0), message(2, 60_000L))
 
@@ -289,6 +324,12 @@ class ViewModeViewModelTest {
                     sticky = false,
                     title = null,
                     children = listOf(
+                        NodeIcon(
+                            key = "avatar",
+                            style = NodeStyle(),
+                            sticky = false,
+                            name = IconRef("avatar.svg")
+                        ),
                         NodeText(
                             key = "body",
                             style = NodeStyle(),

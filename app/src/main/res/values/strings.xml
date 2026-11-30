@@ -220,8 +220,10 @@
     <string name="onboarding_get_started">Get Started</string>
     <string name="onboarding_messaging_desc">Organize your thoughts, tasks, and links in a familiar chat interface.</string>
     <string name="onboarding_messaging_title">Messaging yourself</string>
+    <string name="onboarding_mock_at_you_timestamp">\@you · %1$s</string>
     <string name="onboarding_mock_message_1">Hello myself! I should remember to drink more water today.</string>
     <string name="onboarding_mock_message_2">Good point. Stay hydrated! 💧</string>
+    <string name="onboarding_mock_replies_count">Replies · %1$d</string>
     <string name="onboarding_mock_reminder">Long press the send button to schedule a reminder like this one!</string>
     <string name="onboarding_mock_voice_path" translatable="false">mock_path</string>
     <string name="onboarding_next">Next</string>
@@ -256,8 +258,8 @@
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_sync_desc">Keep your data safe with manual or automatic backups. Sync between devices on the same Wi-Fi.</string>
     <string name="onboarding_sync_title">Sync &amp; Backup</string>
-    <string name="onboarding_threads_desc">Keep your conversations organized. Reply to any message to start a focused thread of thoughts.</string>
-    <string name="onboarding_threads_title">Threads &amp; Replies</string>
+    <string name="onboarding_view_modes_desc">Read your journal another way. Import a view mode package and it lays your messages out again, with its own words and pictures.</string>
+    <string name="onboarding_view_modes_title">View modes</string>
     <string name="onboarding_voice_desc">Record quick thoughts on the go with built-in voice messages and waveforms.</string>
     <string name="onboarding_voice_title">Voice Notes</string>
     <string name="onboarding_welcome_desc">Your private, local-first note-taking and messaging app. Everything stays on your device.</string>
@@ -284,12 +286,16 @@
     <string name="plugin_error_script">The view mode stopped with an error</string>
     <string name="plugin_error_too_large">Too many items to show</string>
     <string name="plugin_error_unreadable">The view mode package could not be read</string>
+    <string name="plugin_error_with_reason">%1$s — %2$s</string>
     <string name="plugin_import">Import a view mode</string>
     <string name="plugin_import_failed">The view mode could not be saved</string>
-    <string name="plugin_import_replaced">Your package now replaces the built-in view mode</string>
+    <string name="plugin_import_progress">Checking %1$s…</string>
+    <string name="plugin_import_retry">Try again</string>
     <string name="plugin_import_success">View mode imported</string>
     <string name="plugin_import_too_large">That file is too big to be a view mode</string>
     <string name="plugin_import_unreadable">That file could not be read</string>
+    <string name="plugin_import_updated">View mode updated</string>
+    <string name="plugin_list_hint">Long press a view mode to remove it.</string>
     <string name="plugin_move_down">Move down</string>
     <string name="plugin_move_up">Move up</string>
     <string name="plugin_option_empty">Not set</string>
@@ -301,9 +307,13 @@
     <string name="plugin_options_desc">What this view mode leaves up to you. It can read your answers, but it can never change them.</string>
     <string name="plugin_options_none">This view mode does not ask for anything.</string>
     <string name="plugin_options_reset">Reset to defaults</string>
-    <string name="plugin_settings_desc">A view mode is a package of Lua files that reads your messages and lays them out again out of the same text, icons and buttons the app builds with. It decides where things go; you decide how they look, because the app owns every size and colour on screen. It runs only while you are looking at it, and it can never change what you wrote.</string>
-    <string name="plugin_source_bundled">Bundled with Backtalk</string>
-    <string name="plugin_source_installed">Imported by you</string>
+    <string name="plugin_preparing">Getting %1$s ready</string>
+    <string name="plugin_remove">Remove</string>
+    <string name="plugin_remove_failed">The view mode could not be removed</string>
+    <string name="plugin_remove_message">%1$s leaves your menu. The file you imported it from stays on your device, so you can add it back.</string>
+    <string name="plugin_remove_title">Remove this view mode?</string>
+    <string name="plugin_removed">View mode removed</string>
+    <string name="plugin_settings_desc">A view mode is a package of Lua files that reads your messages and lays them out again with the same text, icons and buttons the app builds with. Its words and pictures come with the package; it decides where things go, and you decide how they look, because the app owns every size and colour on screen. It runs only while you are looking at it, and it can never change what you wrote.</string>
     <!-- Reminder -->
     <string name="reminder_message_1">How was your day? Take a moment to talk to yourself.</string>
     <string name="reminder_message_10">Reflect on a small win from your day.</string>
@@ -494,19 +504,6 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
     <string name="theme_system">System default</string>
-    <!-- Threads -->
-    <string name="threads_at_you">\@you</string>
-    <string name="threads_at_you_timestamp">\@you · %1$s</string>
-    <string name="threads_empty">No threads found</string>
-    <string name="threads_option_feed_lines">Lines of text per thread</string>
-    <string name="threads_option_feed_style">Text style in the feed</string>
-    <string name="threads_option_feed_style_body">Body</string>
-    <string name="threads_option_feed_style_caption">Caption</string>
-    <string name="threads_option_feed_style_lead">Lead</string>
-    <string name="threads_option_show_media">Show media in the feed</string>
-    <string name="threads_replies_count">Replies · %1$d</string>
-    <string name="threads_title">Threads</string>
-    <string name="threads_you">You</string>
     <!-- Time -->
     <string name="time_format_12h">12-hour</string>
     <string name="time_format_24h">24-hour</string>

@@ -1,15 +1,13 @@
 package off.kys.backtalk.plugin.registry
 
 import android.content.Context
-import off.kys.backtalk.BuildConfig
 import off.kys.backtalk.plugin.model.PluginSource
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Plugin packages live in two places: `assets/plugins/<id>/` for the ones the app ships and
- * `filesDir/plugins/<id>/` for the ones the user imports. An imported package that uses a bundled id
- * replaces that bundled package, which is how a shipped view mode gets customized.
+ * Plugin packages live in one place: `filesDir/plugins/<id>`, where an import files them and a removal takes
+ * them out of. The app ships none, so a view mode is only ever something the user handed over.
  *
  * Every read is name-checked twice: once by the shape of the name and once by the path it resolves to,
  * so a caller that skipped validation still cannot ask this class for a file outside one package.
@@ -23,19 +21,56 @@ class AndroidPluginSourceReader(private val context: Context) : PluginSourceRead
      */
     private val replacements = ConcurrentHashMap<String, Int>()
 
+    /**
+     * Held by an install across its whole swap and by a listing across its whole sweep, which is what makes
+     * the two safe together: a sweep only ever runs where no swap is between its two renames, so it cannot
+     * clear a scratch directory another thread is still writing.
+     */
+    private val writes = Any()
+
     override fun assetVersion(pluginId: String): Int = replacements[pluginId] ?: 0
 
-    override fun sources(): List<PluginSource> {
-        val installed = userDirectory().listFiles(File::isDirectory)
-            ?.mapNotNull { directory ->
-                directory.takeIf { File(it, PackageLimits.MANIFEST).isFile }
-                    ?.let { PluginSource.Installed(it.name, it) }
-            }
-            .orEmpty()
+    /**
+     * The packages on disk, which is also where an interrupted install is cleaned up: a listing clears the
+     * scratch a death left behind and puts back a package that was moved out of the way and never moved
+     * home, so a view mode that vanished mid-import returns on its own the next time the menu is read. The
+     * name test is what makes a directory this class could never have installed — and so could never
+     * uninstall — impossible to see as one.
+     */
+    override fun sources(): List<PluginSource> = synchronized(writes) {
+        val root = userDirectory()
+        val directories = root.listFiles(File::isDirectory)?.toList().orEmpty()
+        (directories + sweepScratch(root, directories))
+            .filter { it.name.matches(PackageLimits.PLUGIN_ID) && File(it, PackageLimits.MANIFEST).isFile }
+            .map { PluginSource.Installed(it.name, it) }
             .sortedBy { it.pluginId }
+    }
 
-        val installedIds = installed.mapTo(mutableSetOf()) { it.pluginId }
-        return bundledSources().filterNot { it.pluginId in installedIds } + installed
+    /**
+     * The packages this sweep put back, which the listing that asked for it has already read the directory
+     * they were not in.
+     *
+     * Staging is always the half that was still being written, so dropping it can cost one import and
+     * nothing else. A backup is the copy of whatever was on disk before a swap: while the package it
+     * belongs to is missing that copy is all the user has left, so it goes back rather than in the bin —
+     * and the vectors decoded from the bytes that were filed with it are forgotten along with it.
+     */
+    private fun sweepScratch(root: File, directories: List<File>): List<File> {
+        val restored = mutableListOf<File>()
+        directories.forEach { directory ->
+            val scratch = SCRATCH.matchEntire(directory.name) ?: return@forEach
+            val (prefix, pluginId) = scratch.destructured
+            val target = File(root, pluginId)
+            when {
+                prefix != BACKUP_PREFIX || target.exists() -> directory.deleteRecursively()
+
+                directory.renameTo(target) -> {
+                    restored += target
+                    replacements.merge(pluginId, 1, Int::plus)
+                }
+            }
+        }
+        return restored
     }
 
     override fun readManifest(source: PluginSource): String? =
@@ -58,18 +93,18 @@ class AndroidPluginSourceReader(private val context: Context) : PluginSourceRead
         .sorted()
 
     /**
-     * Bundled bytes can only change when the APK does, so the version names them. An installed package is
-     * described by the names, sizes and modification times of its files, which every rewrite moves and
-     * which cost a directory walk rather than a read.
+     * An installed package is described by the names, sizes and modification times of its files, which
+     * every rewrite moves and which cost a directory walk rather than a read. A candidate has no files
+     * here to walk, so it cannot be described this way at all.
      */
     override fun stamp(source: PluginSource): String? = when (source) {
-        is PluginSource.Bundled -> "${BuildConfig.VERSION_NAME}:${source.assetDir}"
-
         is PluginSource.Installed -> runCatching {
             source.directory.walkTopDown().filter(File::isFile).toList()
                 .takeIf { it.isNotEmpty() }
                 ?.joinToString("|") { "${it.name}:${it.length()}:${it.lastModified()}" }
         }.getOrNull()
+
+        is PluginSource.Candidate -> null
     }
 
     override fun readAsset(source: PluginSource, name: String): ByteArray? {
@@ -90,64 +125,64 @@ class AndroidPluginSourceReader(private val context: Context) : PluginSourceRead
         }
         val root = userDirectory()
         val target = File(root, pluginId)
-        val staging = File(root, "$STAGING_PREFIX$pluginId-${System.nanoTime()}")
-        val backup = File(root, "$BACKUP_PREFIX$pluginId-${System.nanoTime()}")
+        // One stamp for both names, and the id in front of a separator no id can ever hold, so scratch left
+        // by a death in here can still be read back as the package it was protecting.
+        val stamp = System.nanoTime().toString().trim('-')
+        val staging = File(root, "$STAGING_PREFIX$pluginId.$stamp")
+        val backup = File(root, "$BACKUP_PREFIX$pluginId.$stamp")
         val replaced = target.exists()
 
-        return runCatching {
-            if (!staging.mkdirs()) return@runCatching false
-            files.forEach { (relative, bytes) ->
-                val file = File(staging, relative)
-                val parent = file.parentFile
-                if (parent != null && !parent.isDirectory && !parent.mkdirs()) {
+        return synchronized(writes) {
+            runCatching {
+                if (!staging.mkdirs()) return@runCatching false
+                files.forEach { (relative, bytes) ->
+                    val file = File(staging, relative)
+                    val parent = file.parentFile
+                    if (parent != null && !parent.isDirectory && !parent.mkdirs()) {
+                        return@runCatching false
+                    }
+                    file.writeBytes(bytes)
+                }
+                if (replaced && !target.renameTo(backup)) return@runCatching false
+                if (!staging.renameTo(target)) {
+                    if (replaced) backup.renameTo(target)
                     return@runCatching false
                 }
-                file.writeBytes(bytes)
+                if (replaced) backup.deleteRecursively()
+                true
+            }.getOrDefault(false).also { written ->
+                // Only a run that stopped short of the swap can leave staging behind.
+                staging.deleteRecursively()
+                if (written) replacements.merge(pluginId, 1, Int::plus)
             }
-            if (replaced && !target.renameTo(backup)) return@runCatching false
-            if (!staging.renameTo(target)) {
-                if (replaced) backup.renameTo(target)
-                return@runCatching false
-            }
-            if (replaced) backup.deleteRecursively()
-            true
-        }.getOrDefault(false).also { written ->
-            // Only a run that stopped short of the swap can leave staging behind.
-            staging.deleteRecursively()
-            if (written) replacements.merge(pluginId, 1, Int::plus)
         }
     }
 
-    private fun bundledSources(): List<PluginSource.Bundled> =
-        runCatching { context.assets.list(ASSET_DIR).orEmpty().toList() }
-            .getOrDefault(emptyList())
-            .filter { it.matches(PackageLimits.PLUGIN_ID) }
-            .map { PluginSource.Bundled(it, "$ASSET_DIR/$it") }
-            .filter { hasManifest(it) }
-            .sortedBy { it.pluginId }
-
-    private fun hasManifest(source: PluginSource.Bundled): Boolean =
-        runCatching { context.assets.list(source.assetDir).orEmpty().toList() }
-            .getOrDefault(emptyList())
-            .contains(PackageLimits.MANIFEST)
+    /**
+     * The package directory goes whole. The id is name-checked before it becomes a path, so the only place
+     * this can ever reach is one this reader filed a package under — and a name with nothing behind it is
+     * already removed, which is what the caller asked for.
+     */
+    override fun uninstallPackage(pluginId: String): Boolean {
+        if (!pluginId.matches(PackageLimits.PLUGIN_ID)) return false
+        val target = File(userDirectory(), pluginId)
+        return !target.exists() || (target.deleteRecursively() && !target.exists())
+    }
 
     /** The files directly inside a package, which is where modules live and where `assets/` starts. */
     private fun fileNames(source: PluginSource): List<String> = when (source) {
-        is PluginSource.Bundled ->
-            runCatching { context.assets.list(source.assetDir).orEmpty().toList() }
-                .getOrDefault(emptyList())
-
         is PluginSource.Installed ->
             source.directory.listFiles { file -> file.isFile }?.map { it.name }.orEmpty()
+
+        // A candidate was never written, so this reader has no directory to look in for it.
+        is PluginSource.Candidate -> emptyList()
     }
 
     private fun read(source: PluginSource, relative: String): ByteArray? = when (source) {
-        is PluginSource.Bundled -> runCatching {
-            context.assets.open("${source.assetDir}/$relative").use { it.readBytes() }
-        }.getOrNull()
-
         is PluginSource.Installed -> contained(source, relative)
             ?.let { runCatching { it.readBytes() }.getOrNull() }
+
+        is PluginSource.Candidate -> null
     }
 
     private fun contained(source: PluginSource.Installed, relative: String): File? {
@@ -174,9 +209,12 @@ class AndroidPluginSourceReader(private val context: Context) : PluginSourceRead
     private fun ByteArray.text(): String? = runCatching { decodeToString() }.getOrNull()
 
     companion object {
-        private const val ASSET_DIR = "plugins"
         private const val USER_DIR = "plugins"
         private const val STAGING_PREFIX = ".staging-"
         private const val BACKUP_PREFIX = ".backup-"
+
+        /** The scratch this class names, read back as the package it was protecting. */
+        private val SCRATCH =
+            Regex("($STAGING_PREFIX|$BACKUP_PREFIX)(${PackageLimits.PLUGIN_ID.pattern})\\.[0-9]+")
     }
 }

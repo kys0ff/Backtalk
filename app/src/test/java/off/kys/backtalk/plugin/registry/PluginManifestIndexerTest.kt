@@ -15,7 +15,6 @@ import off.kys.backtalk.plugin.model.IconRef
 import off.kys.backtalk.plugin.model.PluginEntries
 import off.kys.backtalk.plugin.model.PluginError
 import off.kys.backtalk.plugin.model.PluginHandler
-import off.kys.backtalk.plugin.model.PluginIcons
 import off.kys.backtalk.plugin.model.PluginManifest
 import off.kys.backtalk.plugin.model.PluginSource
 import off.kys.backtalk.plugin.model.Text
@@ -136,8 +135,8 @@ class PluginManifestIndexerTest {
 
         val manifest = PluginManifest(
             id = PLUGIN,
-            title = Text(TextRef.Res("threads_title")),
-            icon = IconRef.App(PluginIcons.DEFAULT),
+            title = Text(TextRef.Literal("Threads")),
+            icon = IconRef("thread.svg"),
             order = 10,
             enabledByDefault = true,
             apiVersion = LuaCoercion.API_VERSION,

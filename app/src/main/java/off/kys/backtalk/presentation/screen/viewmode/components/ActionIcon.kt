@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun ActionIcon(
-    painter: Painter,
+    painter: Painter?,
     count: String,
     onClick: (() -> Unit)? = null
 ) {
@@ -49,17 +49,25 @@ fun ActionIcon(
             )
             .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
-        Icon(
-            painter = painter,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-            tint = MaterialTheme.colorScheme.outline
-        )
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(
-            text = count,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.outline
-        )
+        // A plugin that ships no vector for an action still ships its word, and one that ships no word is
+        // the glyph alone: the row keeps the four points between the two only when both are there.
+        if (painter != null) {
+            Icon(
+                painter = painter,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.outline
+            )
+        }
+        if (painter != null && count.isNotEmpty()) {
+            Spacer(modifier = Modifier.width(4.dp))
+        }
+        if (count.isNotEmpty()) {
+            Text(
+                text = count,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline
+            )
+        }
     }
 }

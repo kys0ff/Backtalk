@@ -1,3 +1,37 @@
+3377625 refactor(plugin): rebuild view modes as packages of primitives
+81a9152 feat(plugin): let a plugin ask its user for settings
+b1ab3c8 refactor(plugin): index the journal by field, not by thread
+a720f31 refactor(plugins): drop the gallery and timeline examples
+5c5ed55 feat(plugin): open the whole grouped thread when a card is tapped
+4fac0fb feat(plugins): showcase the new API in the shipped view modes
+5e2347d fix(plugin): make host.dayBounds name the real local midnight
+0b357b3 feat(plugin): extend the journal and host globals for view modes
+1f6d8b9 feat(plugin): let plugins label quote blocks and scroll within a document
+efed54d feat(plugin): show native message markers on document cards
+268b9e5 feat(plugin): resolve appearance tokens in the document renderer
+21f0337 feat(plugin): add layout titles and sticky headers to the view document
+26fbad2 refactor(plugin): rename the thread date style to a plain date
+5398221 refactor(plugin): make version 2 the only plugin API
+71d0abb test(plugin): move the thread grouping oracle into the test sources
+f773e17 refactor(i18n): delete the strings only top threads used
+faf6745 refactor(statistics): stop computing thread statistics
+339e032 refactor(statistics): drop the top threads section from the screen
+c238158 test(viewmode): cover screen identity and the back stack policy
+847deb6 fix(viewmode): key the view mode screen by the document it shows
+4492147 test(plugin): resolve the plugin graph through the real app module
+15152a6 build: scope the LuaJ keep rule to the classes the sandbox can reach
+577ceb2 test(plugin): cover the view-mode runtime lifecycle
+fab0195 feat(settings): add the view mode manager with plugin import
+918e1dd refactor: remove the hardcoded threads screens in favour of the plugin
+88cbe10 feat(messages): build the overflow view-mode entries from plugins
+c0deb2e feat(plugins): add threads view mode plugin with gallery and timeline examples
+d78b6f0 feat(viewmode): add plugin registry, document renderer and view-mode screen
+c4401ca feat(plugin): add LuaJ sandbox engine and view document model
+f160973 refactor(thread): extract thread grouping with frozen parity fixtures
+0764b1f build: add LuaJ for plugin view modes
+b1cb866 fix: audit and improve Android application architecture and reliability
+163c9c0 feat #50: add voice recording preview and captions
+ed6cf8d feat #51: add undo support for message deletion
 fed83a6 feat #54: add Simplified Chinese language support and improve string sorting script
 cdfda3c refactor: extract hardcoded strings to string resources and sort strings.xml
 6a29a82 feat: add see onboarding button to settings screen and make changelog dialog onboarding button optional

@@ -1,11 +1,14 @@
 package off.kys.backtalk.presentation.screen.viewmode.components
 
+import android.content.Context
 import coil.ImageLoader
 import coil.decode.DataSource
 import coil.decode.ImageSource
 import coil.fetch.FetchResult
 import coil.fetch.Fetcher
 import coil.fetch.SourceResult
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import coil.request.Options
 import okio.Buffer
 import off.kys.backtalk.plugin.registry.PluginSourceReader
@@ -58,3 +61,14 @@ class PluginAssetFetcher(
         const val SVG_MIME_TYPE = "image/svg+xml"
     }
 }
+
+/**
+ * The start of every request for one package's glyph, so that what draws a vector and what reads it in
+ * advance cannot disagree about where it is cached. The bytes already live in the package's own directory,
+ * so a second copy in Coil's disk cache would only be a second thing to keep.
+ */
+internal fun pluginAssetRequest(context: Context, asset: PluginAsset, version: Int): ImageRequest.Builder =
+    ImageRequest.Builder(context)
+        .data(asset)
+        .memoryCacheKey(asset.cacheKey(version))
+        .diskCachePolicy(CachePolicy.DISABLED)

@@ -221,8 +221,10 @@
     <string name="onboarding_get_started">Comenzar</string>
     <string name="onboarding_messaging_desc">Organiza tus pensamientos, tareas y enlaces en una interfaz de chat familiar.</string>
     <string name="onboarding_messaging_title">Mensajería contigo mismo</string>
+    <string name="onboarding_mock_at_you_timestamp">\@ti · %1$s</string>
     <string name="onboarding_mock_message_1">¡Hola yo! Debo recordar beber más agua hoy.</string>
     <string name="onboarding_mock_message_2">Buen punto. ¡Mantente hidratado! 💧</string>
+    <string name="onboarding_mock_replies_count">Respuestas · %1$d</string>
     <string name="onboarding_mock_reminder">¡Mantén presionado el botón de enviar para programar un recordatorio como este!</string>
     <string name="onboarding_mock_voice_path" translatable="false">mock_path</string>
     <string name="onboarding_next">Siguiente</string>
@@ -257,8 +259,8 @@
     <string name="onboarding_skip">Omitir</string>
     <string name="onboarding_sync_desc">Mantén tus datos seguros con copias de seguridad manuales o automáticas. Sincroniza entre dispositivos en la misma red Wi-Fi.</string>
     <string name="onboarding_sync_title">Sincronización y Respaldo</string>
-    <string name="onboarding_threads_desc">Mantén tus conversaciones organizadas. Responde a cualquier mensaje para iniciar un hilo de pensamientos enfocado.</string>
-    <string name="onboarding_threads_title">Hilos y Respuestas</string>
+    <string name="onboarding_view_modes_desc">Lee tu diario de otra manera. Importa un paquete de modo de vista y volverá a organizar tus mensajes, con sus propias palabras e imágenes.</string>
+    <string name="onboarding_view_modes_title">Modos de vista</string>
     <string name="onboarding_voice_desc">Graba pensamientos rápidos sobre la marcha con mensajes de voz integrados y ondas sonoras.</string>
     <string name="onboarding_voice_title">Notas de voz</string>
     <string name="onboarding_welcome_desc">Tu aplicación privada de notas y mensajería local. Todo se queda en tu dispositivo.</string>
@@ -286,12 +288,16 @@
     <string name="plugin_error_script">El modo de vista se detuvo con un error</string>
     <string name="plugin_error_too_large">Demasiados elementos para mostrar</string>
     <string name="plugin_error_unreadable">No se pudo leer el paquete del modo de vista</string>
+    <string name="plugin_error_with_reason">%1$s — %2$s</string>
     <string name="plugin_import">Importar un modo de vista</string>
     <string name="plugin_import_failed">No se pudo guardar el modo de vista</string>
-    <string name="plugin_import_replaced">Tu paquete sustituye al modo de vista integrado</string>
+    <string name="plugin_import_progress">Comprobando %1$s…</string>
+    <string name="plugin_import_retry">Reintentar</string>
     <string name="plugin_import_success">Modo de vista importado</string>
     <string name="plugin_import_too_large">El archivo es demasiado grande para ser un modo de vista</string>
     <string name="plugin_import_unreadable">No se pudo leer ese archivo</string>
+    <string name="plugin_import_updated">Modo de vista actualizado</string>
+    <string name="plugin_list_hint">Mantén pulsado un modo de vista para eliminarlo.</string>
     <string name="plugin_move_down">Bajar</string>
     <string name="plugin_move_up">Subir</string>
     <string name="plugin_option_empty">Sin definir</string>
@@ -303,9 +309,13 @@
     <string name="plugin_options_desc">Lo que este modo de vista deja a tu elección. Puede leer tus respuestas, pero nunca cambiarlas.</string>
     <string name="plugin_options_none">Este modo de vista no pide ningún ajuste.</string>
     <string name="plugin_options_reset">Restablecer los valores</string>
-    <string name="plugin_settings_desc">Un modo de vista es un paquete de archivos de Lua que lee tus mensajes y los vuelve a mostrar con los mismos textos, iconos y botones con los que se construye la aplicación. Él decide dónde va cada cosa; tú decides cómo se ve, porque la aplicación es dueña de cada tamaño y color en pantalla. Solo se ejecuta mientras lo estás viendo y nunca puede cambiar lo que escribiste.</string>
-    <string name="plugin_source_bundled">Incluido con Backtalk</string>
-    <string name="plugin_source_installed">Importado por ti</string>
+    <string name="plugin_preparing">Preparando %1$s</string>
+    <string name="plugin_remove">Quitar</string>
+    <string name="plugin_remove_failed">No se pudo eliminar el modo de vista</string>
+    <string name="plugin_remove_message">%1$s saldrá de tu menú. El archivo del que lo importaste sigue en tu dispositivo, así que puedes volver a añadirlo.</string>
+    <string name="plugin_remove_title">¿Eliminar este modo de vista?</string>
+    <string name="plugin_removed">Modo de vista eliminado</string>
+    <string name="plugin_settings_desc">Un modo de vista es un paquete de archivos de Lua que lee tus mensajes y los vuelve a mostrar con los mismos textos, iconos y botones con los que se construye la aplicación. Sus palabras y sus imágenes vienen con el paquete; él decide dónde va cada cosa y tú decides cómo se ve, porque la aplicación es dueña de cada tamaño y color en pantalla. Solo se ejecuta mientras lo estás viendo y nunca puede cambiar lo que escribiste.</string>
     <!-- Reminder -->
     <string name="reminder_message_1">¿Cómo estuvo tu día? Tómate un momento para hablar contigo mismo.</string>
     <string name="reminder_message_10">Reflexiona sobre una pequeña victoria de tu día.</string>
@@ -496,19 +506,6 @@
     <string name="theme_dark">Oscuro</string>
     <string name="theme_light">Claro</string>
     <string name="theme_system">Predeterminado del sistema</string>
-    <!-- Threads -->
-    <string name="threads_at_you">\@ti</string>
-    <string name="threads_at_you_timestamp">\@ti · %1$s</string>
-    <string name="threads_empty">No se encontraron hilos</string>
-    <string name="threads_option_feed_lines">Líneas de texto por hilo</string>
-    <string name="threads_option_feed_style">Estilo del texto en la lista</string>
-    <string name="threads_option_feed_style_body">Cuerpo</string>
-    <string name="threads_option_feed_style_caption">Leyenda</string>
-    <string name="threads_option_feed_style_lead">Destacado</string>
-    <string name="threads_option_show_media">Mostrar multimedia en la lista</string>
-    <string name="threads_replies_count">Respuestas · %1$d</string>
-    <string name="threads_title">Hilos</string>
-    <string name="threads_you">Tú</string>
     <!-- Time -->
     <string name="time_format_12h">12 horas</string>
     <string name="time_format_24h">24 horas</string>

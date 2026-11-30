@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,6 +19,7 @@ import off.kys.backtalk.plugin.registry.PluginOptionStore
 import off.kys.backtalk.plugin.registry.PluginRepository
 import off.kys.backtalk.presentation.state.plugins.ImportNotice
 import off.kys.backtalk.presentation.state.plugins.PluginsUiState
+import off.kys.backtalk.presentation.state.plugins.UninstallNotice
 import java.io.ByteArrayOutputStream
 
 /**
@@ -56,22 +58,29 @@ class PluginsViewModel(
     fun onImport(uri: Uri) {
         if (_state.value.isBusy) return
         viewModelScope.launch {
-            _state.update { it.copy(isBusy = true) }
-            val notice = when (val picked = read(uri)) {
-                Picked.Oversized -> ImportNotice.TooLarge
-                Picked.Unreadable -> ImportNotice.Unreadable
-                is Picked.Archive -> when (
-                    val outcome = importer.importPackage(picked.name, picked.archive)
-                ) {
-                    is PluginImporter.Outcome.Imported ->
-                        ImportNotice.Imported(outcome.pluginId, outcome.replacesBundled)
+            val name = displayName(uri)
+            _state.update { it.copy(isBusy = true, importName = name, notice = null) }
+            val notice = try {
+                when (val picked = read(uri)) {
+                    Picked.Oversized -> ImportNotice.TooLarge
+                    Picked.Unreadable -> ImportNotice.Unreadable
+                    is Picked.Archive -> when (val outcome = importer.importPackage(name, picked.archive)) {
+                        is PluginImporter.Outcome.Imported ->
+                            ImportNotice.Imported(outcome.pluginId, outcome.replaced)
 
-                    is PluginImporter.Outcome.Refused -> ImportNotice.Rejected(outcome.error)
-                    PluginImporter.Outcome.Unwritable -> ImportNotice.Unwritable
+                        is PluginImporter.Outcome.Refused -> ImportNotice.Rejected(outcome.error)
+                        PluginImporter.Outcome.Unwritable -> ImportNotice.Unwritable
+                    }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (readFailed: Exception) {
+                // The picked file belongs to another app's provider, which can stop answering mid-read,
+                // and only a notice here ends the wait the banner is already describing.
+                ImportNotice.Unreadable
             }
             _state.update {
-                it.copy(isBusy = false, notice = notice, entries = plugins.entries())
+                it.copy(isBusy = false, importName = null, notice = notice, entries = plugins.entries())
             }
         }
     }
@@ -79,6 +88,31 @@ class PluginsViewModel(
     /** The screen reports the notice once, so the same failure can be reported again after it. */
     fun onNoticeShown() {
         _state.update { it.copy(notice = null) }
+    }
+
+    /**
+     * Takes a package off the list again. The archive it was imported from belongs to the user and stays
+     * where it is, so this is undoable by importing that file a second time.
+     */
+    fun onUninstall(pluginId: String) {
+        if (_state.value.isBusy) return
+        viewModelScope.launch {
+            _state.update { it.copy(isBusy = true, uninstallNotice = null) }
+            val removed = plugins.uninstall(pluginId)
+            _state.update {
+                it.copy(
+                    isBusy = false,
+                    uninstallNotice = if (removed) UninstallNotice.Removed else UninstallNotice.Failed
+                )
+            }
+            // The list is what forgets both the cached declaration and the answers the plugin asked for,
+            // so a mode imported again later starts from its own defaults.
+            refresh()
+        }
+    }
+
+    fun onUninstallNoticeShown() {
+        _state.update { it.copy(uninstallNotice = null) }
     }
 
     private fun refresh() {
@@ -92,14 +126,18 @@ class PluginsViewModel(
     }
 
     private sealed interface Picked {
-        data class Archive(val name: String, val archive: ByteArray) : Picked
+        data class Archive(val archive: ByteArray) : Picked
         data object Oversized : Picked
         data object Unreadable : Picked
     }
 
+    /** The name the picked file's own provider gives it, which is what the wait and the result are about. */
+    private suspend fun displayName(uri: Uri): String = withContext(Dispatchers.IO) {
+        DocumentFile.fromSingleUri(application, uri)?.name ?: FALLBACK_NAME
+    }
+
     /** Reads a picked file, refusing anything bigger than a package archive is ever allowed to be. */
     private suspend fun read(uri: Uri): Picked = withContext(Dispatchers.IO) {
-        val name = DocumentFile.fromSingleUri(application, uri)?.name ?: FALLBACK_NAME
         val stream = application.contentResolver.openInputStream(uri)
             ?: return@withContext Picked.Unreadable
 
@@ -116,7 +154,7 @@ class PluginsViewModel(
             }
             collected.toByteArray()
         }
-        if (bytes.isEmpty()) Picked.Unreadable else Picked.Archive(name, bytes)
+        if (bytes.isEmpty()) Picked.Unreadable else Picked.Archive(bytes)
     }
 
     private companion object {

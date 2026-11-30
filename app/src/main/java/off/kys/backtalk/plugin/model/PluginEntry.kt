@@ -6,14 +6,17 @@ data class PluginEntry(
     val source: PluginSource,
     val manifest: PluginManifest?,
     val error: PluginError?,
-    val enabled: Boolean,
-    val isBundled: Boolean
+    val enabled: Boolean
 ) {
     val title: Text?
         get() = manifest?.title
 
-    val icon: IconRef
-        get() = manifest?.icon ?: IconRef.App(PluginIcons.DEFAULT)
+    /**
+     * The vector the package ships for itself, or nothing when it declared none — the app's own glyph then
+     * stands in, which is the app drawing its list rather than a plugin naming one of the app's drawables.
+     */
+    val icon: IconRef?
+        get() = manifest?.icon
 
     val isEnabledByDefault: Boolean
         get() = manifest?.enabledByDefault ?: false

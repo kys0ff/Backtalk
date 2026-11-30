@@ -224,8 +224,10 @@
     <string name="onboarding_get_started">ابدأ الآن</string>
     <string name="onboarding_messaging_desc">نظم أفكارك، مهامك، وروابطك في واجهة محادثة مألوفة وسهلة.</string>
     <string name="onboarding_messaging_title">راسل نفسك</string>
+    <string name="onboarding_mock_at_you_timestamp">\@أنت · %1$s</string>
     <string name="onboarding_mock_message_1">مرحباً يا نفسي! يجب أن أتذكر شرب المزيد من الماء اليوم.</string>
     <string name="onboarding_mock_message_2">فكرة جيدة. على ترطيب جسمك حافظ! 💧</string>
+    <string name="onboarding_mock_replies_count">الردود · %1$d</string>
     <string name="onboarding_mock_reminder">اضغط مطولاً على زر الإرسال لجدولة تذكير كهذا!</string>
     <string name="onboarding_mock_voice_path" translatable="false">mock_path</string>
     <string name="onboarding_next">التالي</string>
@@ -260,8 +262,8 @@
     <string name="onboarding_skip">تخطي</string>
     <string name="onboarding_sync_desc">حافظ على أمان بياناتك عبر النسخ الاحتياطي اليدوي أو التلقائي، وقم بمزامنتها بين أجهزتك عبر الـ Wi-Fi.</string>
     <string name="onboarding_sync_title">المزامنة والنسخ الاحتياطي</string>
-    <string name="onboarding_threads_desc">حافظ على تنظيم أفكارك؛ ردُّ على أي رسالة لإنشاء سلسلة نقاش مركزة حول موضوع معين.</string>
-    <string name="onboarding_threads_title">السلاسل والردود</string>
+    <string name="onboarding_view_modes_desc">اقرأ سجلّك بطريقة أخرى. استورد حزمة نمط عرض فتعيد ترتيب رسائلك بكلماتها وصورها الخاصة.</string>
+    <string name="onboarding_view_modes_title">أنماط العرض</string>
     <string name="onboarding_voice_desc">سجل أفكارك السريعة فور ورودها مع مِيزة الرسائل الصوتية المدمجة.</string>
     <string name="onboarding_voice_title">الملاحظات الصوتية</string>
     <string name="onboarding_welcome_desc">مساحتك الخاصة والمحلية لتدوين الملاحظات والمراسلة. كل بياناتك تبقى على جهازك فقط.</string>
@@ -292,12 +294,16 @@
     <string name="plugin_error_script">توقف نمط العرض بسبب خطأ</string>
     <string name="plugin_error_too_large">هناك عناصر كثيرة جدًا للعرض</string>
     <string name="plugin_error_unreadable">تعذّر قراءة حزمة نمط العرض</string>
+    <string name="plugin_error_with_reason">%1$s — %2$s</string>
     <string name="plugin_import">استيراد نمط عرض</string>
     <string name="plugin_import_failed">تعذّر حفظ نمط العرض</string>
-    <string name="plugin_import_replaced">حزمتك تحلّ محلّ نمط العرض المضمّن</string>
+    <string name="plugin_import_progress">جارٍ فحص %1$s…</string>
+    <string name="plugin_import_retry">إعادة المحاولة</string>
     <string name="plugin_import_success">تم استيراد نمط العرض</string>
     <string name="plugin_import_too_large">الملف كبير جدًا ليكون نمط عرض</string>
     <string name="plugin_import_unreadable">تعذّر قراءة هذا الملف</string>
+    <string name="plugin_import_updated">تم تحديث نمط العرض</string>
+    <string name="plugin_list_hint">اضغط نمط العرض مطولًا لإزالته.</string>
     <string name="plugin_move_down">تحريك إلى الأسفل</string>
     <string name="plugin_move_up">تحريك إلى الأعلى</string>
     <string name="plugin_option_empty">غير معيّن</string>
@@ -309,9 +315,13 @@
     <string name="plugin_options_desc">ما يتركه نمط العرض هذا لقرارك. يستطيع قراءة إجاباتك لكنه لا يستطيع تغييرها أبدًا.</string>
     <string name="plugin_options_none">لا يطلب نمط العرض هذا أي إعدادات.</string>
     <string name="plugin_options_reset">إعادة إلى الافتراضي</string>
-    <string name="plugin_settings_desc">نمط العرض حزمة من ملفات Lua تقرأ رسائلك وتعيد عرضها بالنصوص والأيقونات والأزرار نفسها التي يبني بها التطبيق. هو يحدّد مواضع الأشياء، وأنت تحدّد مظهرها، لأن التطبيق يملك كل مقاس ولون على الشاشة. لا يعمل إلا أثناء مشاهدته، ولا يمكنه تغيير ما كتبته.</string>
-    <string name="plugin_source_bundled">مضمّن مع Backtalk</string>
-    <string name="plugin_source_installed">استوردته بنفسك</string>
+    <string name="plugin_preparing">جارٍ تجهيز %1$s</string>
+    <string name="plugin_remove">إزالة</string>
+    <string name="plugin_remove_failed">تعذّرت إزالة نمط العرض</string>
+    <string name="plugin_remove_message">سيخرج «%1$s» من قائمتك. يبقى الملف الذي استوردته منه على جهازك، لذا يمكنك إضافته مجددًا.</string>
+    <string name="plugin_remove_title">إزالة نمط العرض هذا؟</string>
+    <string name="plugin_removed">تم إزالة نمط العرض</string>
+    <string name="plugin_settings_desc">نمط العرض حزمة من ملفات Lua تقرأ رسائلك وتعيد عرضها بالنصوص والأيقونات والأزرار نفسها التي يبني بها التطبيق. كلماته وصوره تأتي مع الحزمة؛ هو يحدّد مواضع الأشياء، وأنت تحدّد مظهرها، لأن التطبيق يملك كل مقاس ولون على الشاشة. لا يعمل إلا أثناء مشاهدته، ولا يمكنه تغيير ما كتبته.</string>
     <!-- Reminder -->
     <string name="reminder_message_1">كيف كان يومك؟ خذ لحظة للتحدث مع نفسك.</string>
     <string name="reminder_message_10">فكر في فوز صغير حققته في يومك.</string>
@@ -502,19 +512,6 @@
     <string name="theme_dark">داكن</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_system">تلقائي</string>
-    <!-- Threads -->
-    <string name="threads_at_you">\@أنت</string>
-    <string name="threads_at_you_timestamp">\@أنت · %1$s</string>
-    <string name="threads_empty">لم يتم العثور على أي سلاسل رسائل</string>
-    <string name="threads_option_feed_lines">أسطر النص لكل محادثة</string>
-    <string name="threads_option_feed_style">نمط النص في القائمة</string>
-    <string name="threads_option_feed_style_body">نص عادي</string>
-    <string name="threads_option_feed_style_caption">تعليق</string>
-    <string name="threads_option_feed_style_lead">مقدمة</string>
-    <string name="threads_option_show_media">إظهار الوسائط في القائمة</string>
-    <string name="threads_replies_count">الردود · %1$d</string>
-    <string name="threads_title">السلاسل</string>
-    <string name="threads_you">أنت</string>
     <!-- Time -->
     <string name="time_format_12h">12 ساعة</string>
     <string name="time_format_24h">24 ساعة</string>

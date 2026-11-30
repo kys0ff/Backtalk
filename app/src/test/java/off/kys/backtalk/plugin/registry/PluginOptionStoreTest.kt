@@ -243,7 +243,7 @@ class PluginOptionStoreTest {
     private fun manifest(pluginId: String, options: List<PluginOption>) = PluginManifest(
         id = pluginId,
         title = label(pluginId),
-        icon = IconRef.App("round_thread_24px"),
+        icon = IconRef("thread.svg"),
         order = 10,
         enabledByDefault = true,
         apiVersion = LuaCoercion.API_VERSION,

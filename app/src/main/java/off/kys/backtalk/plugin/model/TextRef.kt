@@ -3,22 +3,21 @@ package off.kys.backtalk.plugin.model
 import kotlinx.serialization.Serializable
 
 /**
- * Text a plugin wants displayed. Localizable labels reference the app's own string resources so the
- * existing translations keep working; third-party plugins may ship literals or their own tables.
+ * Text a plugin wants displayed. A package owns its words: either one string it wrote, or a table of the
+ * same string per language. Nothing here names the app's own resources, so a view mode carries its
+ * translations with itself and the app's string table stays the app's business.
  */
 @Serializable
 sealed interface TextRef {
     @Serializable
-    data class Res(val key: String) : TextRef
-
-    @Serializable
     data class Literal(val value: String) : TextRef
 
+    /** Language code to text, chosen by the renderer from the user's locale. */
     @Serializable
     data class Localized(val values: Map<String, String>) : TextRef
 }
 
-/** A value substituted into a string resource by the native renderer. */
+/** A value the renderer substitutes into a label. */
 @Serializable
 sealed interface TextArg {
     @Serializable

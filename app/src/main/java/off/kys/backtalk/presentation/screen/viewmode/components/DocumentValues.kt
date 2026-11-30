@@ -8,10 +8,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.core.os.ConfigurationCompat
-import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
-import coil.request.CachePolicy
-import coil.request.ImageRequest
 import off.kys.backtalk.R
 import off.kys.backtalk.common.lock.LocalDateFormatter
 import off.kys.backtalk.data.local.entity.MessageEntity
@@ -26,8 +23,9 @@ import off.kys.backtalk.util.DateFormatter
 import org.koin.compose.koinInject
 
 /**
- * Resolution of plugin values against what the app already owns: string resources, the user's locale,
- * the configured date formats and the app's own drawables. A plugin can name these, never define them.
+ * Resolution of plugin values against what the app already owns: the user's locale, the configured date
+ * formats and the package's own files. A plugin writes its words and ships its art; it never names
+ * anything in the app's resources.
  */
 
 /** The text to copy or share for a message: the edit if there is one, exactly like the chat screen. */
@@ -35,8 +33,8 @@ internal fun copyTextOf(message: MessageEntity?): String =
     message?.let { it.editedText ?: it.text }.orEmpty()
 
 /**
- * A plugin label, rendered. Resource references keep the app's own translations, and a mismatched
- * format call falls back to the unformatted string, because the arguments came from a plugin.
+ * A plugin label, rendered. A mismatched format call falls back to the unformatted string, because the
+ * arguments came from a plugin.
  */
 @Composable
 internal fun documentString(text: Text?, messages: Map<String, MessageEntity>): String? {
@@ -52,7 +50,6 @@ internal fun documentString(text: Text?, messages: Map<String, MessageEntity>): 
     }
 
     return when (val ref = text.ref) {
-        is TextRef.Res -> resourceString(context, ref.key, args)
         is TextRef.Literal -> formatLiteral(ref.value, args)
         is TextRef.Localized -> formatLiteral(localizedString(context, ref), args)
     }
@@ -75,17 +72,6 @@ private fun dateText(message: MessageEntity?, style: DateStyle, formatter: DateF
         }
     }.orEmpty()
 
-@Composable
-private fun resourceString(context: Context, key: String, args: List<Any>): String {
-    val id = remember(key) { context.resources.getIdentifier(key, "string", context.packageName) }
-    if (id == 0) return key
-    return remember(key, args) {
-        runCatching {
-            if (args.isEmpty()) context.getString(id) else context.getString(id, *args.toTypedArray())
-        }.getOrElse { context.getString(id) }
-    }
-}
-
 private fun formatLiteral(value: String, args: List<Any>): String =
     if (args.isEmpty()) value else runCatching { value.format(*args.toTypedArray()) }.getOrDefault(value)
 
@@ -98,16 +84,14 @@ private fun localizedString(context: Context, ref: TextRef.Localized): String {
 }
 
 /**
- * The painter a plugin's icon name points at. An app drawable comes from the app's own resources; a vector
- * the package ships itself comes through Coil, and either way the caller keeps the tint — a plugin names
- * art, it never colours it. A name that resolves to nothing, in either half, draws [fallback].
+ * The painter a plugin's icon name points at: a vector the package ships itself, read through Coil, while
+ * the caller keeps the tint — a plugin names art, it never colours it. A name the package never shipped,
+ * or an action that asked for no art at all, draws [fallback].
  */
 @Composable
-internal fun documentPainter(icon: IconRef?, pluginId: String, fallback: Int): Painter = when (icon) {
-    is IconRef.App -> painterResource(documentIcon(icon.name, fallback))
-    is IconRef.Plugin -> pluginPainter(PluginAsset(pluginId, icon.name), fallback)
-    null -> painterResource(fallback)
-}
+internal fun documentPainter(icon: IconRef?, pluginId: String, fallback: Int): Painter =
+    if (icon == null) painterResource(fallback)
+    else pluginPainter(PluginAsset(pluginId, icon.name), fallback)
 
 @Composable
 private fun pluginPainter(asset: PluginAsset, fallback: Int): Painter {
@@ -115,29 +99,19 @@ private fun pluginPainter(asset: PluginAsset, fallback: Int): Painter {
     val sources = koinInject<PluginSourceReader>()
     val version = sources.assetVersion(asset.pluginId)
     val request = remember(asset, version, context) {
-        ImageRequest.Builder(context)
-            .data(asset)
+        pluginAssetRequest(context, asset, version)
             .crossfade(false)
-            .memoryCacheKey(asset.cacheKey(version))
-            // The bytes are already a local file, so a second copy of them in Coil's disk cache would only
-            // be a second thing to keep. The painter asks for the box it is drawn into, which is what keeps
-            // a vector with a huge viewBox from being rendered at that size.
-            .diskCachePolicy(CachePolicy.DISABLED)
+            // The host's glyph travels inside the request as the picture to show while it runs and the one
+            // to keep when there is nothing to read. It cannot be chosen beside the painter instead: an
+            // async painter only learns the box it is drawn into once it is placed in one, and its request
+            // waits for that box before it reads a byte — so holding the fallback up until the load had
+            // finished asked the art to arrive before there was anywhere for it to be drawn, and no package
+            // ever drew its own.
+            .placeholder(fallback)
+            .error(fallback)
             .build()
     }
-    val painter = rememberAsyncImagePainter(request)
-    // Nothing is drawn until the bytes are, and a package that never shipped the file would leave a hole
-    // in the row, so only a finished load replaces the glyph the host would have used.
-    return if (painter.state is AsyncImagePainter.State.Success) painter else painterResource(fallback)
-}
-
-/** A plugin icon name, or [fallback] when the app has no drawable with that name. */
-@Composable
-private fun documentIcon(name: String, fallback: Int): Int {
-    val context = LocalContext.current
-    return remember(name) {
-        context.resources.getIdentifier(name, "drawable", context.packageName).takeIf { it != 0 } ?: fallback
-    }
+    return rememberAsyncImagePainter(request)
 }
 
 /** Why a plugin failed, as a translated headline plus the raw reason the script produced. */

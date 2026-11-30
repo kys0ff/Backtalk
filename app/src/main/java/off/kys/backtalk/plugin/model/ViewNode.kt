@@ -221,23 +221,16 @@ sealed interface HostAction {
 }
 
 /**
- * An icon a plugin asked for. A plugin-supplied asset carries no package id: the renderer resolves it
- * against the source of the plugin that produced the document, so one package cannot point into another.
+ * An icon a plugin asked for: the name of a vector inside this package's own `assets/` directory. It carries
+ * no package id, because the renderer resolves it against the source of the plugin that produced the
+ * document, so one package cannot point into another's files — and it cannot name one of the app's
+ * drawables either, because the app's art is not a plugin's to pick.
  *
  * The only node value that is serializable, because a manifest names its menu icon and a manifest is
  * something the app keeps between runs.
  */
 @Serializable
-sealed interface IconRef {
-
-    /** A drawable that ships with the app. */
-    @Serializable
-    data class App(val name: String) : IconRef
-
-    /** `assets/<name>.svg` inside this plugin's own package. */
-    @Serializable
-    data class Plugin(val name: String) : IconRef
-}
+data class IconRef(val name: String)
 
 /**
  * How a node should look, named from a closed vocabulary. A plugin picks words and small structural

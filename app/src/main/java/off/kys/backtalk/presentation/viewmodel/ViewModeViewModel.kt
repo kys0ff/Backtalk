@@ -23,8 +23,10 @@ import off.kys.backtalk.plugin.model.PluginError
 import off.kys.backtalk.plugin.model.PluginSettings
 import off.kys.backtalk.plugin.model.ViewDocument
 import off.kys.backtalk.plugin.model.referencedIds
+import off.kys.backtalk.plugin.model.referencedIcons
 import off.kys.backtalk.plugin.registry.PluginOptionStore
 import off.kys.backtalk.plugin.registry.PluginRepository
+import off.kys.backtalk.presentation.screen.viewmode.components.PluginGlyphWarmer
 import off.kys.backtalk.presentation.state.viewmode.ViewModeUiState
 
 /**
@@ -32,6 +34,9 @@ import off.kys.backtalk.presentation.state.viewmode.ViewModeUiState
  *
  * The LuaJ runtime is created on the first journal emission and dropped in [onCleared], so opening a
  * view mode is the only moment plugin code executes; while the chat screen is up, none of it exists.
+ *
+ * A document reaches the screen only once the vectors it names have been read, so the loading state the
+ * screen shows covers everything that has to happen before the first frame is worth drawing.
  */
 class ViewModeViewModel(
     private val pluginId: String,
@@ -39,6 +44,7 @@ class ViewModeViewModel(
     private val useCases: MessagesUseCases,
     private val plugins: PluginRepository,
     private val store: PluginOptionStore,
+    private val glyphs: PluginGlyphWarmer,
     private val limits: ApiLimits,
     private val clock: () -> Long = System::currentTimeMillis
 ) : ViewModel() {
@@ -118,12 +124,19 @@ class ViewModeViewModel(
         }
 
         _uiState.value = when (outcome) {
-            is PluginResult.Success -> ViewModeUiState(
-                title = outcome.value.title ?: _uiState.value.title,
-                document = outcome.value,
-                messages = referencedMessages(messages, outcome.value),
-                isLoading = false
-            )
+            is PluginResult.Success -> {
+                val document = outcome.value
+                // The mode is not ready until the art it names is on hand. The screen holds its loading
+                // state for exactly as long as this takes, so the first frame of a document is the last one
+                // that would otherwise show the host's placeholder in place of a package's own glyph.
+                glyphs.warm(pluginId, document.referencedIcons())
+                ViewModeUiState(
+                    title = document.title ?: _uiState.value.title,
+                    document = document,
+                    messages = referencedMessages(messages, document),
+                    isLoading = false
+                )
+            }
 
             is PluginResult.Failure -> ViewModeUiState(
                 title = _uiState.value.title,

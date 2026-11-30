@@ -41,9 +41,9 @@ class LuaRuntimeFactory(
      * refused here, not installed and discovered the first time somebody opens it.
      */
     fun inspectPackage(name: String, files: Map<String, ByteArray>): PluginResult<PluginManifest> {
-        // A candidate has no directory, so it is described as the package it would become. The in-memory
-        // reader answers from the unpacked files and never looks at that description.
-        val candidate = PluginSource.Bundled(name, "plugins/$name")
+        // A candidate has no directory, so it is named by nothing but the id it was handed over under. The
+        // in-memory reader answers from the unpacked files and never looks at that description.
+        val candidate = PluginSource.Candidate(name)
         return open(name, candidate, MemoryPluginSourceReader(files), enforceId = false)
             .map(PluginRuntime::manifest)
     }
