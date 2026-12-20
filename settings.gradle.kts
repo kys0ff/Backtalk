@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Backtalk"
+rootProject.name = "iRemindMe"
 include(":app")

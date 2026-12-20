@@ -8,7 +8,6 @@
 /captures
 .externalNativeBuild
 .cxx
-/app/schemas/
 .kotlin/
 
 # --- android-batch: standardized ignore rules ---

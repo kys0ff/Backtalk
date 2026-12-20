@@ -1,0 +1,42 @@
+package com.iremindme.app.presentation.screen.preferences
+
+import androidx.activity.compose.LocalActivity
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.iremindme.app.R
+import com.iremindme.app.presentation.activity.MainActivity
+import com.iremindme.app.presentation.screen.preferences.components.SettingsScreenContent
+import com.iremindme.app.presentation.state.preferences.SettingsUiState
+import com.iremindme.app.presentation.viewmodel.SettingsViewModel
+import org.koin.compose.viewmodel.koinViewModel
+
+/**
+ * The settings screen of the application.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(
+    showBackButton: Boolean = true,
+    onNavigateBack: () -> Unit = {},
+    onChangelogClick: () -> Unit = {},
+    onSeeOnboarding: () -> Unit = {},
+    onLicenseClicked: () -> Unit = {},
+    viewModel: SettingsViewModel = koinViewModel(),
+) {
+    val state by viewModel.state.collectAsState(SettingsUiState())
+    val mainActivity = LocalActivity.current as? MainActivity
+
+    SettingsScreenContent(
+        state = state,
+        onEvent = viewModel::onEvent,
+        onNavigateBack = onNavigateBack,
+        onChangelogClick = onChangelogClick,
+        onSeeOnboarding = onSeeOnboarding,
+        onLicenseClicked = onLicenseClicked,
+        onSimulateCrashClicked = { throw Exception(mainActivity?.getString(R.string.settings_simulate_crash_sample_message)) },
+        onCheckUpdates = { mainActivity?.checkForUpdates() },
+        showBackButton = showBackButton
+    )
+}

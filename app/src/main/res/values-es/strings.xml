@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App -->
-    <string name="app_name" translatable="false">Backtalk</string>
+    <string name="app_name" translatable="false">iRemindMe</string>
     <!-- Auth -->
-    <string name="auth_locked_title">Backtalk está bloqueado</string>
+    <string name="auth_locked_title">iRemindMe está bloqueado</string>
     <string name="auth_subtitle">Por favor, autentícate para continuar</string>
     <string name="auth_title">Verifica tu identidad</string>
     <!-- Auto -->
@@ -47,7 +47,7 @@
     <string name="bug_screen_report_header">Informe de error</string>
     <string name="bug_screen_report_message">Mensaje: %1$s</string>
     <string name="bug_screen_report_stack_trace_label">Traza de la pila:</string>
-    <string name="bug_screen_report_subject">Informe de error de Backtalk</string>
+    <string name="bug_screen_report_subject">Informe de error de iRemindMe</string>
     <string name="bug_screen_report_thread">Hilo: %1$s</string>
     <string name="bug_screen_restart_app">Reiniciar aplicación</string>
     <string name="bug_screen_share_report">Compartir informe de error</string>
@@ -108,7 +108,7 @@
     <string name="chat_reminder_notification_title">Nota para mí</string>
     <string name="chat_reminder_open_settings">Abrir Ajustes</string>
     <string name="chat_reminder_original_time">original: %1$s</string>
-    <string name="chat_reminder_permission_rationale">Para entregar tus "notas futuras" a tiempo, Backtalk necesita permiso para mostrar notificaciones y programar alarmas exactas. ¿Te gustaría concederlos en los ajustes?</string>
+    <string name="chat_reminder_permission_rationale">Para entregar tus "notas futuras" a tiempo, iRemindMe necesita permiso para mostrar notificaciones y programar alarmas exactas. ¿Te gustaría concederlos en los ajustes?</string>
     <string name="chat_reminder_tag">Recordatorio</string>
     <string name="chat_reminder_target_time">objetivo: %1$s</string>
     <string name="chat_reply_image_preview">[Imagen]</string>
@@ -176,10 +176,6 @@
     <string name="date_format_system">Predeterminado del sistema</string>
     <string name="date_format_ymd_dash">AAAA-MM-DD</string>
     <!-- Error -->
-    <string name="error_pairing_failed">Error en la solicitud de vinculación</string>
-    <string name="error_pin_verification_failed">Error en la verificación del PIN</string>
-    <string name="error_pull_sync_failed">Error en la sincronización forzada</string>
-    <string name="error_sync_failed">Error de sincronización</string>
     <string name="error_update_url">No se pudo abrir la URL de actualización</string>
     <!-- Image -->
     <string name="image_compression_balanced">Equilibrado</string>
@@ -221,10 +217,8 @@
     <string name="onboarding_get_started">Comenzar</string>
     <string name="onboarding_messaging_desc">Organiza tus pensamientos, tareas y enlaces en una interfaz de chat familiar.</string>
     <string name="onboarding_messaging_title">Mensajería contigo mismo</string>
-    <string name="onboarding_mock_at_you_timestamp">\@ti · %1$s</string>
     <string name="onboarding_mock_message_1">¡Hola yo! Debo recordar beber más agua hoy.</string>
     <string name="onboarding_mock_message_2">Buen punto. ¡Mantente hidratado! 💧</string>
-    <string name="onboarding_mock_replies_count">Respuestas · %1$d</string>
     <string name="onboarding_mock_reminder">¡Mantén presionado el botón de enviar para programar un recordatorio como este!</string>
     <string name="onboarding_mock_voice_path" translatable="false">mock_path</string>
     <string name="onboarding_next">Siguiente</string>
@@ -240,13 +234,13 @@
     <string name="onboarding_permission_notifications">Notificaciones</string>
     <string name="onboarding_permission_notifications_desc">Requerido para entregar recordatorios y notas programadas.</string>
     <string name="onboarding_permission_request">Habilitar</string>
-    <string name="onboarding_permissions_desc">Para ofrecer la mejor experiencia, Backtalk necesita algunos permisos. Puedes gestionarlos más tarde en los ajustes.</string>
+    <string name="onboarding_permissions_desc">Para ofrecer la mejor experiencia, iRemindMe necesita algunos permisos. Puedes gestionarlos más tarde en los ajustes.</string>
     <string name="onboarding_permissions_title">Permisos</string>
     <string name="onboarding_reminder_hint">Escribe una nota para tu yo del futuro…</string>
     <string name="onboarding_reminder_interactive_desc">Escribe algo y mantén presionado el botón de enviar para programar un recordatorio.</string>
     <string name="onboarding_reminder_interactive_title">Pruébalo tú mismo</string>
     <string name="onboarding_reminder_success">¡Lo hiciste genial! Este mensaje se te entregará a la hora programada.</string>
-    <string name="onboarding_rules_desc">Algunas cosas a tener en cuenta al usar Backtalk.</string>
+    <string name="onboarding_rules_desc">Algunas cosas a tener en cuenta al usar iRemindMe.</string>
     <string name="onboarding_rules_edit_delete_desc">Puedes editar o eliminar un mensaje solo dentro de la hora posterior a su envío.</string>
     <string name="onboarding_rules_edit_delete_title">Regla de 1 Hora</string>
     <string name="onboarding_rules_one_edit_desc">Cada mensaje puede ser editado solo una vez para preservar la integridad de tus pensamientos.</string>
@@ -257,14 +251,12 @@
     <string name="onboarding_security_desc">Protege tus notas con Bloqueo de App, Pantalla Segura y cifrado local de extremo a extremo.</string>
     <string name="onboarding_security_title">Privacidad primero</string>
     <string name="onboarding_skip">Omitir</string>
-    <string name="onboarding_sync_desc">Mantén tus datos seguros con copias de seguridad manuales o automáticas. Sincroniza entre dispositivos en la misma red Wi-Fi.</string>
-    <string name="onboarding_sync_title">Sincronización y Respaldo</string>
-    <string name="onboarding_view_modes_desc">Lee tu diario de otra manera. Importa un paquete de modo de vista y volverá a organizar tus mensajes, con sus propias palabras e imágenes.</string>
-    <string name="onboarding_view_modes_title">Modos de vista</string>
+    <string name="onboarding_sync_desc">Mantén tu bóveda segura con copias de seguridad locales cifradas manuales o automáticas.</string>
+    <string name="onboarding_sync_title">Respaldo y Restauración</string>
     <string name="onboarding_voice_desc">Graba pensamientos rápidos sobre la marcha con mensajes de voz integrados y ondas sonoras.</string>
     <string name="onboarding_voice_title">Notas de voz</string>
     <string name="onboarding_welcome_desc">Tu aplicación privada de notas y mensajería local. Todo se queda en tu dispositivo.</string>
-    <string name="onboarding_welcome_title">Bienvenido a Backtalk</string>
+    <string name="onboarding_welcome_title">Bienvenido a iRemindMe</string>
     <!-- Pinned -->
     <string name="pinned_message">Mensaje fijado</string>
     <string name="pinned_message_jump_label">Ir al mensaje fijado</string>
@@ -278,44 +270,6 @@
     <string name="pinned_messages_title">Mensajes fijados</string>
     <string name="pinned_messages_unpin_cd">Desfijar mensaje</string>
     <!-- Plugin -->
-    <string name="plugin_empty">No hay nada que mostrar</string>
-    <string name="plugin_error_budget">El modo de vista tardó demasiado y se detuvo</string>
-    <string name="plugin_error_compile">No se pudo cargar el modo de vista</string>
-    <string name="plugin_error_document">El modo de vista devolvió una vista no válida</string>
-    <string name="plugin_error_manifest">El modo de vista no está configurado correctamente</string>
-    <string name="plugin_error_not_found">No se encontró el modo de vista</string>
-    <string name="plugin_error_package">Ese paquete no es un modo de vista completo</string>
-    <string name="plugin_error_script">El modo de vista se detuvo con un error</string>
-    <string name="plugin_error_too_large">Demasiados elementos para mostrar</string>
-    <string name="plugin_error_unreadable">No se pudo leer el paquete del modo de vista</string>
-    <string name="plugin_error_with_reason">%1$s — %2$s</string>
-    <string name="plugin_import">Importar un modo de vista</string>
-    <string name="plugin_import_failed">No se pudo guardar el modo de vista</string>
-    <string name="plugin_import_progress">Comprobando %1$s…</string>
-    <string name="plugin_import_retry">Reintentar</string>
-    <string name="plugin_import_success">Modo de vista importado</string>
-    <string name="plugin_import_too_large">El archivo es demasiado grande para ser un modo de vista</string>
-    <string name="plugin_import_unreadable">No se pudo leer ese archivo</string>
-    <string name="plugin_import_updated">Modo de vista actualizado</string>
-    <string name="plugin_list_hint">Mantén pulsado un modo de vista para eliminarlo.</string>
-    <string name="plugin_move_down">Bajar</string>
-    <string name="plugin_move_up">Subir</string>
-    <string name="plugin_option_empty">Sin definir</string>
-    <string name="plugin_option_out_of_range">Elige un número entre %1$s y %2$s</string>
-    <string name="plugin_option_range">Entre %1$s y %2$s</string>
-    <string name="plugin_option_too_long">Mantenlo en menos de %1$d caracteres</string>
-    <string name="plugin_option_whole_number">Solo números enteros</string>
-    <string name="plugin_options">Opciones</string>
-    <string name="plugin_options_desc">Lo que este modo de vista deja a tu elección. Puede leer tus respuestas, pero nunca cambiarlas.</string>
-    <string name="plugin_options_none">Este modo de vista no pide ningún ajuste.</string>
-    <string name="plugin_options_reset">Restablecer los valores</string>
-    <string name="plugin_preparing">Preparando %1$s</string>
-    <string name="plugin_remove">Quitar</string>
-    <string name="plugin_remove_failed">No se pudo eliminar el modo de vista</string>
-    <string name="plugin_remove_message">%1$s saldrá de tu menú. El archivo del que lo importaste sigue en tu dispositivo, así que puedes volver a añadirlo.</string>
-    <string name="plugin_remove_title">¿Eliminar este modo de vista?</string>
-    <string name="plugin_removed">Modo de vista eliminado</string>
-    <string name="plugin_settings_desc">Un modo de vista es un paquete de archivos de Lua que lee tus mensajes y los vuelve a mostrar con los mismos textos, iconos y botones con los que se construye la aplicación. Sus palabras y sus imágenes vienen con el paquete; él decide dónde va cada cosa y tú decides cómo se ve, porque la aplicación es dueña de cada tamaño y color en pantalla. Solo se ejecuta mientras lo estás viendo y nunca puede cambiar lo que escribiste.</string>
     <!-- Reminder -->
     <string name="reminder_message_1">¿Cómo estuvo tu día? Tómate un momento para hablar contigo mismo.</string>
     <string name="reminder_message_10">Reflexiona sobre una pequeña victoria de tu día.</string>
@@ -382,8 +336,6 @@
     <string name="settings_dynamic_color">Color dinámico de Material You</string>
     <string name="settings_dynamic_color_desc">Aplicar colores del sistema a la interfaz de la aplicación</string>
     <string name="settings_enable_app_lock">Habilitar bloqueo de aplicación</string>
-    <string name="settings_experimental_sync_message">Sincronización y Dispositivos es actualmente una función experimental. Puede contener errores o mostrar comportamientos no deseados. Úselo bajo su propio riesgo. Se recomienda encarecidamente hacer una copia de seguridad de sus datos antes de usar esta función.</string>
-    <string name="settings_experimental_sync_title">Función Experimental</string>
     <string name="settings_external_link_warning">Advertencia de enlace externo</string>
     <string name="settings_external_link_warning_desc">Mostrar un diálogo de confirmación antes de abrir enlaces en el navegador</string>
     <string name="settings_haptic_feedback">Respuesta háptica</string>
@@ -400,8 +352,6 @@
     <string name="settings_lock_on_screen_off_desc">Bloquear la aplicación inmediatamente cuando se apaga la pantalla del teléfono</string>
     <string name="settings_lock_timeout">Tiempo de espera de bloqueo</string>
     <string name="settings_lock_timeout_desc">Cuánto tiempo permanece la aplicación desbloqueada en segundo plano</string>
-    <string name="settings_plugins">Modos de vista</string>
-    <string name="settings_plugins_desc">Elige qué lecturas alternativas aparecen en el menú del chat</string>
     <string name="settings_privacy_security">Privacidad y Seguridad</string>
     <string name="settings_reminder_interval">Frecuencia</string>
     <string name="settings_reminders">Recordatorios</string>
@@ -465,43 +415,6 @@
     <string name="statistics_voice">Voz</string>
     <string name="statistics_voice_duration">Duración de voz</string>
     <!-- Sync -->
-    <string name="sync_already_paired_msg">Ya estás vinculado con "%1$s". ¿Deseas desvincularte e iniciar una nueva vinculación?</string>
-    <string name="sync_already_paired_title">Ya vinculado</string>
-    <string name="sync_available_devices">Dispositivos Disponibles</string>
-    <string name="sync_disconnect">Desconectar</string>
-    <string name="sync_disconnect_confirm">¿Desconectar de "%1$s"?</string>
-    <string name="sync_enter_pin">Introducir PIN</string>
-    <string name="sync_error_connection_failed">Error de conexión. Asegúrate de que ambos dispositivos estén en la misma red Wi-Fi.</string>
-    <string name="sync_error_device_not_found">Dispositivo no encontrado</string>
-    <string name="sync_error_invalid_pin">PIN no válido. Por favor, inténtalo de nuevo.</string>
-    <string name="sync_error_pairing_refused">La solicitud de vinculación fue rechazada por el otro dispositivo</string>
-    <string name="sync_error_protocol_error">Error de protocolo</string>
-    <string name="sync_error_sync_failed">Error de sincronización</string>
-    <string name="sync_error_timeout">La conexión expiró</string>
-    <string name="sync_error_unauthorized">Acceso no autorizado</string>
-    <string name="sync_error_unknown">Ocurrió un error desconocido</string>
-    <string name="sync_error_unknown_message">Error desconocido</string>
-    <string name="sync_no_devices_found">No se encontraron dispositivos</string>
-    <string name="sync_now">Sincronizar ahora</string>
-    <string name="sync_paired_devices">Dispositivos Vinculados</string>
-    <string name="sync_pairing_pin_msg">Introduce este PIN en el otro dispositivo:</string>
-    <string name="sync_pairing_pin_title">PIN de vinculación</string>
-    <string name="sync_pairing_request_msg">Se ha recibido una solicitud de vinculación de</string>
-    <string name="sync_pairing_request_title">Solicitud de vinculación entrante</string>
-    <string name="sync_pin_label">Introduce el PIN de 6 dígitos que se muestra en el otro dispositivo</string>
-    <string name="sync_pull">Sincronización forzada</string>
-    <string name="sync_show_pin">Mostrar PIN</string>
-    <string name="sync_start_discovery">Iniciar búsqueda</string>
-    <string name="sync_status_completed">Sincronización completada</string>
-    <string name="sync_status_last_synced">Última sincronización: %1$s</string>
-    <string name="sync_status_offline">Fuera de línea</string>
-    <string name="sync_status_online">En línea</string>
-    <string name="sync_status_searching">Buscando dispositivos…</string>
-    <string name="sync_status_syncing">Sincronizando…</string>
-    <string name="sync_stop_discovery">Detener búsqueda</string>
-    <string name="sync_summary">Sincronizar mensajes entre dispositivos en la misma red Wi-Fi</string>
-    <string name="sync_title">Sincronización y Dispositivos</string>
-    <string name="sync_unpair_and_restart">Desvincular e Iniciar de nuevo</string>
     <!-- Theme -->
     <string name="theme_dark">Oscuro</string>
     <string name="theme_light">Claro</string>
@@ -514,4 +427,14 @@
     <string name="update_dialog_action_now">Actualizar ahora</string>
     <string name="update_dialog_message">La versión %1$s ya está disponible.\n\n%2$s</string>
     <string name="update_dialog_title">Actualización disponible</string>
+    <string name="nav_spaces">Espacios</string>
+    <string name="nav_review">Revisión</string>
+    <string name="nav_library">Biblioteca</string>
+    <string name="nav_settings">Ajustes</string>
+    <string name="library_overview">Resumen de la bóveda</string>
+    <string name="library_statistics_cta">Ver estadísticas detalladas</string>
+    <string name="library_total_items">Elementos</string>
+    <string name="library_voice_notes">Notas de voz</string>
+    <string name="library_images">Imágenes</string>
+    <string name="library_scheduled_reminders">Programados</string>
 </resources>

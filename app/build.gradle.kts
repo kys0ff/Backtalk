@@ -1,5 +1,5 @@
-import off.kys.backtalk.build.GenerateCaptionStringsAssetTask
-import off.kys.backtalk.build.GenerateChangelogAssetTask
+import com.iremindme.app.build.GenerateCaptionStringsAssetTask
+import com.iremindme.app.build.GenerateChangelogAssetTask
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -10,11 +10,11 @@ plugins {
 }
 
 android {
-    namespace = "off.kys.backtalk"
+    namespace = "com.iremindme.app"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "off.kys.backtalk"
+        applicationId = "com.iremindme.app"
         minSdk = 23
         targetSdk = 37
         versionCode = 41
@@ -90,8 +90,14 @@ android {
     }
 
     sourceSets {
+        getByName("debug") {
+            assets.directories.add(file("$projectDir/schemas").absolutePath)
+        }
         getByName("androidTest") {
             assets.directories.add(file("$projectDir/schemas").absolutePath)
+        }
+        getByName("github") {
+            assets.directories.add(layout.buildDirectory.dir("generated/changelogAssets/github").get().asFile.absolutePath)
         }
     }
 
@@ -123,9 +129,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
-    implementation(libs.voyager.navigator)
-    implementation(libs.voyager.koin)
-    implementation(libs.voyager.transitions)
+    implementation(libs.androidx.navigation.compose)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.core)
     implementation(libs.koin.android)
@@ -149,7 +153,6 @@ dependencies {
     implementation(libs.coil.svg)
     implementation(libs.coil.gif)
     implementation(libs.gau)
-    implementation(libs.luaj.jse)
 
     testImplementation(libs.junit)
     testImplementation(libs.mockito.core)
@@ -161,6 +164,7 @@ dependencies {
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.room.testing)
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.room.testing)
@@ -181,6 +185,7 @@ val generateChangelogAssetTask =
     tasks.register<GenerateChangelogAssetTask>("generateChangelogAsset") {
         group = "build"
         description = "Generates the changelog asset file."
+        outputDir.set(layout.buildDirectory.dir("generated/changelogAssets/github"))
     }
 
 tasks.matching { it.name.startsWith("preBuild") }.configureEach {

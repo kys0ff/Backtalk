@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App -->
-    <string name="app_name" translatable="false">Backtalk</string>
+    <string name="app_name" translatable="false">iRemindMe</string>
     <!-- Auth -->
-    <string name="auth_locked_title">Backtalk مقفل</string>
+    <string name="auth_locked_title">iRemindMe مقفل</string>
     <string name="auth_subtitle">يرجى المصادقة للمتابعة</string>
     <string name="auth_title">تأكيد الهوية</string>
     <!-- Auto -->
@@ -47,7 +47,7 @@
     <string name="bug_screen_report_header">تقرير الخطأ</string>
     <string name="bug_screen_report_message">الرسالة: %1$s</string>
     <string name="bug_screen_report_stack_trace_label">تتبع الذاكرة المكدسة:</string>
-    <string name="bug_screen_report_subject">تقرير خطأ Backtalk</string>
+    <string name="bug_screen_report_subject">تقرير خطأ iRemindMe</string>
     <string name="bug_screen_report_thread">المؤشر: %1$s</string>
     <string name="bug_screen_restart_app">إعادة تشغيل التطبيق</string>
     <string name="bug_screen_share_report">مشاركة تقرير الخطأ</string>
@@ -111,7 +111,7 @@
     <string name="chat_reminder_notification_title">ملاحظة لنفسي</string>
     <string name="chat_reminder_open_settings">فتح الإعدادات</string>
     <string name="chat_reminder_original_time">الوقت الأصلي: %1$s</string>
-    <string name="chat_reminder_permission_rationale">ليتمكن Backtalk من تسليم "ملاحظاتك المستقبلية" في وقتها، فإنه يحتاج لصلاحية إظهار الإشعارات وجدولة التنبيهات الدقيقة. هل تود منح هذه الصلاحيات؟</string>
+    <string name="chat_reminder_permission_rationale">ليتمكن iRemindMe من تسليم "ملاحظاتك المستقبلية" في وقتها، فإنه يحتاج لصلاحية إظهار الإشعارات وجدولة التنبيهات الدقيقة. هل تود منح هذه الصلاحيات؟</string>
     <string name="chat_reminder_tag">تذكير</string>
     <string name="chat_reminder_target_time">الوقت المحدد: %1$s</string>
     <string name="chat_reply_image_preview">[صورة]</string>
@@ -179,10 +179,6 @@
     <string name="date_format_system">تلقائي</string>
     <string name="date_format_ymd_dash">سنة-شهر-يوم</string>
     <!-- Error -->
-    <string name="error_pairing_failed">فشل طلب الاقتران</string>
-    <string name="error_pin_verification_failed">فشل التحقق من رمز PIN</string>
-    <string name="error_pull_sync_failed">فشل جلب المزامنة</string>
-    <string name="error_sync_failed">فشلت المزامنة</string>
     <string name="error_update_url">تعذر فتح رابط التحديث</string>
     <!-- Image -->
     <string name="image_compression_balanced">متوازن</string>
@@ -224,10 +220,8 @@
     <string name="onboarding_get_started">ابدأ الآن</string>
     <string name="onboarding_messaging_desc">نظم أفكارك، مهامك، وروابطك في واجهة محادثة مألوفة وسهلة.</string>
     <string name="onboarding_messaging_title">راسل نفسك</string>
-    <string name="onboarding_mock_at_you_timestamp">\@أنت · %1$s</string>
     <string name="onboarding_mock_message_1">مرحباً يا نفسي! يجب أن أتذكر شرب المزيد من الماء اليوم.</string>
     <string name="onboarding_mock_message_2">فكرة جيدة. على ترطيب جسمك حافظ! 💧</string>
-    <string name="onboarding_mock_replies_count">الردود · %1$d</string>
     <string name="onboarding_mock_reminder">اضغط مطولاً على زر الإرسال لجدولة تذكير كهذا!</string>
     <string name="onboarding_mock_voice_path" translatable="false">mock_path</string>
     <string name="onboarding_next">التالي</string>
@@ -243,13 +237,13 @@
     <string name="onboarding_permission_notifications">الإشعارات</string>
     <string name="onboarding_permission_notifications_desc">ضرورية لتلقي التذكيرات والملاحظات المجدولة في وقتها.</string>
     <string name="onboarding_permission_request">تفعيل</string>
-    <string name="onboarding_permissions_desc">لتقديم أفضل تجرِبة، يحتاج Backtalk لبعض الصلاحيات التي يمكنك إدارتها لاحقًا من الإعدادات.</string>
+    <string name="onboarding_permissions_desc">لتقديم أفضل تجرِبة، يحتاج iRemindMe لبعض الصلاحيات التي يمكنك إدارتها لاحقًا من الإعدادات.</string>
     <string name="onboarding_permissions_title">الأذونات</string>
     <string name="onboarding_reminder_hint">اكتب ملاحظة لنفسك في المستقبل…</string>
     <string name="onboarding_reminder_interactive_desc">اكتب شيئاً واضغط مطولاً على زر الإرسال لجدولة تذكير.</string>
     <string name="onboarding_reminder_interactive_title">جربها بنفسك</string>
     <string name="onboarding_reminder_success">لقد أبليت حسناً! سيتم تسليم هذه الرسالة إليك في الوقت المحدد.</string>
-    <string name="onboarding_rules_desc">بعض الأشياء التي يجب وضعها في الاعتبار أثناء استخدام Backtalk.</string>
+    <string name="onboarding_rules_desc">بعض الأشياء التي يجب وضعها في الاعتبار أثناء استخدام iRemindMe.</string>
     <string name="onboarding_rules_edit_delete_desc">يمكنك تعديل أو حذف الرسالة فقط خلال ساعة واحدة من إرسالها.</string>
     <string name="onboarding_rules_edit_delete_title">قاعدة الساعة الواحدة</string>
     <string name="onboarding_rules_one_edit_desc">يمكن تعديل كل رسالة مرة واحدة فقط للحفاظ على نزاهة أفكارك.</string>
@@ -260,14 +254,12 @@
     <string name="onboarding_security_desc">احمِ ملاحظاتك بقفل التطبيق، وحماية الشاشة، والتشفير المحلي الشامل.</string>
     <string name="onboarding_security_title">الخصوصية أولاً</string>
     <string name="onboarding_skip">تخطي</string>
-    <string name="onboarding_sync_desc">حافظ على أمان بياناتك عبر النسخ الاحتياطي اليدوي أو التلقائي، وقم بمزامنتها بين أجهزتك عبر الـ Wi-Fi.</string>
-    <string name="onboarding_sync_title">المزامنة والنسخ الاحتياطي</string>
-    <string name="onboarding_view_modes_desc">اقرأ سجلّك بطريقة أخرى. استورد حزمة نمط عرض فتعيد ترتيب رسائلك بكلماتها وصورها الخاصة.</string>
-    <string name="onboarding_view_modes_title">أنماط العرض</string>
+    <string name="onboarding_sync_desc">حافظ على أمان خزنتك عبر النسخ الاحتياطي المحلي المشفر يدويًا أو تلقائيًا.</string>
+    <string name="onboarding_sync_title">النسخ الاحتياطي والاستعادة</string>
     <string name="onboarding_voice_desc">سجل أفكارك السريعة فور ورودها مع مِيزة الرسائل الصوتية المدمجة.</string>
     <string name="onboarding_voice_title">الملاحظات الصوتية</string>
     <string name="onboarding_welcome_desc">مساحتك الخاصة والمحلية لتدوين الملاحظات والمراسلة. كل بياناتك تبقى على جهازك فقط.</string>
-    <string name="onboarding_welcome_title">مرحباً بك في Backtalk</string>
+    <string name="onboarding_welcome_title">مرحباً بك في iRemindMe</string>
     <!-- Pinned -->
     <string name="pinned_message">رسالة مثبتة</string>
     <string name="pinned_message_jump_label">انتقال للرسالة المثبتة</string>
@@ -284,44 +276,6 @@
     <string name="pinned_messages_title">الرسائل المثبتة</string>
     <string name="pinned_messages_unpin_cd">إلغاء تثبيت الرسالة</string>
     <!-- Plugin -->
-    <string name="plugin_empty">لا يوجد ما يُعرض</string>
-    <string name="plugin_error_budget">استغرق نمط العرض وقتًا طويلاً وتم إيقافه</string>
-    <string name="plugin_error_compile">تعذّر تحميل نمط العرض</string>
-    <string name="plugin_error_document">أعاد نمط العرض عرضًا غير صالح</string>
-    <string name="plugin_error_manifest">نمط العرض غير مُعدّ بشكل صحيح</string>
-    <string name="plugin_error_not_found">لم يتم العثور على نمط العرض</string>
-    <string name="plugin_error_package">هذه الحزمة ليست نمط عرض مكتملًا</string>
-    <string name="plugin_error_script">توقف نمط العرض بسبب خطأ</string>
-    <string name="plugin_error_too_large">هناك عناصر كثيرة جدًا للعرض</string>
-    <string name="plugin_error_unreadable">تعذّر قراءة حزمة نمط العرض</string>
-    <string name="plugin_error_with_reason">%1$s — %2$s</string>
-    <string name="plugin_import">استيراد نمط عرض</string>
-    <string name="plugin_import_failed">تعذّر حفظ نمط العرض</string>
-    <string name="plugin_import_progress">جارٍ فحص %1$s…</string>
-    <string name="plugin_import_retry">إعادة المحاولة</string>
-    <string name="plugin_import_success">تم استيراد نمط العرض</string>
-    <string name="plugin_import_too_large">الملف كبير جدًا ليكون نمط عرض</string>
-    <string name="plugin_import_unreadable">تعذّر قراءة هذا الملف</string>
-    <string name="plugin_import_updated">تم تحديث نمط العرض</string>
-    <string name="plugin_list_hint">اضغط نمط العرض مطولًا لإزالته.</string>
-    <string name="plugin_move_down">تحريك إلى الأسفل</string>
-    <string name="plugin_move_up">تحريك إلى الأعلى</string>
-    <string name="plugin_option_empty">غير معيّن</string>
-    <string name="plugin_option_out_of_range">اختر رقمًا بين %1$s و%2$s</string>
-    <string name="plugin_option_range">بين %1$s و%2$s</string>
-    <string name="plugin_option_too_long">أبقِه أقل من %1$d حرفًا</string>
-    <string name="plugin_option_whole_number">أعداد صحيحة فقط</string>
-    <string name="plugin_options">خيارات</string>
-    <string name="plugin_options_desc">ما يتركه نمط العرض هذا لقرارك. يستطيع قراءة إجاباتك لكنه لا يستطيع تغييرها أبدًا.</string>
-    <string name="plugin_options_none">لا يطلب نمط العرض هذا أي إعدادات.</string>
-    <string name="plugin_options_reset">إعادة إلى الافتراضي</string>
-    <string name="plugin_preparing">جارٍ تجهيز %1$s</string>
-    <string name="plugin_remove">إزالة</string>
-    <string name="plugin_remove_failed">تعذّرت إزالة نمط العرض</string>
-    <string name="plugin_remove_message">سيخرج «%1$s» من قائمتك. يبقى الملف الذي استوردته منه على جهازك، لذا يمكنك إضافته مجددًا.</string>
-    <string name="plugin_remove_title">إزالة نمط العرض هذا؟</string>
-    <string name="plugin_removed">تم إزالة نمط العرض</string>
-    <string name="plugin_settings_desc">نمط العرض حزمة من ملفات Lua تقرأ رسائلك وتعيد عرضها بالنصوص والأيقونات والأزرار نفسها التي يبني بها التطبيق. كلماته وصوره تأتي مع الحزمة؛ هو يحدّد مواضع الأشياء، وأنت تحدّد مظهرها، لأن التطبيق يملك كل مقاس ولون على الشاشة. لا يعمل إلا أثناء مشاهدته، ولا يمكنه تغيير ما كتبته.</string>
     <!-- Reminder -->
     <string name="reminder_message_1">كيف كان يومك؟ خذ لحظة للتحدث مع نفسك.</string>
     <string name="reminder_message_10">فكر في فوز صغير حققته في يومك.</string>
@@ -388,8 +342,6 @@
     <string name="settings_dynamic_color">ألوان Material You الديناميكية</string>
     <string name="settings_dynamic_color_desc">تكييف ألوان التطبيق مع ألوان النظام</string>
     <string name="settings_enable_app_lock">تفعيل قُفْل التطبيق</string>
-    <string name="settings_experimental_sync_message">ميزة المزامنة بين الأجهزة لا تزل في مرحلتها التجريبية. قد تواجه بعض الأخطاء أو السلوكيات غير المتوقعة. استخدمها على مسؤوليتك الخاصة، وننصح بشدة بأخذ نسخة احتياطية لبياناتك أولًا.</string>
-    <string name="settings_experimental_sync_title">ميزة تجريبية</string>
     <string name="settings_external_link_warning">تحذير الروابط الخارجية</string>
     <string name="settings_external_link_warning_desc">إظهار مربع حِوَار تأكيدي قبل فتح الروابط في المتصفح</string>
     <string name="settings_haptic_feedback">الاستجابة اللمسية</string>
@@ -406,8 +358,6 @@
     <string name="settings_lock_on_screen_off_desc">قفل التطبيق فورًا عند إيقاف تشغيل شاشة الهاتف</string>
     <string name="settings_lock_timeout">مهلة القفل</string>
     <string name="settings_lock_timeout_desc">المدة التي يظل فيها التطبيق مفتوحًا في الخلفية</string>
-    <string name="settings_plugins">أنماط العرض</string>
-    <string name="settings_plugins_desc">اختر القراءات البديلة التي تظهر في قائمة المحادثة</string>
     <string name="settings_privacy_security">الخصوصية والأمان</string>
     <string name="settings_reminder_interval">التكرار</string>
     <string name="settings_reminders">التذكيرات</string>
@@ -471,43 +421,6 @@
     <string name="statistics_voice">صوتية</string>
     <string name="statistics_voice_duration">مدة الصوت</string>
     <!-- Sync -->
-    <string name="sync_already_paired_msg">أنت مقترن مسبقًا بـ "%1$s". هل تريد إلغاء الاقتران الحالي والبدء من جديد؟</string>
-    <string name="sync_already_paired_title">مقترن بالفعل</string>
-    <string name="sync_available_devices">الأجهزة المتاحة</string>
-    <string name="sync_disconnect">قطع الاتصال</string>
-    <string name="sync_disconnect_confirm">هل تود قطع الاتصال بـ "%1$s"؟</string>
-    <string name="sync_enter_pin">إدخال رمز الـ PIN</string>
-    <string name="sync_error_connection_failed">فشل الاتصال. تيقن من اتصال كلا الجهازين بنفس شبكة الـ Wi-Fi.</string>
-    <string name="sync_error_device_not_found">لم يتم العثور على الجهاز</string>
-    <string name="sync_error_invalid_pin">رمز PIN غير صحيح. يرجى المحاولة مرة أخرى.</string>
-    <string name="sync_error_pairing_refused">تم رفض طلب الاقتران من قِبل الجهاز الآخر</string>
-    <string name="sync_error_protocol_error">خطأ في البروتوكول</string>
-    <string name="sync_error_sync_failed">فشلت المزامنة</string>
-    <string name="sync_error_timeout">انتهت مهلة الاتصال</string>
-    <string name="sync_error_unauthorized">وصول غير مصرح به</string>
-    <string name="sync_error_unknown">حدث خطأ غير معروف</string>
-    <string name="sync_error_unknown_message">خطأ غير معروف</string>
-    <string name="sync_no_devices_found">لم يتم العور على أجهزة</string>
-    <string name="sync_now">مزامنة الآن</string>
-    <string name="sync_paired_devices">الأجهزة المقترنة</string>
-    <string name="sync_pairing_pin_msg">أدخل هذا الرمز في الجهاز الآخر:</string>
-    <string name="sync_pairing_pin_title">رمز PIN للاقتران</string>
-    <string name="sync_pairing_request_msg">وصلك طلب اقتران من</string>
-    <string name="sync_pairing_request_title">طلب اقتران وارد</string>
-    <string name="sync_pin_label">أدخل رمز الـ PIN (6 أرقام) الموضح على الجهاز الآخر</string>
-    <string name="sync_pull">جلب المزامنة</string>
-    <string name="sync_show_pin">إظهار رمز الـ PIN</string>
-    <string name="sync_start_discovery">بدء البحث</string>
-    <string name="sync_status_completed">اكتملت المزامنة</string>
-    <string name="sync_status_last_synced">آخر مزامنة: %1$s</string>
-    <string name="sync_status_offline">غير متصل</string>
-    <string name="sync_status_online">متصل</string>
-    <string name="sync_status_searching">جاري البحث عن أجهزة…</string>
-    <string name="sync_status_syncing">جاري المزامنة…</string>
-    <string name="sync_stop_discovery">إيقاف البحث</string>
-    <string name="sync_summary">مزامنة الرسائل بين الأجهزة على نفس شبكة الـ Wi-Fi</string>
-    <string name="sync_title">المزامنة والأجهزة</string>
-    <string name="sync_unpair_and_restart">إلغاء الاقتران والبدء مجدداً</string>
     <!-- Theme -->
     <string name="theme_dark">داكن</string>
     <string name="theme_light">فاتح</string>
@@ -520,4 +433,14 @@
     <string name="update_dialog_action_now">تحديث الآن</string>
     <string name="update_dialog_message">الإصدار %1$s متاح الآن.\n\n%2$s</string>
     <string name="update_dialog_title">يتوفر تحديث جديد</string>
+    <string name="nav_spaces">المساحات</string>
+    <string name="nav_review">المراجعة</string>
+    <string name="nav_library">المكتبة</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="library_overview">نظرة عامة على الخزنة</string>
+    <string name="library_statistics_cta">عرض الإحصائيات التفصيلية</string>
+    <string name="library_total_items">العناصر</string>
+    <string name="library_voice_notes">ملاحظات صوتية</string>
+    <string name="library_images">الصور</string>
+    <string name="library_scheduled_reminders">المجدولة</string>
 </resources>

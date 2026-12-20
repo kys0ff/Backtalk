@@ -1,0 +1,98 @@
+package com.iremindme.app.presentation.viewmodel
+
+import android.app.Application
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import androidx.core.net.toUri
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import com.iremindme.app.R
+import com.iremindme.app.common.Constants
+import com.iremindme.app.common.pref.AppPreferences
+import com.iremindme.app.domain.use_case.CheckAppUpdate
+import com.iremindme.app.presentation.event.MainUiEvent
+import com.iremindme.app.presentation.state.main.MainUiState
+import com.iremindme.app.util.WorkScheduler
+
+/**
+ * ViewModel for the MainActivity.
+ *
+ * Handles app-wide logic such as update checks and reminder management.
+ *
+ * @param checkAppUpdate Use case to check for application updates.
+ * @param preferences Application-wide preferences.
+ * @param application The Android application context.
+ */
+class MainViewModel(
+    private val checkAppUpdate: CheckAppUpdate,
+    val preferences: AppPreferences,
+    private val application: Application
+) : AndroidViewModel(application) {
+
+    private val _mainUiState = MutableStateFlow<MainUiState>(MainUiState.Idle)
+    val mainUiState = _mainUiState.asStateFlow()
+
+    init {
+        // Clear reminder notification when the app is opened
+        val notificationManager = application.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        notificationManager.cancel(Constants.REMINDER_NOTIFICATION_ID)
+
+        // Automatically check for updates if enabled
+        if (preferences.autoUpdateEnabled) {
+            onEvent(MainUiEvent.CheckUpdate())
+        }
+
+        // Ensure background tasks are scheduled
+        WorkScheduler.scheduleReminders(application, preferences)
+        WorkScheduler.scheduleAutoExport(application, preferences)
+        WorkScheduler.scheduleAutoUpdate(application, preferences)
+    }
+
+    /**
+     * Handles UI events for the main screen.
+     */
+    fun onEvent(event: MainUiEvent) {
+        when (event) {
+            is MainUiEvent.CheckUpdate -> checkForUpdates(event.isManual)
+            MainUiEvent.DismissDialog -> {
+                _mainUiState.value = MainUiState.Idle
+            }
+            is MainUiEvent.UpdateNow -> {
+                openUpdateUrl(event.downloadUrl)
+            }
+        }
+    }
+
+    private fun checkForUpdates(isManual: Boolean) {
+        viewModelScope.launch {
+            _mainUiState.value = MainUiState.Checking
+            checkAppUpdate(
+                onUpdateAvailable = { result ->
+                    _mainUiState.value = MainUiState.UpdateAvailable(result)
+                },
+                onUpToDate = {
+                    if (isManual) {
+                        _mainUiState.value = MainUiState.UpToDate
+                    } else {
+                        _mainUiState.value = MainUiState.Idle
+                    }
+                }
+            )
+        }
+    }
+
+    private fun openUpdateUrl(url: String) {
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, url.toUri()).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            application.startActivity(intent)
+        } catch (_: Exception) {
+            _mainUiState.value = MainUiState.Error(messageRes = R.string.error_update_url)
+        }
+    }
+}

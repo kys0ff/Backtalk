@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App -->
-    <string name="app_name" translatable="false">Backtalk</string>
+    <string name="app_name" translatable="false">iRemindMe</string>
     <!-- Auth -->
-    <string name="auth_locked_title">Backtalk 已锁定</string>
+    <string name="auth_locked_title">iRemindMe 已锁定</string>
     <string name="auth_subtitle">请验证身份以继续</string>
     <string name="auth_title">验证身份</string>
     <!-- Auto -->
@@ -47,7 +47,7 @@
     <string name="bug_screen_report_header">错误报告</string>
     <string name="bug_screen_report_message">消息：%1$s</string>
     <string name="bug_screen_report_stack_trace_label">堆栈跟踪：</string>
-    <string name="bug_screen_report_subject">Backtalk 错误报告</string>
+    <string name="bug_screen_report_subject">iRemindMe 错误报告</string>
     <string name="bug_screen_report_thread">线程：%1$s</string>
     <string name="bug_screen_restart_app">重启应用</string>
     <string name="bug_screen_share_report">分享错误报告</string>
@@ -106,7 +106,7 @@
     <string name="chat_reminder_notification_title">给自己的笔记</string>
     <string name="chat_reminder_open_settings">打开设置</string>
     <string name="chat_reminder_original_time">原始：%1$s</string>
-    <string name="chat_reminder_permission_rationale">为了在正确的时间交付你的“未来笔记”，Backtalk 需要显示通知和调度精确闹钟的权限。你想在设置中授予这些权限吗？</string>
+    <string name="chat_reminder_permission_rationale">为了在正确的时间交付你的“未来笔记”，iRemindMe 需要显示通知和调度精确闹钟的权限。你想在设置中授予这些权限吗？</string>
     <string name="chat_reminder_tag">提醒</string>
     <string name="chat_reminder_target_time">目标：%1$s</string>
     <string name="chat_reply_image_preview">[图片]</string>
@@ -174,10 +174,6 @@
     <string name="date_format_system">系统默认</string>
     <string name="date_format_ymd_dash">年-月-日</string>
     <!-- Error -->
-    <string name="error_pairing_failed">配对请求失败</string>
-    <string name="error_pin_verification_failed">PIN 码验证失败</string>
-    <string name="error_pull_sync_failed">拉取同步失败</string>
-    <string name="error_sync_failed">同步失败</string>
     <string name="error_update_url">无法打开更新链接</string>
     <!-- Image -->
     <string name="image_compression_balanced">平衡</string>
@@ -219,10 +215,8 @@
     <string name="onboarding_get_started">开始使用</string>
     <string name="onboarding_messaging_desc">在熟悉的聊天界面中组织你的想法、任务和链接。</string>
     <string name="onboarding_messaging_title">给自己发消息</string>
-    <string name="onboarding_mock_at_you_timestamp">\@你 · %1$s</string>
     <string name="onboarding_mock_message_1">你好自己！今天应该记得多喝水。</string>
     <string name="onboarding_mock_message_2">好主意。保持水分！💧</string>
-    <string name="onboarding_mock_replies_count">回复 · %1$d</string>
     <string name="onboarding_mock_reminder">长按发送按钮来计划像这样的一条提醒！</string>
     <string name="onboarding_mock_voice_path" translatable="false">mock_path</string>
     <string name="onboarding_next">下一步</string>
@@ -238,13 +232,13 @@
     <string name="onboarding_permission_notifications">通知</string>
     <string name="onboarding_permission_notifications_desc">交付提醒和计划笔记所必需的权限。</string>
     <string name="onboarding_permission_request">开启</string>
-    <string name="onboarding_permissions_desc">为了提供最佳体验，Backtalk 需要一些权限。你稍后可以在设置中管理这些权限。</string>
+    <string name="onboarding_permissions_desc">为了提供最佳体验，iRemindMe 需要一些权限。你稍后可以在设置中管理这些权限。</string>
     <string name="onboarding_permissions_title">权限</string>
     <string name="onboarding_reminder_hint">给未来的自己写条笔记…</string>
     <string name="onboarding_reminder_interactive_desc">写点内容并长按发送按钮来计划提醒。</string>
     <string name="onboarding_reminder_interactive_title">亲自尝试</string>
     <string name="onboarding_reminder_success">你做得很好！此消息将在计划的时间交付给你。</string>
-    <string name="onboarding_rules_desc">使用 Backtalk 时需要注意的几件事。</string>
+    <string name="onboarding_rules_desc">使用 iRemindMe 时需要注意的几件事。</string>
     <string name="onboarding_rules_edit_delete_desc">你只能在发送后 1 小时内编辑或删除消息。</string>
     <string name="onboarding_rules_edit_delete_title">1 小时规则</string>
     <string name="onboarding_rules_one_edit_desc">每条消息只能编辑一次，以保持想法的完整性。</string>
@@ -255,14 +249,12 @@
     <string name="onboarding_security_desc">通过应用锁、安全屏幕和端到端本地加密保护你的笔记。</string>
     <string name="onboarding_security_title">隐私至上</string>
     <string name="onboarding_skip">跳过</string>
-    <string name="onboarding_sync_desc">通过手动或自动备份保护你的数据安全。在同一 Wi-Fi 下的设备间同步。</string>
-    <string name="onboarding_sync_title">同步与备份</string>
-    <string name="onboarding_view_modes_desc">用另一种方式阅读你的记录。导入一个视图模式包，它会用自己的文字和图形重新排列你的消息。</string>
-    <string name="onboarding_view_modes_title">视图模式</string>
+    <string name="onboarding_sync_desc">通过手动或自动加密本地备份保护你的数据安全。</string>
+    <string name="onboarding_sync_title">备份与恢复</string>
     <string name="onboarding_voice_desc">使用内置语音消息和波形随时记录快速想法。</string>
     <string name="onboarding_voice_title">语音笔记</string>
     <string name="onboarding_welcome_desc">你的私密、本地优先的笔记与消息应用。所有数据均保留在你的设备上。</string>
-    <string name="onboarding_welcome_title">欢迎使用 Backtalk</string>
+    <string name="onboarding_welcome_title">欢迎使用 iRemindMe</string>
     <!-- Pinned -->
     <string name="pinned_message">置顶消息</string>
     <string name="pinned_message_jump_label">跳转到置顶消息</string>
@@ -274,44 +266,6 @@
     <string name="pinned_messages_title">置顶消息</string>
     <string name="pinned_messages_unpin_cd">取消置顶消息</string>
     <!-- Plugin -->
-    <string name="plugin_empty">暂无内容</string>
-    <string name="plugin_error_budget">视图模式耗时过长，已停止</string>
-    <string name="plugin_error_compile">无法加载视图模式</string>
-    <string name="plugin_error_document">视图模式返回了无效的视图</string>
-    <string name="plugin_error_manifest">视图模式配置不正确</string>
-    <string name="plugin_error_not_found">未找到视图模式</string>
-    <string name="plugin_error_package">该包不是完整的视图模式</string>
-    <string name="plugin_error_script">视图模式运行出错并已停止</string>
-    <string name="plugin_error_too_large">显示的项目过多</string>
-    <string name="plugin_error_unreadable">无法读取视图模式包</string>
-    <string name="plugin_error_with_reason">%1$s — %2$s</string>
-    <string name="plugin_import">导入视图模式</string>
-    <string name="plugin_import_failed">无法保存该视图模式</string>
-    <string name="plugin_import_progress">正在检查 %1$s…</string>
-    <string name="plugin_import_retry">重试</string>
-    <string name="plugin_import_success">已导入视图模式</string>
-    <string name="plugin_import_too_large">文件过大，无法作为视图模式</string>
-    <string name="plugin_import_unreadable">无法读取该文件</string>
-    <string name="plugin_import_updated">已更新视图模式</string>
-    <string name="plugin_list_hint">长按视图模式即可将其移除。</string>
-    <string name="plugin_move_down">下移</string>
-    <string name="plugin_move_up">上移</string>
-    <string name="plugin_option_empty">未设置</string>
-    <string name="plugin_option_out_of_range">请输入 %1$s 到 %2$s 之间的数字</string>
-    <string name="plugin_option_range">范围 %1$s–%2$s</string>
-    <string name="plugin_option_too_long">不超过 %1$d 个字符</string>
-    <string name="plugin_option_whole_number">仅限整数</string>
-    <string name="plugin_options">选项</string>
-    <string name="plugin_options_desc">这个视图模式交由你决定的事项。它只能读取你的回答，永远无法修改。</string>
-    <string name="plugin_options_none">此视图模式没有需要设置的选项。</string>
-    <string name="plugin_options_reset">恢复默认</string>
-    <string name="plugin_preparing">正在准备 %1$s</string>
-    <string name="plugin_remove">移除</string>
-    <string name="plugin_remove_failed">无法移除该视图模式</string>
-    <string name="plugin_remove_message">「%1$s」将从你的菜单中移除。你导入它所用的文件仍留在设备上，随时可以再次添加。</string>
-    <string name="plugin_remove_title">移除此视图模式？</string>
-    <string name="plugin_removed">已移除视图模式</string>
-    <string name="plugin_settings_desc">视图模式是一个由 Lua 文件组成的包，它读取你的消息，并用应用自身使用的文本、图标和按钮重新排布它们。它的文字和图形随包一起提供；它决定内容放在哪里，你决定它们看起来如何，因为屏幕上的每个尺寸和颜色都由应用掌握。它仅在你查看时运行，无法修改你写下的内容。</string>
     <!-- Reminder -->
     <string name="reminder_message_1">今天过得怎么样？花点时间跟自己聊聊。</string>
     <string name="reminder_message_10">反思一下你今天取得的一个小进步。</string>
@@ -378,8 +332,6 @@
     <string name="settings_dynamic_color">Material You 动态色彩</string>
     <string name="settings_dynamic_color_desc">将系统颜色应用到应用界面</string>
     <string name="settings_enable_app_lock">启用应用锁</string>
-    <string name="settings_experimental_sync_message">“同步与设备”目前是一项实验性功能。它可能包含错误或表现出异常行为。请自行承担风险。强烈建议在使用此功能前备份数据。</string>
-    <string name="settings_experimental_sync_title">实验性功能</string>
     <string name="settings_external_link_warning">外部链接警告</string>
     <string name="settings_external_link_warning_desc">在浏览器中打开链接前显示确认对话框</string>
     <string name="settings_haptic_feedback">触感反馈</string>
@@ -396,8 +348,6 @@
     <string name="settings_lock_on_screen_off_desc">手机熄屏时立即锁定应用</string>
     <string name="settings_lock_timeout">锁定超时</string>
     <string name="settings_lock_timeout_desc">应用在后台保持解锁状态的时长</string>
-    <string name="settings_plugins">视图模式</string>
-    <string name="settings_plugins_desc">选择在聊天菜单中显示的替代视图</string>
     <string name="settings_privacy_security">隐私与安全</string>
     <string name="settings_reminder_interval">频率</string>
     <string name="settings_reminders">提醒</string>
@@ -461,43 +411,6 @@
     <string name="statistics_voice">语音</string>
     <string name="statistics_voice_duration">语音时长</string>
     <!-- Sync -->
-    <string name="sync_already_paired_msg">你已与“%1$s”配对。要取消配对并开始新配对吗？</string>
-    <string name="sync_already_paired_title">已配对</string>
-    <string name="sync_available_devices">可用设备</string>
-    <string name="sync_disconnect">断开连接</string>
-    <string name="sync_disconnect_confirm">要从“%1$s”断开连接吗？</string>
-    <string name="sync_enter_pin">输入 PIN 码</string>
-    <string name="sync_error_connection_failed">连接失败。请确保两台设备都在同一 Wi-Fi 下。</string>
-    <string name="sync_error_device_not_found">未发现设备</string>
-    <string name="sync_error_invalid_pin">PIN 码无效。请重试。</string>
-    <string name="sync_error_pairing_refused">配对请求被另一台设备拒绝</string>
-    <string name="sync_error_protocol_error">协议错误</string>
-    <string name="sync_error_sync_failed">同步失败</string>
-    <string name="sync_error_timeout">连接超时</string>
-    <string name="sync_error_unauthorized">未经授权的访问</string>
-    <string name="sync_error_unknown">发生未知错误</string>
-    <string name="sync_error_unknown_message">未知错误</string>
-    <string name="sync_no_devices_found">未发现设备</string>
-    <string name="sync_now">立即同步</string>
-    <string name="sync_paired_devices">已配对设备</string>
-    <string name="sync_pairing_pin_msg">在另一台设备上输入此 PIN 码：</string>
-    <string name="sync_pairing_pin_title">配对 PIN 码</string>
-    <string name="sync_pairing_request_msg">收到配对请求，来自</string>
-    <string name="sync_pairing_request_title">收到配对请求</string>
-    <string name="sync_pin_label">输入在另一台设备上显示的 6 位 PIN 码</string>
-    <string name="sync_pull">拉取同步</string>
-    <string name="sync_show_pin">显示 PIN 码</string>
-    <string name="sync_start_discovery">开始扫描</string>
-    <string name="sync_status_completed">同步已完成</string>
-    <string name="sync_status_last_synced">上次同步：%1$s</string>
-    <string name="sync_status_offline">离线</string>
-    <string name="sync_status_online">在线</string>
-    <string name="sync_status_searching">正在搜索设备…</string>
-    <string name="sync_status_syncing">正在同步…</string>
-    <string name="sync_stop_discovery">停止扫描</string>
-    <string name="sync_summary">在同一 Wi-Fi 下的设备间同步消息</string>
-    <string name="sync_title">同步与设备</string>
-    <string name="sync_unpair_and_restart">取消配对并重新开始</string>
     <!-- Theme -->
     <string name="theme_dark">深色</string>
     <string name="theme_light">浅色</string>
@@ -510,4 +423,14 @@
     <string name="update_dialog_action_now">立即更新</string>
     <string name="update_dialog_message">版本 %1$s 已可用。\n\n%2$s</string>
     <string name="update_dialog_title">有可用更新</string>
+    <string name="nav_spaces">空间</string>
+    <string name="nav_review">回顾</string>
+    <string name="nav_library">资料库</string>
+    <string name="nav_settings">设置</string>
+    <string name="library_overview">资料库概览</string>
+    <string name="library_statistics_cta">查看详细统计</string>
+    <string name="library_total_items">条目</string>
+    <string name="library_voice_notes">语音笔记</string>
+    <string name="library_images">图片</string>
+    <string name="library_scheduled_reminders">已安排</string>
 </resources>
