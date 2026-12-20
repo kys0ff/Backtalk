@@ -1,40 +1,41 @@
 # Project Status — iRemindMe
 
-- **Current Phase**: Phase 3 — Organization (**Complete**)
-- **Active Branch**: `dev` (Phase 0 `3683775`, Phase 1 `5970760`, Phase 2 `0706a74`)
+- **Current Phase**: Phase 4 — Reminder engine (**Complete**)
+- **Active Branch**: `dev` (Phase 0 `3683775`, Phase 1 `5970760`, Phase 2 `0706a74`, Phase 3 `7dc5a42`)
 - **Remotes**: `origin` → `https://github.com/dheeraz101/Backtalk.git`, `upstream` → `https://github.com/kys0ff/Backtalk.git`
 
 ## Completed Work
-### Phase 0–2 (Committed)
+### Phase 0–3 (Committed)
 - Phase 0 (`3683775`): Repository audit, MIT license verification, baseline docs, `AGENTS.md`.
 - Phase 1 (`5970760`): Rebranded to `iRemindMe` (`com.iremindme.app`), removed Voyager/Lua/LAN sync, Jetpack Navigation Compose (`Spaces`/`Review`/`Library`/`Settings`), Material 3 tokens & `IRemindMeTheme`, Room v9 schema + `MIGRATION_8_9`.
 - Phase 2 (`0706a74`): Spaces & organization, conversation timeline, quick capture composer, full Markdown note editor, managed-storage attachments w/ SHA-256 deduplication & cancellation, expanded Share Sheet (`100/100` unit tests).
+- Phase 3 (`7dc5a42`): Priorities (incl. `DORMANT`), tag management (rename/delete/counts), multi-field search & filter engine (`LibrarySearchFilter`), full Material 3 `LibraryScreen`, archive/trash/restore/permanent delete (`105/105` unit tests).
 
-### Phase 3 — Organization (This Commit)
-- **Priorities & Filter Models (`VaultModels.kt`)**: Added `ItemPriority.DORMANT`, `LibraryFilter` (`ALL`, `NOTES`, `DOCUMENTS`, `IMAGES`, `VIDEOS`, `AUDIO`, `LINKS`, `FAVORITES`, `ARCHIVED`, `TRASH`), and `TagWithCount`.
-- **DAOs, Repository & Use Cases**:
-  - `InformationItemDao`: added `observeAllItemsWithDetails()`, `updatePriority()`, `updateStatusForIds()`.
-  - `TagDao`: added `renameTag()`.
-  - `InformationItemRepository` / `InformationItemRepositoryImpl`: added `observeAllItemsWithDetails()`, `setItemPriority()`, `archiveItems()`, `unarchiveItems()`, `trashItems()`, `restoreFromTrash()`, `observeAllTags()`, `renameTag()`, `deleteTag()`.
-  - `OrganizationUseCases`: wired in Koin (`di/Module.kt`) alongside `LibraryViewModel`.
-- **Search & Filter Engine (`LibrarySearchFilter.kt`)**: Deterministic multi-field search (title, preview, plainText, bodyMarkdown, tags, attachment display names) with `LibraryFilter`, space, tag, and priority scoping.
-- **Library UI (`LibraryScreen.kt`, `LibraryViewModel.kt`, `LibraryUiState.kt`)**:
-  - Full Material 3 Library replacing the Phase 1 stub: live search bar, filter chips with counts (`All`, `Notes`, `Documents`, `Images`, `Videos`, `Audio`, `Links`, `Favorites`, `Archived`, `Trash`), collapsible priority & tag filter rows, Tag Manager dialog (rename/delete), favorite/priority/archive/unarchive/trash/restore item actions, and explicit permanent-delete confirmation dialog.
-  - Preserved Statistics navigation button in TopAppBar.
-- **Tests**: Added `LibrarySearchFilterTest` (5 unit tests) and updated `NavigationAcceptanceTest` for `LibraryViewModel`.
+### Phase 4 — Reminder engine (This Commit)
+- **Adaptive Resurfacing State Machine (`domain/reminder/ResurfacingStateMachine.kt`)**:
+  - Deterministic state transitions for `KEEP`, `REMIND_LATER`, `MARK_REVIEWED`, `DISMISS_NOTIFICATION`, `DISABLE_REMINDERS`, and `CHANGE_PRIORITY`.
+  - Tracks `deferralCount`, `reviewCount`, and `dismissalCount` separately.
+  - Moves non-critical items to the dormant weekly review queue (`isDormant = true`, `priority = ItemPriority.DORMANT`, `+7 days`) after 6 qualifying deferrals.
+  - Protects `ItemPriority.CRITICAL` items from automatic demotion by default.
+  - Notification dismissals never reduce priority or trigger dormancy.
+  - Emits immutable `ReviewEventEntity` audit records referencing `policyId`, `previousPriority`, `newPriority`, `scheduledForAt`, and `occurredAt`.
+- **Reboot, Update & Clock Recovery (`BootReceiver.kt`, `AndroidManifest.xml`)**:
+  - Expanded receiver filters to `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, `TIMEZONE_CHANGED`, and `TIME_SET`.
+  - Reschedules both legacy `scheduled_messages` and Room v9 enabled `reminder_policies`, scheduling overdue v9 reminders safely with a 60-second grace delay instead of dropping them.
+- **Tests**: Added `ResurfacingStateMachineTest` (6 unit tests).
 
 ## Remaining Work
-- Phases 4–8 per `docs/DEVELOPMENT_ROADMAP.md` (next: Phase 4 — Reminder engine).
+- Phases 5–8 per `docs/DEVELOPMENT_ROADMAP.md` (next: Phase 5 — Data security).
 
-## Build & Test Results (Phase 3)
+## Build & Test Results (Phase 4)
 Command:
 `$env:JAVA_HOME = "D:\Android\jbr"; $env:ANDROID_HOME = "D:\AndroidSDK"; cmd /c ".\gradlew.bat assembleGithubDebug testGithubDebugUnitTest compileGithubDebugAndroidTestKotlin --no-daemon --console=plain"`
 - **`:app:assembleGithubDebug`**: **PASS**
-- **`:app:testGithubDebugUnitTest`**: **105/105 tests passed across 21 suites** (`0` failed, `0` errors, `0` skipped)
+- **`:app:testGithubDebugUnitTest`**: **111/111 tests passed across 22 suites** (`0` failed, `0` errors, `0` skipped)
 - **`:app:compileGithubDebugAndroidTestKotlin`**: **PASS**
 
 ## Known Blockers
 - None.
 
 ## Next Actionable Task
-- Begin **Phase 4 — Reminder engine**: scheduling, notification actions, adaptive resurfacing state machine (6-deferral rule → dormant weekly review, critical-item protection), batch/digest/dormant review modes, and reboot/update/timezone/overdue recovery.
+- Begin **Phase 5 — Data security**: threat model, versioned `AES-256-GCM` encryption replacing `AES/CBC/PKCS5Padding`, Android Keystore master key + user recovery envelope, and restore/tamper testing.
