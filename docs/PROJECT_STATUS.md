@@ -1,48 +1,53 @@
 # Project Status — iRemindMe
 
-- **Current Phase**: Phase 1 — Foundation (**Complete**)
-- **Active Branch**: `dev` (branched from `master` at upstream commit `eb53361`)
+- **Current Phase**: Phase 2 — Information capture (**Complete**)
+- **Active Branch**: `dev` (branched from `master` at upstream commit `eb53361`; Phase 1 at `5970760`)
 - **Remotes**: `origin` → `https://github.com/dheeraz101/Backtalk.git`, `upstream` → `https://github.com/kys0ff/Backtalk.git`
 
-## Completed Work (Phase 1: R1–R5)
-- **R1 — Application Identity & Stabilization**:
-  - Rebranded `rootProject.name` (`iRemindMe`), `applicationId`/`namespace` (`com.iremindme.app`), Kotlin package hierarchy (`com.iremindme.app.*`), `Theme.IRemindMe`, localized strings, and backup export prefix (`iremindme_backup_`).
-  - Renamed `BacktalkPreferences` → `AppPreferences` while preserving the `"backtalk_settings"` `SharedPreferences` file name for seamless upgrade continuity.
-  - Fixed timezone-fragile `DateFormatterTest` assertions by pinning/restoring `TimeZone` (`UTC`) and `Locale` (`US`).
-  - Stabilized Gradle asset tasks (`GenerateCaptionStringsAssetTask` deterministic directory sort; `GenerateChangelogAssetTask` local-only git tag/log generation into `build/generated/changelogAssets/github/` and moved static `changelog.txt` to `src/fdroid/assets/`).
-  - Added an offline fetcher seam to `CheckAppUpdate` so unit tests run deterministically offline.
-- **R2 — Architecture Stabilization & Dependency Cleanup**:
-  - Removed the Lua plugin / view-mode engine (`org.luaj:luaj-jse`, `plugin/**`, plugin screens/ViewModels/tests/prefs/ProGuard rules).
-  - Removed LAN sync (`sync/**`, `SyncRepository*`, `SyncData*`, `SyncViewModel`, `SyncScreen`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE`).
-  - Removed Voyager (`voyager-navigator`, `voyager-koin`, `voyager-transitions`) and updated Koin DI (`di/Module.kt`).
-- **R3 — Navigation**:
-  - Migrated all navigation to Jetpack Navigation Compose (`2.9.8`) with `@Serializable` `Route` contracts (`AppRoutes.kt`, `AppNavHost.kt`, `AppBottomBar.kt`).
-  - Established 4 primary Material 3 `NavigationBar` destinations (`Spaces`, `Review`, `Library`, `Settings`) plus secondary destinations (`Onboarding`, `CameraCapture`, `ImagePreview`, `Changelog`, `License`, `Statistics`) and direct `BugScreen` crash handling.
-- **R4 — Design Tokens & Material 3 Theme**:
-  - Formalized Material 3 tokens (`Color.kt`, `Type.kt`, `Shape.kt`, `Spacing.kt` with `MotionTokens` and `LocalReducedMotion`) and replaced `BacktalkTheme` with `IRemindMeTheme` (`Theme.kt`), removing the 35+ `animateColorAsState` per-token wrappers.
-- **R5 — Room Database v8 → v9 & Explicit Migration**:
-  - Upgraded `MessagesDatabase` (`msgs_db`) to **version 9** (`exportSchema = true`, exported `8.json` and `9.json` tracked under `app/schemas/`) with all 11 conceptual entities, `@Upsert`/`@Transaction` DAOs, default space seeding callback, and non-destructive Kotlin cursor-based `MIGRATION_8_9` retaining legacy `messages` and `scheduled_messages` tables.
+## Completed Work
+### Phase 0 & Phase 1 (Committed)
+- Phase 0 (`3683775`): Repository audit, MIT license verification, baseline docs, `AGENTS.md`.
+- Phase 1 (`5970760`): Rebranded to `iRemindMe` (`com.iremindme.app`), removed Voyager/Lua/LAN sync, migrated to Jetpack Navigation Compose (`Spaces`, `Review`, `Library`, `Settings`), formalized Material 3 tokens & `IRemindMeTheme`, upgraded Room `msgs_db` to v9 with all 11 entities & non-destructive `MIGRATION_8_9`, fixed `DateFormatterTest` timezone pinning, stabilized Gradle asset tasks.
+
+### Phase 2 — Information capture (This Commit)
+- **R1 — Spaces & Organization**:
+  - Default spaces (`Inbox`, `Personal`, `Work`, `Projects`, `Learning`, `Hobbies`) plus custom space creation, renaming, reordering, icon/color selection, pinning, archiving, moving items between spaces, per-space search, and space-level reminder defaults (`AppPreferences.KEY_SPACE_SETTINGS_JSON` + reactive `spaceSettingsFlow`).
+  - `SpacesScreen` with search, pinned spaces, recent conversations, latest item previews, pending-review indicators, and quick-capture action (`SpacesViewModel`, `SpaceRepositoryImpl`, `SpaceUseCases`).
+- **R2 — Conversation Timeline**:
+  - `SpaceTimelineScreen` & `SpaceTimelineViewModel` displaying chronological timelines with date separators, compact message bubbles, rich note preview cards, attachment previews, reminder indicators, long-press contextual actions, multi-selection, move-to-space, deferred-purge delete + Undo snackbar, and search within the space.
+- **R3 — Quick Capture Composer**:
+  - Messaging-style `QuickCaptureComposer` and `QuickCaptureSheet` with expandable multiline text, optional metadata (title, priority, tags, quick reminder), attachment picker, voice recording, draft persistence (`DraftRepositoryImpl`), and seamless expand-to-`NoteEditor` preserving staged attachments.
+- **R4 — Full Note Editor**:
+  - Dedicated Markdown-backed `NoteEditorScreen` & `NoteEditorViewModel` with optional title, formatting actions (headings, bold, italic, underline, lists, checklists, links, code blocks, inline `attachment://<id>` tokens), undo/redo (`MarkdownFormatterAndUndo`), autosave, reading mode (`MarkdownReaderView`), and draft restoration across recreation.
+- **R5 — Attachments & Managed Storage**:
+  - `AttachmentStorageRepositoryImpl` streaming `content://`/`file://` URIs into `filesDir/attachments/` via `.tmp/*.part` with observable progress, cancellation, error handling, SHA-256 deduplication (`AttachmentDao.findBySha256`), and orphan-safe cleanup checking both `AttachmentDao` and `DraftDao`.
+  - `FileProvider` (`${applicationId}.provider`, `res/xml/file_paths.xml`) and `AttachmentViewerLauncher` for opening PDFs, videos, and arbitrary files in Android system viewers alongside in-app image/audio previews.
+- **R6 — Android Share Sheet Integration**:
+  - Expanded `AndroidManifest.xml` intent filters (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`) for text, links, images, videos, audio, PDFs, documents, and arbitrary files.
+  - `ShareIntentParser` and `ShareCaptureSheet` / `ShareCaptureViewModel` routing shared content directly into iRemindMe capture flows.
+- **Alarm Integration**:
+  - Updated `AlarmScheduler` and `AlarmReceiver` with `EXTRA_ITEM_ID` support notifying only for `ACTIVE` items with enabled `ReminderPolicyEntity` rows, and updated `WipeAppData` to cancel item alarms and purge v9 tables/attachments cleanly.
 
 ## Remaining Work
-- Phases 2–8 per `docs/DEVELOPMENT_ROADMAP.md`.
+- Phases 3–8 per `docs/DEVELOPMENT_ROADMAP.md` (next: Phase 3 — Organization).
 
-## Modified Modules / Areas (Phase 1)
-- Gradle & build: `settings.gradle.kts`, `.gitignore`, `gradle/libs.versions.toml`, `buildSrc/**`, `app/build.gradle.kts`, `app/proguard-rules.pro`
-- Manifest, assets & resources: `app/src/main/AndroidManifest.xml`, `app/src/main/res/values*/strings.xml`, `app/src/githubDebug/res/values/strings.xml`, `app/src/main/res/values/themes.xml`, `app/src/main/assets/caption_strings.txt`, `app/src/fdroid/assets/changelog.txt`
-- Core, DI & Domain: `com.iremindme.app.App`, `common/**`, `di/Module.kt`, `domain/**`, `data/**`, `app/schemas/com.iremindme.app.data.local.database.MessagesDatabase/{8,9}.json`
-- Presentation: `presentation/navigation/**`, `presentation/theme/**`, `presentation/activity/**`, `presentation/components/**`, `presentation/screen/**`, `presentation/viewmodel/**`
-- Tests & Docs: `app/src/test/**`, `app/src/androidTest/**`, `docs/*.md`
+## Modified / Added Modules & Areas (Phase 2)
+- Manifest & resources: `app/src/main/AndroidManifest.xml`, `app/src/main/res/xml/file_paths.xml`, `app/src/main/res/values/strings.xml`
+- Data & Domain: `data/local/dao/{AttachmentDao,DraftDao,InformationItemDao,ReminderPolicyDao,SpaceDao}.kt`, `data/local/model/**`, `data/repository/{AttachmentStorageRepositoryImpl,DraftRepositoryImpl,InformationItemRepositoryImpl,SpaceRepositoryImpl}.kt`, `data/share/**`, `domain/markdown/**`, `domain/model/VaultModels.kt`, `domain/repository/{AttachmentStorageRepository,DraftRepository,InformationItemRepository,SpaceRepository}.kt`, `domain/use_case/{CaptureUseCases,SpaceUseCases,WipeAppData}.kt`
+- Core & DI: `common/manager/{AlarmReceiver,AlarmScheduler}.kt`, `common/pref/AppPreferences.kt`, `di/Module.kt`, `util/{AttachmentViewerLauncher,MediaUtils}.kt`
+- Presentation: `presentation/activity/MainActivity.kt`, `presentation/navigation/{AppNavHost,AppRoutes}.kt`, `presentation/screen/{spaces,timeline,editor,share}/**`, `presentation/state/{spaces,timeline,editor,share}/**`, `presentation/viewmodel/{SpacesViewModel,SpaceTimelineViewModel,NoteEditorViewModel,ShareCaptureViewModel}.kt`
+- Tests: `Phase2RegressionChallengeTest.kt`, `AttachmentStorageRepositoryTest.kt`, `SpaceAndCaptureRepositoryTest.kt`, `ShareIntentParserTest.kt`, `MarkdownFormatterAndUndoTest.kt`, `Phase2UiTest.kt`, `SpacesAndTimelineViewModelTest.kt`
 
-## Build & Test Results (Phase 1)
+## Build & Test Results (Phase 2)
 Command:
 `$env:JAVA_HOME = "D:\Android\jbr"; $env:ANDROID_HOME = "D:\AndroidSDK"; .\gradlew.bat assembleGithubDebug testGithubDebugUnitTest compileGithubDebugAndroidTestKotlin --no-daemon --console=plain`
 - **`:app:assembleGithubDebug`**: **PASS**
-- **`:app:testGithubDebugUnitTest`**: **56/56 tests passed across 13 suites** (`0` failed, `0` errors, `0` skipped)
-  - `Migration8To9EdgeCasesTest` (4), `Migration8To9Test` (3), `MessageIdTest` (2), `BackupUseCasesTest` (4), `CheckAppUpdateTest` (3), `SearchAlgorithmTest` (4), `Phase1RegressionTest` (3), `AppRoutesTest` (3), `NavigationAcceptanceTest` (7), `ThemeTokensTest` (8), `MessagesViewModelTest` (7), `CryptoUtilsTest` (2), `DateFormatterTest` (6).
-- **`:app:compileGithubDebugAndroidTestKotlin`**: **PASS** (including `MigrationTest.kt`).
+- **`:app:testGithubDebugUnitTest`**: **100/100 tests passed across 20 suites** (`0` failed, `0` errors, `0` skipped)
+  - `Migration8To9EdgeCasesTest` (4), `Migration8To9Test` (3), `AttachmentStorageRepositoryTest` (6), `SpaceAndCaptureRepositoryTest` (9), `ShareIntentParserTest` (5), `MarkdownFormatterAndUndoTest` (7), `MessageIdTest` (2), `BackupUseCasesTest` (4), `CheckAppUpdateTest` (3), `SearchAlgorithmTest` (4), `Phase1RegressionTest` (3), `Phase2RegressionChallengeTest` (9), `AppRoutesTest` (3), `NavigationAcceptanceTest` (7), `Phase2UiTest` (4), `ThemeTokensTest` (8), `MessagesViewModelTest` (7), `SpacesAndTimelineViewModelTest` (4), `CryptoUtilsTest` (2), `DateFormatterTest` (6).
+- **`:app:compileGithubDebugAndroidTestKotlin`**: **PASS**
 
 ## Known Blockers
 - None.
 
 ## Next Actionable Task
-- Begin **Phase 2 — Information capture**: Spaces switching/creation UI, full-screen rich Markdown note editor, checklist/PDF/document attachments, expanded Share Sheet MIME types, and repository migration onto the v9 entities.
+- Begin **Phase 3 — Organization**: categories, tags, priorities management, SQLite FTS search, Library browser, archive, trash, and favorites views.

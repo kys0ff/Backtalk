@@ -27,15 +27,25 @@ import com.iremindme.app.data.local.migrations.MIGRATION_5_6
 import com.iremindme.app.data.local.migrations.MIGRATION_6_7
 import com.iremindme.app.data.local.migrations.MIGRATION_7_8
 import com.iremindme.app.data.local.migrations.MIGRATION_8_9
+import com.iremindme.app.data.repository.AttachmentStorageRepositoryImpl
 import com.iremindme.app.data.repository.BackupRepositoryImpl
 import com.iremindme.app.data.repository.ChangelogRepositoryImpl
+import com.iremindme.app.data.repository.DraftRepositoryImpl
+import com.iremindme.app.data.repository.InformationItemRepositoryImpl
 import com.iremindme.app.data.repository.MediaRepositoryImpl
 import com.iremindme.app.data.repository.MessagesRepositoryImpl
+import com.iremindme.app.data.repository.SpaceRepositoryImpl
+import com.iremindme.app.data.share.ShareIntentParser
+import com.iremindme.app.domain.repository.AttachmentStorageRepository
 import com.iremindme.app.domain.repository.BackupRepository
 import com.iremindme.app.domain.repository.ChangelogRepository
+import com.iremindme.app.domain.repository.DraftRepository
+import com.iremindme.app.domain.repository.InformationItemRepository
 import com.iremindme.app.domain.repository.MediaRepository
 import com.iremindme.app.domain.repository.MessagesRepository
+import com.iremindme.app.domain.repository.SpaceRepository
 import com.iremindme.app.domain.use_case.CancelScheduledMessage
+import com.iremindme.app.domain.use_case.CaptureUseCases
 import com.iremindme.app.domain.use_case.CheckAppUpdate
 import com.iremindme.app.domain.use_case.CopyMessagesByIds
 import com.iremindme.app.domain.use_case.DeleteMessageById
@@ -48,6 +58,7 @@ import com.iremindme.app.domain.use_case.InsertMessage
 import com.iremindme.app.domain.use_case.RemoveImageFromMessage
 import com.iremindme.app.domain.use_case.RemoveImagesFromMessage
 import com.iremindme.app.domain.use_case.ScheduleMessageUseCase
+import com.iremindme.app.domain.use_case.SpaceUseCases
 import com.iremindme.app.domain.use_case.TogglePinMessage
 import com.iremindme.app.domain.use_case.WipeAppData
 import com.iremindme.app.domain.use_case_bundle.BackupUseCases
@@ -57,10 +68,14 @@ import com.iremindme.app.presentation.viewmodel.InputBarViewModel
 import com.iremindme.app.presentation.viewmodel.MainViewModel
 import com.iremindme.app.presentation.viewmodel.MediaPickerViewModel
 import com.iremindme.app.presentation.viewmodel.MessagesViewModel
+import com.iremindme.app.presentation.viewmodel.NoteEditorViewModel
 import com.iremindme.app.presentation.viewmodel.OnboardingViewModel
 import com.iremindme.app.presentation.viewmodel.RemindersViewModel
 import com.iremindme.app.presentation.viewmodel.SettingsViewModel
+import com.iremindme.app.presentation.viewmodel.ShareCaptureViewModel
 import com.iremindme.app.presentation.viewmodel.SharedMediaViewModel
+import com.iremindme.app.presentation.viewmodel.SpaceTimelineViewModel
+import com.iremindme.app.presentation.viewmodel.SpacesViewModel
 import com.iremindme.app.presentation.viewmodel.StatisticsViewModel
 import com.iremindme.app.util.AudioPlayer
 import com.iremindme.app.util.DateFormatter
@@ -139,6 +154,15 @@ private fun Module.repositoryModule() {
     single<BackupRepository> { BackupRepositoryImpl(get()) }
     single<ChangelogRepository> { ChangelogRepositoryImpl(androidContext()) }
     single<MediaRepository> { MediaRepositoryImpl(androidContext()) }
+    single<SpaceRepository> { SpaceRepositoryImpl(get(), get(), get(), get(), get(), get()) }
+    single<AttachmentStorageRepository> {
+        AttachmentStorageRepositoryImpl(androidContext(), get(), get(), get(), get())
+    }
+    single<DraftRepository> { DraftRepositoryImpl(get(), get()) }
+    single<InformationItemRepository> {
+        InformationItemRepositoryImpl(get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
+    }
+    single { ShareIntentParser(androidContext()) }
 }
 
 /**
@@ -160,7 +184,19 @@ private fun Module.useCaseModule() {
     single { GetAllScheduledMessages(get()) }
     single { CancelScheduledMessage(get(), get()) }
     single { CheckAppUpdate() }
-    single { WipeAppData(androidContext(), get(), get(), get(), get()) }
+    single {
+        WipeAppData(
+            context = androidContext(),
+            messagesDao = get(),
+            scheduledMessagesDao = get(),
+            alarmScheduler = get(),
+            preferences = get(),
+            database = get(),
+            reminderPolicyDao = get()
+        )
+    }
+    single { SpaceUseCases(get()) }
+    single { CaptureUseCases(get(), get(), get()) }
     single { ExportBackup(get(), get(), get()) }
     single { ImportBackup(get(), get(), get(), get()) }
     single {
@@ -203,6 +239,10 @@ private fun Module.viewModelModule() {
     viewModel { ChangelogViewModel(get()) }
     viewModel { SharedMediaViewModel(get(), get()) }
     viewModel { MediaPickerViewModel(get(), get()) }
+    viewModel { SpacesViewModel(androidApplication(), get(), get(), get()) }
+    viewModel { SpaceTimelineViewModel(it.get(), androidApplication(), get(), get(), get(), get()) }
+    viewModel { NoteEditorViewModel(it.get(), get(), get()) }
+    viewModel { ShareCaptureViewModel(get(), get()) }
     viewModel {
         InputBarViewModel(
             application = androidApplication(),

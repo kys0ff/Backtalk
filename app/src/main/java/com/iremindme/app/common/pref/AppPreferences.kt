@@ -15,6 +15,9 @@ import com.iremindme.app.common.pref.model.BooleanPreferenceItem
 import com.iremindme.app.common.pref.model.EnumPreferenceItem
 import com.iremindme.app.common.pref.model.LongPreferenceItem
 import com.iremindme.app.common.pref.model.StringPreferenceItem
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
@@ -42,6 +45,9 @@ class AppPreferences(private val context: Context) {
             override fun getValue(thisRef: AppPreferences, property: KProperty<*>): T = item.value
             override fun setValue(thisRef: AppPreferences, property: KProperty<*>, value: T) {
                 item.value = value
+                if (item.key == KEY_SPACE_SETTINGS_JSON) {
+                    _spaceSettingsFlow.value = (value as? String) ?: "{}"
+                }
             }
         }
     }
@@ -167,6 +173,14 @@ class AppPreferences(private val context: Context) {
     /** The last version of the app for which the changelog was seen. */
     var lastSeenChangelogVersion by preference(StringPreferenceItem(prefs, KEY_LAST_SEEN_CHANGELOG_VERSION, ""))
 
+    /** JSON-serialized map of per-space preferences (pin state & reminder defaults). */
+    var spaceSettingsJson by preference(StringPreferenceItem(prefs, KEY_SPACE_SETTINGS_JSON, "{}"))
+
+    private val _spaceSettingsFlow = MutableStateFlow(spaceSettingsJson ?: "{}")
+
+    /** Reactive stream of the JSON-serialized per-space settings map. */
+    val spaceSettingsFlow: StateFlow<String> = _spaceSettingsFlow.asStateFlow()
+
     // --- Initialization Logic and Listeners ---
 
     private val internalListener = SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
@@ -174,6 +188,9 @@ class AppPreferences(private val context: Context) {
             refreshAll()
         } else {
             registry[key]?.refresh()
+        }
+        if (key == null || key == KEY_SPACE_SETTINGS_JSON) {
+            _spaceSettingsFlow.value = spaceSettingsJson ?: "{}"
         }
         listener?.onSharedPreferenceChanged(p, key)
     }
@@ -223,6 +240,7 @@ class AppPreferences(private val context: Context) {
         const val KEY_SWIPE_HINT_SHOWN = "swipe_hint_shown"
         const val KEY_FIRST_LAUNCH = "first_launch"
         const val KEY_LAST_SEEN_CHANGELOG_VERSION = "last_seen_changelog_version"
+        const val KEY_SPACE_SETTINGS_JSON = "space_settings_json"
     }
 
     fun getExportablePreferences(): Map<String, String> {
@@ -241,10 +259,12 @@ class AppPreferences(private val context: Context) {
         data.forEach { (key, value) ->
             registry[key]?.deserialize(value)
         }
+        _spaceSettingsFlow.value = spaceSettingsJson ?: "{}"
     }
 
     fun clearAll() {
         prefs.edit { clear() }
         refreshAll()
+        _spaceSettingsFlow.value = spaceSettingsJson ?: "{}"
     }
 }

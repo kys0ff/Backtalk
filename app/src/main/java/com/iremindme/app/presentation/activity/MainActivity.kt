@@ -1,7 +1,6 @@
 package com.iremindme.app.presentation.activity
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -11,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.core.content.IntentCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -21,20 +19,25 @@ import com.iremindme.app.common.lock.BiometricResult
 import com.iremindme.app.common.lock.LocalAppLockManager
 import com.iremindme.app.common.lock.LocalBiometricManager
 import com.iremindme.app.common.lock.setBiometricContent
+import com.iremindme.app.common.manager.AlarmScheduler
+import com.iremindme.app.data.share.ShareIntentParser
 import com.iremindme.app.presentation.activity.components.AppLifecycleHandler
 import com.iremindme.app.presentation.activity.components.MainView
 import com.iremindme.app.presentation.event.MainUiEvent
-import com.iremindme.app.presentation.event.MessagesUiEvent
 import com.iremindme.app.presentation.screen.bug.CrashData
 import com.iremindme.app.presentation.viewmodel.MainViewModel
 import com.iremindme.app.presentation.viewmodel.MessagesViewModel
+import com.iremindme.app.presentation.viewmodel.ShareCaptureViewModel
 import com.iremindme.app.util.emptyString
+import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class MainActivity : AppCompatActivity() {
 
     private val viewModel by viewModel<MainViewModel>()
     private val messagesViewModel by viewModel<MessagesViewModel>()
+    private val shareCaptureViewModel by viewModel<ShareCaptureViewModel>()
+    private val shareIntentParser by inject<ShareIntentParser>()
 
     private var isAuthChecked by mutableStateOf(false)
     private var isAuthenticated by mutableStateOf(false)
@@ -42,7 +45,7 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleIntent(intent)
+        handleIncomingIntent(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,6 +56,10 @@ class MainActivity : AppCompatActivity() {
         isAuthChecked = !preferences.lockEnabled
 
         super.onCreate(savedInstanceState)
+
+        if (savedInstanceState == null) {
+            handleIncomingIntent(intent)
+        }
 
         splashScreen.setKeepOnScreenCondition {
             !isAuthChecked || (isAuthenticated && messagesViewModel.uiState.value.isLoading)
@@ -100,10 +107,9 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            LaunchedEffect(isCurrentlyUnlocked, lifecycleState, intent) {
+            LaunchedEffect(isCurrentlyUnlocked, lifecycleState) {
                 if (lifecycleState == Lifecycle.State.RESUMED) {
                     isAuthenticating = false
-                    handleIntent(intent)
                 }
                 if (preferences.lockEnabled && !isCurrentlyUnlocked && lifecycleState.isAtLeast(
                         Lifecycle.State.RESUMED
@@ -138,42 +144,24 @@ class MainActivity : AppCompatActivity() {
         viewModel.onEvent(MainUiEvent.CheckUpdate(isManual = true))
     }
 
-    private fun handleIntent(intent: Intent) {
-        when (intent.action) {
-            Intent.ACTION_SEND -> {
-                when {
-                    intent.type == "text/plain" -> {
-                        intent.getStringExtra(Intent.EXTRA_TEXT)?.let { sharedText ->
-                            messagesViewModel.onEvent(MessagesUiEvent.SetSharedText(sharedText))
-                            intent.action = null
-                        }
-                    }
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent == null) return
 
-                    intent.type?.startsWith("image/") == true -> {
-                        IntentCompat.getParcelableExtra(
-                            intent,
-                            Intent.EXTRA_STREAM,
-                            Uri::class.java
-                        )?.let { uri ->
-                            messagesViewModel.onEvent(MessagesUiEvent.SetSharedImage(listOf(uri.toString())))
-                            intent.action = null
-                        }
-                    }
-                }
-            }
+        val navSpaceId = intent.getStringExtra(AlarmScheduler.EXTRA_NAV_SPACE_ID)
+        if (!navSpaceId.isNullOrBlank()) {
+            val navItemId = intent.getStringExtra(AlarmScheduler.EXTRA_NAV_ITEM_ID)
+            shareCaptureViewModel.onDeepLinkReceived(
+                spaceId = navSpaceId,
+                itemId = navItemId
+            )
+            intent.removeExtra(AlarmScheduler.EXTRA_NAV_SPACE_ID)
+            intent.removeExtra(AlarmScheduler.EXTRA_NAV_ITEM_ID)
+        }
 
-            Intent.ACTION_SEND_MULTIPLE -> {
-                if (intent.type?.startsWith("image/") == true) {
-                    IntentCompat.getParcelableArrayListExtra(
-                        intent,
-                        Intent.EXTRA_STREAM,
-                        Uri::class.java
-                    )?.let { uris ->
-                        messagesViewModel.onEvent(MessagesUiEvent.SetSharedImage(uris.map { it.toString() }))
-                        intent.action = null
-                    }
-                }
-            }
+        val sharePayload = shareIntentParser.parse(intent)
+        if (sharePayload != null) {
+            shareCaptureViewModel.onShareIntentReceived(sharePayload)
+            intent.action = null
         }
     }
 }

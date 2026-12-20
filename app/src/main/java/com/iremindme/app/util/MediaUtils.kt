@@ -54,17 +54,29 @@ object MediaUtils {
     }
 
     /**
-     * Compresses an image file to a specified quality.
+     * Compresses a JPEG image file to a specified quality.
+     * Non-JPEG formats (PNG, WebP, GIF, SVG) are skipped so lossless/alpha/vector images are never corrupted.
      */
-    fun compressImage(file: File, quality: Int) {
+    fun compressImage(file: File, quality: Int, mimeType: String? = null) {
         if (quality >= 100) return
-        
+        val isJpeg = if (!mimeType.isNullOrBlank()) {
+            mimeType.equals("image/jpeg", ignoreCase = true) ||
+                mimeType.equals("image/jpg", ignoreCase = true)
+        } else {
+            val ext = file.extension.lowercase()
+            ext == "jpg" || ext == "jpeg"
+        }
+        if (!isJpeg) return
+
         runCatching {
             val bitmap = BitmapFactory.decodeFile(file.absolutePath) ?: return
-            FileOutputStream(file).use { out ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
+            try {
+                FileOutputStream(file).use { out ->
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
+                }
+            } finally {
+                bitmap.recycle()
             }
-            bitmap.recycle()
         }
     }
 }

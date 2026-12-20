@@ -35,6 +35,20 @@ sealed interface Route {
 
     @Serializable
     data object Statistics : Route
+
+    @Serializable
+    data class SpaceTimeline(
+        val spaceId: String,
+        val highlightItemId: String? = null,
+    ) : Route
+
+    @Serializable
+    data class NoteEditor(
+        val spaceId: String,
+        val itemId: String? = null,
+        val initialTitle: String? = null,
+        val initialBody: String? = null,
+    ) : Route
 }
 
 enum class TopLevelDestination(

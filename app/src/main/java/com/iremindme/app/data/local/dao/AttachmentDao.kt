@@ -20,6 +20,12 @@ interface AttachmentDao {
     @Query("SELECT COUNT(*) FROM attachments WHERE localPath = :localPath")
     suspend fun getLocalPathUsageCount(localPath: String): Int
 
+    @Query("SELECT * FROM attachments WHERE sha256 = :sha256 LIMIT 1")
+    suspend fun findBySha256(sha256: String): AttachmentEntity?
+
+    @Query("SELECT COUNT(*) FROM attachments WHERE sha256 = :sha256")
+    suspend fun getSha256UsageCount(sha256: String): Int
+
     @Upsert
     suspend fun upsertAttachment(attachment: AttachmentEntity)
 

@@ -435,4 +435,29 @@
     <string name="library_voice_notes">Voice notes</string>
     <string name="library_images">Images</string>
     <string name="library_scheduled_reminders">Scheduled</string>
+    <!-- Share Capture -->
+    <string name="share_capture_title">Save to Vault</string>
+    <string name="share_capture_space_label">Save to Space</string>
+    <string name="share_capture_caption_label">Note or caption (optional)</string>
+    <string name="share_capture_caption_hint">Add context, tags (#todo), or a note…</string>
+    <string name="share_capture_save_to_space">Save to Space</string>
+    <string name="share_capture_saving">Saving…</string>
+    <string name="share_capture_edit_as_note">Edit as Note</string>
+    <string name="share_capture_dismiss">Dismiss</string>
+    <string name="share_capture_unnamed_file">Shared file</string>
+    <string name="share_capture_importing">Importing %1$d/%2$d: %3$s</string>
+    <string name="share_capture_more_attachments">+%1$d more</string>
+    <plurals name="share_capture_attachment_count">
+        <item quantity="one">%1$d attachment</item>
+        <item quantity="other">%1$d attachments</item>
+    </plurals>
+    <string name="share_capture_kind_text">Shared text</string>
+    <string name="share_capture_kind_link">Shared link</string>
+    <string name="share_capture_kind_image">Shared image</string>
+    <string name="share_capture_kind_audio">Shared audio</string>
+    <string name="share_capture_kind_video">Shared video</string>
+    <string name="share_capture_kind_pdf">Shared PDF</string>
+    <string name="share_capture_kind_document">Shared document</string>
+    <string name="share_capture_kind_file">Shared file</string>
+    <string name="share_capture_kind_mixed">Shared items</string>
 </resources>

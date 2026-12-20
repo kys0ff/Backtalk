@@ -8,6 +8,7 @@ import com.iremindme.app.data.local.entity.AttachmentEntity
 import com.iremindme.app.data.local.entity.InformationItemEntity
 import com.iremindme.app.data.local.entity.NoteContentEntity
 import com.iremindme.app.data.local.entity.ReminderPolicyEntity
+import com.iremindme.app.data.local.model.InformationItemWithDetails
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -33,6 +34,27 @@ interface InformationItemDao {
 
     @Query("SELECT * FROM information_items ORDER BY createdAt DESC")
     suspend fun getAllItemsSync(): List<InformationItemEntity>
+
+    @Transaction
+    @Query("SELECT * FROM information_items WHERE spaceId = :spaceId AND status = :status ORDER BY createdAt ASC")
+    fun observeSpaceItemsWithDetails(
+        spaceId: String,
+        status: String = "ACTIVE"
+    ): Flow<List<InformationItemWithDetails>>
+
+    @Transaction
+    @Query("SELECT * FROM information_items WHERE id = :itemId")
+    fun observeItemWithDetails(itemId: String): Flow<InformationItemWithDetails?>
+
+    @Transaction
+    @Query("SELECT * FROM information_items WHERE id = :itemId")
+    suspend fun getItemWithDetailsSync(itemId: String): InformationItemWithDetails?
+
+    @Query("SELECT * FROM information_items WHERE status = 'ACTIVE' ORDER BY createdAt DESC")
+    fun observeAllActiveItems(): Flow<List<InformationItemEntity>>
+
+    @Query("SELECT * FROM information_items WHERE spaceId = :spaceId AND status = 'ACTIVE'")
+    suspend fun getActiveItemsForSpaceSync(spaceId: String): List<InformationItemEntity>
 
     @Upsert
     suspend fun upsertItem(item: InformationItemEntity)
@@ -78,6 +100,33 @@ interface InformationItemDao {
     @Query("UPDATE information_items SET isPinned = :isPinned, updatedAt = :updatedAt WHERE id = :id")
     suspend fun updatePinned(id: String, isPinned: Boolean, updatedAt: Long)
 
+    @Query("UPDATE information_items SET isFavorite = :isFavorite, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun updateFavorite(id: String, isFavorite: Boolean, updatedAt: Long)
+
+    @Query("UPDATE information_items SET spaceId = :targetSpaceId, updatedAt = :updatedAt WHERE id IN (:itemIds)")
+    suspend fun moveItemsToSpace(itemIds: List<String>, targetSpaceId: String, updatedAt: Long)
+
+    @Query("UPDATE information_items SET spaceId = :targetSpaceId, updatedAt = :updatedAt WHERE spaceId = :sourceSpaceId")
+    suspend fun moveAllItemsToSpace(sourceSpaceId: String, targetSpaceId: String, updatedAt: Long)
+
+    @Query(
+        "UPDATE information_items SET title = :title, previewText = :previewText, " +
+            "priority = :priority, itemType = :itemType, updatedAt = :updatedAt, editedAt = :editedAt " +
+            "WHERE id = :id"
+    )
+    suspend fun updateItemSummary(
+        id: String,
+        title: String?,
+        previewText: String,
+        priority: String,
+        itemType: String,
+        updatedAt: Long,
+        editedAt: Long?
+    )
+
     @Query("DELETE FROM information_items WHERE id = :id")
     suspend fun deleteItemById(id: String)
+
+    @Query("DELETE FROM information_items WHERE id IN (:itemIds)")
+    suspend fun deleteItemsByIds(itemIds: List<String>)
 }

@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.util.Log
 import com.iremindme.app.data.local.entity.ScheduledMessageEntity
@@ -74,11 +75,75 @@ class AlarmScheduler(private val context: Context) {
     }
 
     /**
+     * Schedules a reminder alarm for a v9 vault [itemId] at [triggerAtMillis].
+     */
+    fun scheduleItemReminder(itemId: String, triggerAtMillis: Long) {
+        val intent = buildItemReminderIntent(itemId)
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            itemReminderRequestCode(itemId),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (alarmManager.canScheduleExactAlarms()) {
+                alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerAtMillis,
+                    pendingIntent
+                )
+            } else {
+                Log.w(TAG, "Cannot schedule exact item alarm: permission not granted")
+                alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerAtMillis,
+                    pendingIntent
+                )
+            }
+        } else {
+            alarmManager.setExactAndAllowWhileIdle(
+                AlarmManager.RTC_WAKEUP,
+                triggerAtMillis,
+                pendingIntent
+            )
+        }
+    }
+
+    /**
+     * Cancels the scheduled reminder alarm for a v9 vault [itemId].
+     */
+    fun cancelItemReminder(itemId: String) {
+        val intent = buildItemReminderIntent(itemId)
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            itemReminderRequestCode(itemId),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        alarmManager.cancel(pendingIntent)
+    }
+
+    private fun buildItemReminderIntent(itemId: String): Intent =
+        Intent(context, AlarmReceiver::class.java).apply {
+            data = Uri.parse("iremindme://reminder/item/$itemId")
+            putExtra(EXTRA_ITEM_ID, itemId)
+        }
+
+    /**
      * Checks if the app can schedule exact alarms.
      */
     fun canScheduleExactAlarms(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         alarmManager.canScheduleExactAlarms()
     } else {
         true
+    }
+
+    companion object {
+        const val EXTRA_ITEM_ID = "EXTRA_ITEM_ID"
+        const val EXTRA_NAV_SPACE_ID = "EXTRA_NAV_SPACE_ID"
+        const val EXTRA_NAV_ITEM_ID = "EXTRA_NAV_ITEM_ID"
+
+        fun itemReminderRequestCode(itemId: String): Int = "item:$itemId".hashCode()
     }
 }

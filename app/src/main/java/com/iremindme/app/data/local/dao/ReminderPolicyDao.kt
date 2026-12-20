@@ -25,6 +25,9 @@ interface ReminderPolicyDao {
     @Query("SELECT * FROM reminder_policies WHERE isEnabled = 1 AND nextTriggerAt <= :untilTimestamp ORDER BY nextTriggerAt ASC")
     suspend fun getDuePoliciesSync(untilTimestamp: Long): List<ReminderPolicyEntity>
 
+    @Query("SELECT * FROM reminder_policies WHERE isEnabled = 1")
+    suspend fun getEnabledPoliciesSync(): List<ReminderPolicyEntity>
+
     @Upsert
     suspend fun upsertPolicy(policy: ReminderPolicyEntity)
 
@@ -42,4 +45,10 @@ interface ReminderPolicyDao {
 
     @Query("DELETE FROM reminder_policies WHERE id = :id")
     suspend fun deletePolicyById(id: String)
+
+    @Query("DELETE FROM reminder_policies WHERE itemId = :itemId")
+    suspend fun deletePolicyByItemId(itemId: String)
+
+    @Query("UPDATE reminder_policies SET lastTriggeredAt = :triggeredAt, updatedAt = :updatedAt WHERE itemId = :itemId")
+    suspend fun markTriggered(itemId: String, triggeredAt: Long, updatedAt: Long)
 }
