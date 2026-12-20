@@ -55,6 +55,7 @@ import com.iremindme.app.domain.use_case.GetAllScheduledMessages
 import com.iremindme.app.domain.use_case.GetMessageById
 import com.iremindme.app.domain.use_case.ImportBackup
 import com.iremindme.app.domain.use_case.InsertMessage
+import com.iremindme.app.domain.use_case.OrganizationUseCases
 import com.iremindme.app.domain.use_case.RemoveImageFromMessage
 import com.iremindme.app.domain.use_case.RemoveImagesFromMessage
 import com.iremindme.app.domain.use_case.ScheduleMessageUseCase
@@ -65,6 +66,7 @@ import com.iremindme.app.domain.use_case_bundle.BackupUseCases
 import com.iremindme.app.domain.use_case_bundle.MessagesUseCases
 import com.iremindme.app.presentation.viewmodel.ChangelogViewModel
 import com.iremindme.app.presentation.viewmodel.InputBarViewModel
+import com.iremindme.app.presentation.viewmodel.LibraryViewModel
 import com.iremindme.app.presentation.viewmodel.MainViewModel
 import com.iremindme.app.presentation.viewmodel.MediaPickerViewModel
 import com.iremindme.app.presentation.viewmodel.MessagesViewModel
@@ -197,6 +199,7 @@ private fun Module.useCaseModule() {
     }
     single { SpaceUseCases(get()) }
     single { CaptureUseCases(get(), get(), get()) }
+    single { OrganizationUseCases(get()) }
     single { ExportBackup(get(), get(), get()) }
     single { ImportBackup(get(), get(), get(), get()) }
     single {
@@ -240,6 +243,7 @@ private fun Module.viewModelModule() {
     viewModel { SharedMediaViewModel(get(), get()) }
     viewModel { MediaPickerViewModel(get(), get()) }
     viewModel { SpacesViewModel(androidApplication(), get(), get(), get()) }
+    viewModel { LibraryViewModel(get(), get()) }
     viewModel { SpaceTimelineViewModel(it.get(), androidApplication(), get(), get(), get(), get()) }
     viewModel { NoteEditorViewModel(it.get(), get(), get()) }
     viewModel { ShareCaptureViewModel(get(), get()) }

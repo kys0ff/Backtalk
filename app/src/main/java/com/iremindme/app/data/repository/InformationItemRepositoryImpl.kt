@@ -808,6 +808,76 @@ class InformationItemRepositoryImpl(
         lastReviewedAt = lastReviewedAt
     )
 
+    override fun observeAllItemsWithDetails(): Flow<List<InformationItemModel>> {
+        return informationItemDao.observeAllItemsWithDetails()
+            .map { list -> list.map { it.toDomainModel() } }
+    }
+
+    override suspend fun setItemPriority(itemId: String, priority: String) {
+        informationItemDao.updatePriority(itemId, priority, System.currentTimeMillis())
+    }
+
+    override suspend fun archiveItems(itemIds: List<String>): Result<Unit> = runCatching {
+        if (itemIds.isEmpty()) return@runCatching
+        informationItemDao.updateStatusForIds(
+            itemIds = itemIds,
+            status = ItemStatus.ARCHIVED,
+            updatedAt = System.currentTimeMillis(),
+            trashedAt = null
+        )
+    }
+
+    override suspend fun unarchiveItems(itemIds: List<String>): Result<Unit> = runCatching {
+        if (itemIds.isEmpty()) return@runCatching
+        informationItemDao.updateStatusForIds(
+            itemIds = itemIds,
+            status = ItemStatus.ACTIVE,
+            updatedAt = System.currentTimeMillis(),
+            trashedAt = null
+        )
+    }
+
+    override suspend fun trashItems(itemIds: List<String>): Result<Unit> = runCatching {
+        if (itemIds.isEmpty()) return@runCatching
+        val now = System.currentTimeMillis()
+        informationItemDao.updateStatusForIds(
+            itemIds = itemIds,
+            status = ItemStatus.TRASHED,
+            updatedAt = now,
+            trashedAt = now
+        )
+    }
+
+    override suspend fun restoreFromTrash(itemIds: List<String>): Result<Unit> = runCatching {
+        if (itemIds.isEmpty()) return@runCatching
+        informationItemDao.updateStatusForIds(
+            itemIds = itemIds,
+            status = ItemStatus.ACTIVE,
+            updatedAt = System.currentTimeMillis(),
+            trashedAt = null
+        )
+    }
+
+    override fun observeAllTags(): Flow<List<TagModel>> {
+        return tagDao.getAllTags().map { list ->
+            list.map { TagModel(id = it.id, name = it.name, colorToken = it.colorToken) }
+        }
+    }
+
+    override suspend fun renameTag(tagId: String, newName: String): Result<Unit> = runCatching {
+        val cleaned = newName.trim().lowercase(Locale.ROOT).removePrefix("#")
+        require(cleaned.isNotEmpty()) { "Tag name cannot be empty" }
+        val existing = tagDao.getTagByName(cleaned)
+        if (existing != null && existing.id != tagId) {
+            throw IllegalArgumentException("A tag named '#$cleaned' already exists")
+        }
+        tagDao.renameTag(tagId, cleaned)
+    }
+
+    override suspend fun deleteTag(tagId: String): Result<Unit> = runCatching {
+        tagDao.deleteTagById(tagId)
+    }
+
     companion object {
         private const val PREVIEW_MAX_CHARS = 200
         private const val LONG_NOTE_THRESHOLD = 280

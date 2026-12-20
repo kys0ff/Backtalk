@@ -31,7 +31,28 @@ object ItemPriority {
     const val NORMAL = "NORMAL"
     const val HIGH = "HIGH"
     const val CRITICAL = "CRITICAL"
+    const val DORMANT = "DORMANT"
 }
+
+enum class LibraryFilter {
+    ALL,
+    NOTES,
+    DOCUMENTS,
+    IMAGES,
+    VIDEOS,
+    AUDIO,
+    LINKS,
+    FAVORITES,
+    ARCHIVED,
+    TRASH
+}
+
+data class TagWithCount(
+    val id: String,
+    val name: String,
+    val colorToken: String? = null,
+    val itemCount: Int = 0
+)
 
 object ItemStatus {
     const val ACTIVE = "ACTIVE"

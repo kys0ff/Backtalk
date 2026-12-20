@@ -56,4 +56,22 @@ interface InformationItemRepository {
     suspend fun purgeOrphanedFiles(localPaths: List<String>)
 
     suspend fun restoreItems(items: List<InformationItemModel>): Result<Unit>
+
+    fun observeAllItemsWithDetails(): Flow<List<InformationItemModel>>
+
+    suspend fun setItemPriority(itemId: String, priority: String)
+
+    suspend fun archiveItems(itemIds: List<String>): Result<Unit>
+
+    suspend fun unarchiveItems(itemIds: List<String>): Result<Unit>
+
+    suspend fun trashItems(itemIds: List<String>): Result<Unit>
+
+    suspend fun restoreFromTrash(itemIds: List<String>): Result<Unit>
+
+    fun observeAllTags(): Flow<List<com.iremindme.app.domain.model.TagModel>>
+
+    suspend fun renameTag(tagId: String, newName: String): Result<Unit>
+
+    suspend fun deleteTag(tagId: String): Result<Unit>
 }

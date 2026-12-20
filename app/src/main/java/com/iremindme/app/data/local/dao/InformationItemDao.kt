@@ -50,6 +50,10 @@ interface InformationItemDao {
     @Query("SELECT * FROM information_items WHERE id = :itemId")
     suspend fun getItemWithDetailsSync(itemId: String): InformationItemWithDetails?
 
+    @Transaction
+    @Query("SELECT * FROM information_items ORDER BY createdAt DESC")
+    fun observeAllItemsWithDetails(): Flow<List<InformationItemWithDetails>>
+
     @Query("SELECT * FROM information_items WHERE status = 'ACTIVE' ORDER BY createdAt DESC")
     fun observeAllActiveItems(): Flow<List<InformationItemEntity>>
 
@@ -102,6 +106,12 @@ interface InformationItemDao {
 
     @Query("UPDATE information_items SET isFavorite = :isFavorite, updatedAt = :updatedAt WHERE id = :id")
     suspend fun updateFavorite(id: String, isFavorite: Boolean, updatedAt: Long)
+
+    @Query("UPDATE information_items SET priority = :priority, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun updatePriority(id: String, priority: String, updatedAt: Long)
+
+    @Query("UPDATE information_items SET status = :status, updatedAt = :updatedAt, trashedAt = :trashedAt WHERE id IN (:itemIds)")
+    suspend fun updateStatusForIds(itemIds: List<String>, status: String, updatedAt: Long, trashedAt: Long? = null)
 
     @Query("UPDATE information_items SET spaceId = :targetSpaceId, updatedAt = :updatedAt WHERE id IN (:itemIds)")
     suspend fun moveItemsToSpace(itemIds: List<String>, targetSpaceId: String, updatedAt: Long)

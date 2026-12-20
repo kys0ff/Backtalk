@@ -292,19 +292,16 @@ class NavigationAcceptanceTest {
 
     @Test
     fun `LibraryScreen renders overview and dispatches Statistics navigation callbacks`() {
-        val application = ApplicationProvider.getApplicationContext<Application>()
-        val repository = mockk<MessagesRepository>(relaxed = true)
-        every { repository.getAllMessages() } returns flowOf(emptyList())
-        coEvery { repository.getAllMessagesSync() } returns emptyList()
-        coEvery { repository.getAllScheduledMessagesSync() } returns emptyList()
+        val itemRepository = mockk<com.iremindme.app.domain.repository.InformationItemRepository>(relaxed = true)
+        every { itemRepository.observeAllItemsWithDetails() } returns flowOf(emptyList())
+        every { itemRepository.observeAllTags() } returns flowOf(emptyList())
+        val spaceRepository = mockk<com.iremindme.app.domain.repository.SpaceRepository>(relaxed = true)
+        every { spaceRepository.observeSpaces(any()) } returns flowOf(emptyList())
 
-        val audioPlayer = mockk<AudioPlayer>(relaxed = true)
-        every { audioPlayer.isPlaying } returns MutableStateFlow(false)
-        every { audioPlayer.progress } returns MutableStateFlow(0f)
-        every { audioPlayer.currentPath } returns MutableStateFlow<String?>(null)
-
-        val statisticsViewModel = StatisticsViewModel(repository, application)
-        val sharedMediaViewModel = SharedMediaViewModel(GetAllMessages(repository), audioPlayer)
+        val libraryViewModel = com.iremindme.app.presentation.viewmodel.LibraryViewModel(
+            organizationUseCases = com.iremindme.app.domain.use_case.OrganizationUseCases(itemRepository),
+            spaceUseCases = com.iremindme.app.domain.use_case.SpaceUseCases(spaceRepository)
+        )
         var statsClicks = 0
 
         composeRule.setContent {
@@ -312,26 +309,21 @@ class NavigationAcceptanceTest {
                 LibraryScreen(
                     onOpenStatistics = { statsClicks++ },
                     onOpenImagePreview = {},
-                    statisticsViewModel = statisticsViewModel,
-                    sharedMediaViewModel = sharedMediaViewModel,
+                    viewModel = libraryViewModel,
                 )
             }
         }
 
         composeRule.onNodeWithText(context.getString(R.string.nav_library)).assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(R.string.library_overview)).assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(R.string.library_statistics_cta)).assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(R.string.shared_media_tab_media)).assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(R.string.shared_media_tab_voice)).assertIsDisplayed()
-        composeRule.onNodeWithText(context.getString(R.string.shared_media_tab_links)).assertIsDisplayed()
+        composeRule.onNodeWithText("All").assertIsDisplayed()
+        composeRule.onNodeWithText("Notes").assertIsDisplayed()
+        composeRule.onNodeWithText("Documents").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Manage tags").assertIsDisplayed()
 
         composeRule.onNodeWithContentDescription(context.getString(R.string.statistics_title))
             .assertIsDisplayed()
             .performClick()
         assertEquals(1, statsClicks)
-
-        composeRule.onNodeWithText(context.getString(R.string.library_statistics_cta)).performClick()
-        assertEquals(2, statsClicks)
     }
 
     @Test

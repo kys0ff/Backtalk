@@ -75,6 +75,9 @@ interface TagDao {
         }
     }
 
+    @Query("UPDATE tags SET name = :newName WHERE id = :id")
+    suspend fun renameTag(id: String, newName: String)
+
     @Query("DELETE FROM tags WHERE id = :id")
     suspend fun deleteTagById(id: String)
 }

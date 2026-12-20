@@ -1,104 +1,122 @@
 package com.iremindme.app.presentation.screen.library
 
-import android.content.Intent
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
 import com.iremindme.app.R
+import com.iremindme.app.domain.model.InformationItemModel
+import com.iremindme.app.domain.model.ItemPriority
+import com.iremindme.app.domain.model.ItemStatus
+import com.iremindme.app.domain.model.LibraryFilter
+import com.iremindme.app.domain.model.TagWithCount
 import com.iremindme.app.presentation.components.HintTooltip
-import com.iremindme.app.presentation.event.SharedMediaUiEvent
-import com.iremindme.app.presentation.screen.messages.LocalAudioPlayer
-import com.iremindme.app.presentation.screen.messages.components.LinkPreviewCard
-import com.iremindme.app.presentation.screen.messages.components.VoiceMessageBubbleContent
-import com.iremindme.app.presentation.state.messages.LinkItemUiModel
-import com.iremindme.app.presentation.state.messages.MediaItemUiModel
-import com.iremindme.app.presentation.state.messages.VoiceItemUiModel
-import com.iremindme.app.presentation.viewmodel.SharedMediaViewModel
-import com.iremindme.app.presentation.viewmodel.StatisticsViewModel
+import com.iremindme.app.presentation.viewmodel.LibraryViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
-/**
- * Phase 1 unified Library entry surface providing a vault/media/stats overview
- * and entrypoint to detailed Statistics. Full search/archive/trash workflows arrive in Phase 3.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
     onOpenStatistics: () -> Unit,
     onOpenImagePreview: (String) -> Unit,
     modifier: Modifier = Modifier,
-    statisticsViewModel: StatisticsViewModel = koinViewModel(),
-    sharedMediaViewModel: SharedMediaViewModel = koinViewModel(),
+    viewModel: LibraryViewModel = koinViewModel(),
 ) {
-    val statsState by statisticsViewModel.state.collectAsStateWithLifecycle()
-    val mediaState by sharedMediaViewModel.uiState.collectAsStateWithLifecycle()
-    val audioPlayer = LocalAudioPlayer.current
-    var selectedTabIndex by rememberSaveable { mutableIntStateOf(0) }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
 
-    DisposableEffect(Unit) {
-        onDispose { audioPlayer.stop() }
+    LaunchedEffect(state.statusMessage) {
+        val message = state.statusMessage ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(message)
+        viewModel.clearStatusMessage()
     }
 
-    val tabs = listOf(
-        R.string.shared_media_tab_media,
-        R.string.shared_media_tab_voice,
-        R.string.shared_media_tab_links,
-    )
+    val spaceNames = remember(state.spaces) {
+        state.spaces.associate { it.id to it.name }
+    }
+
+    val filterLabels = remember {
+        listOf(
+            LibraryFilter.ALL to "All",
+            LibraryFilter.NOTES to "Notes",
+            LibraryFilter.DOCUMENTS to "Documents",
+            LibraryFilter.IMAGES to "Images",
+            LibraryFilter.VIDEOS to "Videos",
+            LibraryFilter.AUDIO to "Audio",
+            LibraryFilter.LINKS to "Links",
+            LibraryFilter.FAVORITES to "Favorites",
+            LibraryFilter.ARCHIVED to "Archived",
+            LibraryFilter.TRASH to "Trash"
+        )
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(text = stringResource(R.string.nav_library)) },
                 actions = {
+                    HintTooltip("Manage tags") {
+                        IconButton(onClick = { viewModel.setTagManagerVisible(true) }) {
+                            Icon(
+                                painter = painterResource(R.drawable.round_tag_24),
+                                contentDescription = "Manage tags"
+                            )
+                        }
+                    }
+                    HintTooltip("Filters") {
+                        IconButton(onClick = { viewModel.toggleFiltersVisible() }) {
+                            Icon(
+                                painter = painterResource(R.drawable.round_search_24),
+                                contentDescription = "Toggle filters"
+                            )
+                        }
+                    }
                     HintTooltip(stringResource(R.string.statistics_title)) {
                         IconButton(onClick = onOpenStatistics) {
                             Icon(
@@ -116,290 +134,479 @@ fun LibraryScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            VaultOverviewCard(
-                totalItems = statsState.totalMessages,
-                voiceCount = statsState.voiceMessagesCount,
-                imageCount = statsState.imageCount,
-                scheduledCount = statsState.scheduledMessagesCount,
-                onOpenStatistics = onOpenStatistics,
+            OutlinedTextField(
+                value = state.searchQuery,
+                onValueChange = viewModel::updateSearchQuery,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            )
-
-            SecondaryTabRow(
-                selectedTabIndex = selectedTabIndex,
-                containerColor = Color.Transparent,
-            ) {
-                tabs.forEachIndexed { index, titleRes ->
-                    Tab(
-                        selected = selectedTabIndex == index,
-                        onClick = { selectedTabIndex = index },
-                        text = {
-                            Text(
-                                text = stringResource(titleRes),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                placeholder = { Text("Search notes, tags, attachments...") },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.round_search_24),
+                        contentDescription = null
+                    )
+                },
+                trailingIcon = {
+                    if (state.searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { viewModel.updateSearchQuery("") }) {
+                            Icon(
+                                painter = painterResource(R.drawable.round_close_24),
+                                contentDescription = "Clear search"
                             )
                         }
+                    }
+                },
+                singleLine = true
+            )
+
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(filterLabels, key = { it.first.name }) { (filter, label) ->
+                    val countSuffix = when (filter) {
+                        LibraryFilter.ALL -> if (state.totalActiveCount > 0) " (${state.totalActiveCount})" else ""
+                        LibraryFilter.FAVORITES -> if (state.favoritesCount > 0) " (${state.favoritesCount})" else ""
+                        LibraryFilter.ARCHIVED -> if (state.archivedCount > 0) " (${state.archivedCount})" else ""
+                        LibraryFilter.TRASH -> if (state.trashedCount > 0) " (${state.trashedCount})" else ""
+                        else -> ""
+                    }
+                    FilterChip(
+                        selected = state.selectedFilter == filter,
+                        onClick = { viewModel.selectFilter(filter) },
+                        label = { Text("$label$countSuffix") }
                     )
                 }
             }
 
-            when (selectedTabIndex) {
-                0 -> LibraryMediaGrid(
-                    mediaItems = mediaState.media,
-                    onImageClick = onOpenImagePreview
+            if (state.showFilters || state.selectedPriority != null || state.selectedTagName != null || state.selectedSpaceId != null) {
+                val priorities = listOf(
+                    ItemPriority.CRITICAL,
+                    ItemPriority.HIGH,
+                    ItemPriority.NORMAL,
+                    ItemPriority.LOW,
+                    ItemPriority.DORMANT
                 )
-                1 -> LibraryVoiceList(
-                    voiceItems = mediaState.voices,
-                    onTogglePlay = { item ->
-                        sharedMediaViewModel.onEvent(SharedMediaUiEvent.ToggleVoicePlay(item))
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(priorities) { priority ->
+                        FilterChip(
+                            selected = state.selectedPriority == priority,
+                            onClick = { viewModel.selectPriority(priority) },
+                            label = { Text(priority.lowercase().replaceFirstChar { it.uppercase() }) }
+                        )
                     }
-                )
-                else -> LibraryLinksList(linkItems = mediaState.links)
+                    if (state.selectedPriority != null || state.selectedTagName != null || state.selectedSpaceId != null) {
+                        item {
+                            AssistChip(
+                                onClick = viewModel::clearExtraFilters,
+                                label = { Text("Clear filters") }
+                            )
+                        }
+                    }
+                }
+
+                if (state.tagsWithCounts.isNotEmpty()) {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(state.tagsWithCounts, key = { it.id }) { tag ->
+                            FilterChip(
+                                selected = state.selectedTagName == tag.name,
+                                onClick = { viewModel.selectTag(tag.name) },
+                                label = { Text("#${tag.name} (${tag.itemCount})") }
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (state.items.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = when (state.selectedFilter) {
+                                LibraryFilter.TRASH -> "Trash is empty"
+                                LibraryFilter.ARCHIVED -> "No archived items"
+                                LibraryFilter.FAVORITES -> "No favorites yet"
+                                else -> "No matching items"
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "Try adjusting your search or filter chips.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(state.items, key = { it.id }) { item ->
+                        LibraryItemCard(
+                            item = item,
+                            spaceName = spaceNames[item.spaceId] ?: item.spaceId,
+                            onToggleFavorite = { viewModel.toggleFavorite(item.id, item.isFavorite) },
+                            onSetPriority = { priority -> viewModel.setPriority(item.id, priority) },
+                            onArchive = { viewModel.archiveItem(item.id) },
+                            onUnarchive = { viewModel.unarchiveItem(item.id) },
+                            onTrash = { viewModel.trashItem(item.id) },
+                            onRestoreFromTrash = { viewModel.restoreFromTrash(item.id) },
+                            onRequestPermanentDelete = { viewModel.requestPermanentDelete(item.id) },
+                            onTagClick = viewModel::selectTag,
+                            onImageClick = onOpenImagePreview
+                        )
+                    }
+                }
             }
         }
+    }
+
+    if (state.pendingPermanentDeleteId != null) {
+        AlertDialog(
+            onDismissRequest = viewModel::dismissPermanentDelete,
+            title = { Text("Delete permanently?") },
+            text = { Text("This item and any unreferenced attachments will be permanently removed and cannot be recovered.") },
+            confirmButton = {
+                TextButton(onClick = viewModel::confirmPermanentDelete) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::dismissPermanentDelete) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    if (state.showTagManager) {
+        TagManagerDialog(
+            tags = state.tagsWithCounts,
+            onDismiss = { viewModel.setTagManagerVisible(false) },
+            onRenameTag = viewModel::renameTag,
+            onDeleteTag = viewModel::deleteTag
+        )
     }
 }
 
 @Composable
-private fun VaultOverviewCard(
-    totalItems: Int,
-    voiceCount: Int,
-    imageCount: Int,
-    scheduledCount: Int,
-    onOpenStatistics: () -> Unit,
-    modifier: Modifier = Modifier,
+private fun LibraryItemCard(
+    item: InformationItemModel,
+    spaceName: String,
+    onToggleFavorite: () -> Unit,
+    onSetPriority: (String) -> Unit,
+    onArchive: () -> Unit,
+    onUnarchive: () -> Unit,
+    onTrash: () -> Unit,
+    onRestoreFromTrash: () -> Unit,
+    onRequestPermanentDelete: () -> Unit,
+    onTagClick: (String) -> Unit,
+    onImageClick: (String) -> Unit
 ) {
+    var menuExpanded by remember { mutableStateOf(false) }
+
     Card(
-        onClick = onOpenStatistics,
-        modifier = modifier,
+        modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        Column(modifier = Modifier.padding(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = stringResource(R.string.library_overview),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = stringResource(R.string.library_statistics_cta),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                SummaryMetric(
-                    label = stringResource(R.string.library_total_items),
-                    value = totalItems.toString(),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.weight(1f)
-                )
-                SummaryMetric(
-                    label = stringResource(R.string.library_images),
-                    value = imageCount.toString(),
-                    modifier = Modifier.weight(1f)
-                )
-                SummaryMetric(
-                    label = stringResource(R.string.library_voice_notes),
-                    value = voiceCount.toString(),
-                    modifier = Modifier.weight(1f)
-                )
-                SummaryMetric(
-                    label = stringResource(R.string.library_scheduled_reminders),
-                    value = scheduledCount.toString(),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SummaryMetric(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainer
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun LibraryMediaGrid(
-    mediaItems: List<MediaItemUiModel>,
-    onImageClick: (String) -> Unit,
-) {
-    if (mediaItems.isEmpty()) {
-        LibraryEmptyState(
-            iconRes = R.drawable.round_image_24,
-            message = stringResource(R.string.shared_media_empty_media)
-        )
-        return
-    }
-
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(110.dp),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        itemsIndexed(
-            items = mediaItems,
-            key = { index, item -> "${item.id.value}_${index}_${item.path.hashCode()}" }
-        ) { _, item ->
-            Box(
-                modifier = Modifier
-                    .aspectRatio(1f)
-                    .clip(MaterialTheme.shapes.small)
-                    .clickable { onImageClick(item.path) }
-            ) {
-                AsyncImage(
-                    model = item.path,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun LibraryVoiceList(
-    voiceItems: List<VoiceItemUiModel>,
-    onTogglePlay: (VoiceItemUiModel) -> Unit,
-) {
-    if (voiceItems.isEmpty()) {
-        LibraryEmptyState(
-            iconRes = R.drawable.round_keyboard_voice_24,
-            message = stringResource(R.string.shared_media_empty_voice)
-        )
-        return
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        itemsIndexed(
-            items = voiceItems,
-            key = { index, item -> "${item.id.value}_$index" }
-        ) { _, item ->
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceContainerLow
-            ) {
-                VoiceMessageBubbleContent(
-                    modifier = Modifier.padding(8.dp),
-                    duration = item.duration,
-                    waveformData = item.waveformData,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    isPlaying = item.isPlaying,
-                    progress = item.progress,
-                    onTogglePlay = { onTogglePlay(item) }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun LibraryLinksList(
-    linkItems: List<LinkItemUiModel>,
-) {
-    if (linkItems.isEmpty()) {
-        LibraryEmptyState(
-            iconRes = R.drawable.round_add_link_24,
-            message = stringResource(R.string.shared_media_empty_links)
-        )
-        return
-    }
-
-    val context = LocalContext.current
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        itemsIndexed(
-            items = linkItems,
-            key = { index, item -> "${item.id.value}_${index}_${item.url.hashCode()}" }
-        ) { _, item ->
-            LinkPreviewCard(
-                url = item.url,
-                onClick = {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, item.url.toUri()))
+                ) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = MaterialTheme.shapes.small
+                    ) {
+                        Text(
+                            text = spaceName,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            maxLines = 1
+                        )
+                    }
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = MaterialTheme.shapes.small
+                    ) {
+                        Text(
+                            text = item.itemType,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                    if (item.priority != ItemPriority.NORMAL) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                            shape = MaterialTheme.shapes.small
+                        ) {
+                            Text(
+                                text = item.priority,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
                     }
                 }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (item.status == ItemStatus.ACTIVE) {
+                        IconButton(
+                            onClick = onToggleFavorite,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.round_push_pin_24),
+                                contentDescription = if (item.isFavorite) "Remove favorite" else "Add favorite",
+                                tint = if (item.isFavorite) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                    Box {
+                        IconButton(
+                            onClick = { menuExpanded = true },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.round_more_vert_24),
+                                contentDescription = "Item actions",
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = menuExpanded,
+                            onDismissRequest = { menuExpanded = false }
+                        ) {
+                            when (item.status) {
+                                ItemStatus.ACTIVE -> {
+                                    DropdownMenuItem(
+                                        text = { Text(if (item.isFavorite) "Unfavorite" else "Favorite") },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onToggleFavorite()
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Set High Priority") },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onSetPriority(ItemPriority.HIGH)
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Set Normal Priority") },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onSetPriority(ItemPriority.NORMAL)
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Set Dormant") },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onSetPriority(ItemPriority.DORMANT)
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Archive") },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onArchive()
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Move to Trash", color = MaterialTheme.colorScheme.error) },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onTrash()
+                                        }
+                                    )
+                                }
+                                ItemStatus.ARCHIVED -> {
+                                    DropdownMenuItem(
+                                        text = { Text("Unarchive") },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onUnarchive()
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Move to Trash", color = MaterialTheme.colorScheme.error) },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onTrash()
+                                        }
+                                    )
+                                }
+                                ItemStatus.TRASHED -> {
+                                    DropdownMenuItem(
+                                        text = { Text("Restore") },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onRestoreFromTrash()
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Delete permanently", color = MaterialTheme.colorScheme.error) },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onRequestPermanentDelete()
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (!item.title.isNullOrBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = item.previewText.ifBlank { "(Empty item)" },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
             )
+
+            if (item.tags.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(item.tags, key = { it.id }) { tag ->
+                        AssistChip(
+                            onClick = { onTagClick(tag.name) },
+                            label = {
+                                Text(
+                                    text = "#${tag.name}",
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+
+            val firstImage = item.attachments.firstOrNull { it.kind == "IMAGE" }
+            if (firstImage != null) {
+                Spacer(Modifier.height(4.dp))
+                TextButton(onClick = { onImageClick(firstImage.localPath) }) {
+                    Text("Preview image")
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun LibraryEmptyState(
-    iconRes: Int,
-    message: String,
+private fun TagManagerDialog(
+    tags: List<TagWithCount>,
+    onDismiss: () -> Unit,
+    onRenameTag: (String, String) -> Unit,
+    onDeleteTag: (String) -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            modifier = Modifier.size(56.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-            textAlign = TextAlign.Center
-        )
-    }
+    var editingTagId by remember { mutableStateOf<String?>(null) }
+    var renameText by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Manage Tags") },
+        text = {
+            if (tags.isEmpty()) {
+                Text("No tags yet. Add #hashtags in quick capture or notes.")
+            } else {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(tags, key = { it.id }) { tag ->
+                        if (editingTagId == tag.id) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                OutlinedTextField(
+                                    value = renameText,
+                                    onValueChange = { renameText = it },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                TextButton(onClick = {
+                                    onRenameTag(tag.id, renameText)
+                                    editingTagId = null
+                                }) {
+                                    Text("Save")
+                                }
+                            }
+                        } else {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "#${tag.name} (${tag.itemCount})",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = {
+                                    editingTagId = tag.id
+                                    renameText = tag.name
+                                }) {
+                                    Text("Rename")
+                                }
+                                TextButton(onClick = { onDeleteTag(tag.id) }) {
+                                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Done")
+            }
+        }
+    )
 }
