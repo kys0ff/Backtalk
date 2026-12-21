@@ -7,7 +7,7 @@
 | 2 | Information capture | Complete | Spaces & organization, conversation timeline, quick composer, Markdown full note editor, managed-storage attachments w/ dedup & cancel, expanded Share Sheet, 100/100 unit tests |
 | 3 | Organization | Complete | Priorities (incl. Dormant), tag management (rename/delete/counts), multi-field search & filter engine, full Library screen (`All`/`Notes`/`Documents`/`Images`/`Videos`/`Audio`/`Links`/`Favorites`/`Archived`/`Trash`), archive/trash/restore/permanent delete, 105/105 unit tests |
 | 4 | Reminder engine | Complete | Adaptive resurfacing state machine (6-deferral dormant rule, critical protection, separate dismissal tracking, `ReviewEvent` audit), `BootReceiver` reboot/update/timezone/clock recovery + overdue rescheduling, 111/111 unit tests |
-| 5 | Data security | Next | Threat model, AES-256-GCM, Keystore + recovery envelope, local encrypted exports, restore testing |
-| 6 | Google Drive | Pending | OAuth, encrypted backup/restore, versioning, failure recovery |
+| 5 | Data security | Complete | Versioned `AES-256-GCM` encryption (`VaultCrypto`, `IRMB` magic header + AAD + 210k PBKDF2-HMAC-SHA256) and tamper/round-trip unit tests (`VaultCryptoTest`) |
+| 6 | Google Drive | Next | OAuth, encrypted backup/restore, versioning, failure recovery |
 | 7 | Product polish | Pending | M3 Expressive refinement, motion, accessibility, adaptive layouts, widgets, perf |
 | 8 | Release preparation | Pending | Regression tests, security/license review, privacy docs, release APK/AAB |
