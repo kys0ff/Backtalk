@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
@@ -255,11 +257,13 @@ fun LibraryScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    items(state.items, key = { it.id }) { item ->
+                    val itemCount = state.items.size
+                    itemsIndexed(state.items, key = { _, item -> item.id }) { index, item ->
                         LibraryItemCard(
                             item = item,
+                            shape = expressiveGroupedCardShape(index, itemCount),
                             spaceName = spaceNames[item.spaceId] ?: item.spaceId,
                             onToggleFavorite = { viewModel.toggleFavorite(item.id, item.isFavorite) },
                             onSetPriority = { priority -> viewModel.setPriority(item.id, priority) },
@@ -305,9 +309,21 @@ fun LibraryScreen(
     }
 }
 
+private fun expressiveGroupedCardShape(index: Int, count: Int): RoundedCornerShape {
+    val outer = 20.dp
+    val inner = 4.dp
+    return when {
+        count <= 1 -> RoundedCornerShape(outer)
+        index == 0 -> RoundedCornerShape(topStart = outer, topEnd = outer, bottomStart = inner, bottomEnd = inner)
+        index == count - 1 -> RoundedCornerShape(topStart = inner, topEnd = inner, bottomStart = outer, bottomEnd = outer)
+        else -> RoundedCornerShape(inner)
+    }
+}
+
 @Composable
 private fun LibraryItemCard(
     item: InformationItemModel,
+    shape: RoundedCornerShape,
     spaceName: String,
     onToggleFavorite: () -> Unit,
     onSetPriority: (String) -> Unit,
@@ -323,6 +339,7 @@ private fun LibraryItemCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
+        shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )

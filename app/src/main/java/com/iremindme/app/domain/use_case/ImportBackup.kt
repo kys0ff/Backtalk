@@ -12,6 +12,7 @@ import com.iremindme.app.data.local.dao.MessagesDao
 import com.iremindme.app.domain.model.BackupData
 import com.iremindme.app.domain.repository.BackupRepository
 import com.iremindme.app.util.CryptoUtils
+import com.iremindme.app.util.VaultCrypto
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.zip.ZipInputStream
@@ -64,13 +65,17 @@ class ImportBackup(
                         throw IllegalArgumentException(context.getString(R.string.backup_error_password_required))
                     }
 
-                    // Try decrypting as binary first (.bkt behavior)
-                    val decryptedBytes = try {
-                        CryptoUtils.decrypt(bytes, password.toCharArray())
-                    } catch (e: Exception) {
-                        // Expected when the archive is a legacy encrypted JSON backup
-                        Log.v(TAG, "Not a binary encrypted backup, trying the legacy format", e)
-                        null
+                    // Prefer versioned AES-256-GCM (IRMB), fall back to legacy AES-CBC for older backups.
+                    val decryptedBytes = if (VaultCrypto.isVersionedEncrypted(bytes)) {
+                        VaultCrypto.decrypt(bytes, password.toCharArray())
+                    } else {
+                        try {
+                            CryptoUtils.decrypt(bytes, password.toCharArray())
+                        } catch (e: Exception) {
+                            // Expected when the archive is a legacy encrypted JSON backup
+                            Log.v(TAG, "Not a binary encrypted backup, trying the legacy format", e)
+                            null
+                        }
                     }
 
                     if (decryptedBytes != null && isZip(decryptedBytes)) {

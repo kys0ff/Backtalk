@@ -9,7 +9,7 @@ import com.iremindme.app.common.pref.AppPreferences
 import com.iremindme.app.domain.model.BackupData
 import com.iremindme.app.domain.repository.BackupRepository
 import com.iremindme.app.domain.repository.MessagesRepository
-import com.iremindme.app.util.CryptoUtils
+import com.iremindme.app.util.VaultCrypto
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipEntry
@@ -63,7 +63,7 @@ class ExportBackup(
             val zipBytes = bays.toByteArray()
 
             val finalContent = if (!password.isNullOrBlank()) {
-                CryptoUtils.encrypt(zipBytes, password.toCharArray())
+                VaultCrypto.encrypt(zipBytes, password.toCharArray())
             } else {
                 zipBytes
             }

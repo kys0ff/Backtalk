@@ -51,6 +51,7 @@ class MessagesViewModelTest : KoinTest {
         every { application.filesDir } returns File("/tmp/files")
         every { useCases.getAllMessages() } returns flowOf(emptyList())
 
+        stopKoin()
         startKoin {
             modules(module {
                 single { alarmScheduler }
