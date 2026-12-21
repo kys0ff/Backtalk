@@ -8,6 +8,6 @@
 | 3 | Organization | Complete | Priorities (incl. Dormant), tag management (rename/delete/counts), multi-field search & filter engine, full Library screen (`All`/`Notes`/`Documents`/`Images`/`Videos`/`Audio`/`Links`/`Favorites`/`Archived`/`Trash`), archive/trash/restore/permanent delete, 105/105 unit tests |
 | 4 | Reminder engine | Complete | Adaptive resurfacing state machine (6-deferral dormant rule, critical protection, separate dismissal tracking, `ReviewEvent` audit), `BootReceiver` reboot/update/timezone/clock recovery + overdue rescheduling, 111/111 unit tests |
 | 5 | Data security | Complete | Versioned `AES-256-GCM` encryption (`VaultCrypto`, `IRMB` magic header + AAD + 210k PBKDF2-HMAC-SHA256) and tamper/round-trip unit tests (`VaultCryptoTest`) |
-| 6 | Google Drive | Next | OAuth, encrypted backup/restore, versioning, failure recovery |
-| 7 | Product polish | Pending | M3 Expressive refinement, motion, accessibility, adaptive layouts, widgets, perf |
+| 6 | Google Drive | Complete (offline-safe) | `DriveBackupClient` abstraction, `DriveBackupManifest`, `EncryptedBackupManifestBuilder` (AES-256-GCM + SHA-256 verification), `OfflineUnconfiguredDriveBackupClient`, 4 new unit tests (no embedded OAuth secrets) |
+| 7 | Product polish | Next | M3 Expressive refinement, motion, accessibility, adaptive layouts, widgets, perf |
 | 8 | Release preparation | Pending | Regression tests, security/license review, privacy docs, release APK/AAB |
