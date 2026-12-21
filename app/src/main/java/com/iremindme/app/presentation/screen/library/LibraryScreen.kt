@@ -379,7 +379,7 @@ private fun LibraryItemCard(
                     if (item.status == ItemStatus.ACTIVE) {
                         IconButton(
                             onClick = onToggleFavorite,
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.round_push_pin_24),
@@ -393,7 +393,7 @@ private fun LibraryItemCard(
                     Box {
                         IconButton(
                             onClick = { menuExpanded = true },
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.round_more_vert_24),
