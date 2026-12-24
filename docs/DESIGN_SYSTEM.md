@@ -1,17 +1,12 @@
 # Design System — iRemindMe
 
-## Current Implementation (Phase 1 Baseline)
-Located in `app/src/main/java/com/iremindme/app/presentation/theme/`:
-- `Theme.kt` (`IRemindMeTheme`): Material 3 Light, Dark, Dynamic Material You (Android 12+), and optional AMOLED pure-black surface overrides (`withAmoledSurfaces()`). Updates system bar icon contrast via `WindowCompat.getInsetsController`.
-- `Color.kt`: Full Material 3 Light & Dark `ColorScheme` tokens (including `surfaceContainerLowest`..`surfaceContainerHighest`, `outlineVariant`, `error`, `errorContainer`, `onError`, `onErrorContainer`) plus AMOLED overrides.
-- `Type.kt`: Complete Material 3 `Typography` scale (`displayLarge` through `labelSmall`).
-- `Shape.kt`: Formal Material 3 `Shapes` (`extraSmall = 4.dp`, `small = 8.dp`, `medium = 12.dp`, `large = 16.dp`, `extraLarge = 28.dp`) wired into `MaterialTheme(shapes = Shapes, ...)`.
-- `Spacing.kt`: `Spacing` object (`xxs = 2.dp`, `xs = 4.dp`, `sm = 8.dp`, `md = 12.dp`, `lg = 16.dp`, `xl = 24.dp`, `xxl = 32.dp`, `minTouchTarget = 48.dp`), `LocalSpacing`, `MotionTokens` (`FastDurationMillis = 150`, `MediumDurationMillis = 250`, `SlowDurationMillis = 400`), and `LocalReducedMotion` reading `Settings.Global.ANIMATOR_DURATION_SCALE == 0f` (with safe fallback for previews/tests).
-- `MainActivity.kt`: Uses `enableEdgeToEdge()` and `installSplashScreen()`.
-- `SplitThemeContainer.kt` & `MainView.kt`: Updated to `IRemindMeTheme`.
+iRemindMe uses **Material 3 Expressive** (`androidx.compose.material3:material3:1.5.0` and `material3-adaptive-navigation-suite:1.5.0`) with `MaterialExpressiveTheme` as the single source of truth.
 
-## Resolved in Phase 1
-- Removed all 35+ per-token `animateColorAsState` wrappers from `Theme.kt`, eliminating theme-switch recomposition overhead and honoring reduced-motion preferences via `LocalReducedMotion`.
+## Pillars
+1. **Color (`Color.kt`, `Theme.kt`)**: Dynamic Material You palettes on Android 12+, expressive indigo/cobalt/emerald fallback palettes on Android 6–11, and optional true-black AMOLED surfaces.
+2. **Typography (`Type.kt`)**: Full Material 3 scale (`displayLarge..labelSmall`) with selective `SemiBold`/`Medium` weights and system font-scaling compatibility.
+3. **Shapes (`Shape.kt`)**: Standard `Shapes` (`extraSmall 4dp` to `extraLarge 28dp`) plus `expressiveGroupShape(index, count)` for asymmetric grouped card lists.
+4. **Motion & Haptics (`Spacing.kt`, `Haptics.kt`, `Theme.kt`)**: `MotionScheme.expressive()` paired with `MotionTokens` and `AppHaptics`, collapsing motion cleanly when `LocalReducedMotion.current` is true.
+5. **Adaptive Navigation (`AppNavHost.kt`)**: `NavigationSuiteScaffold` switching automatically between bottom `NavigationBar`, `NavigationRail`, and `NavigationDrawer`.
 
-## Target Direction (Phase 7)
-- Material 3 Expressive components/motion polish, adaptive tablet/foldable layouts, TalkBack semantics audit, font-scaling verification, and widgets.
+See also: [DESIGN_TOKENS.md](DESIGN_TOKENS.md), [COMPONENT_LIBRARY.md](COMPONENT_LIBRARY.md), [MOTION_SYSTEM.md](MOTION_SYSTEM.md), [ACCESSIBILITY.md](ACCESSIBILITY.md), and [UI_MIGRATION_CHECKLIST.md](UI_MIGRATION_CHECKLIST.md).

@@ -46,7 +46,8 @@ fun MainView(
     IRemindMeTheme(
         darkTheme = isDarkTheme,
         dynamicColor = dynamicColor,
-        amoledMode = amoledMode
+        amoledMode = amoledMode,
+        hapticsEnabled = viewModel.preferences.hapticFeedbackEnabled
     ) {
         CompositionLocalProvider(LocalAudioPlayer provides audioPlayer) {
             GlobalStatusHost {

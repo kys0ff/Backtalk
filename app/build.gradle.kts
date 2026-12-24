@@ -15,7 +15,7 @@ android {
 
     defaultConfig {
         applicationId = "com.iremindme.app"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 37
         versionCode = 41
         versionName = "0.4.1"
@@ -152,6 +152,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material3.adaptive.navigation.suite)
     implementation(libs.androidx.navigation.compose)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.core)

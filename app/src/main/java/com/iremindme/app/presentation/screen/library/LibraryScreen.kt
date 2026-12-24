@@ -57,6 +57,9 @@ import com.iremindme.app.domain.model.ItemStatus
 import com.iremindme.app.domain.model.LibraryFilter
 import com.iremindme.app.domain.model.TagWithCount
 import com.iremindme.app.presentation.components.HintTooltip
+import com.iremindme.app.presentation.components.expressive.ExpressiveEmptyState
+import com.iremindme.app.presentation.components.expressive.ExpressiveGroupedCard
+import com.iremindme.app.presentation.theme.LocalAppHaptics
 import com.iremindme.app.presentation.theme.expressiveGroupShape
 import com.iremindme.app.presentation.viewmodel.LibraryViewModel
 import org.koin.compose.viewmodel.koinViewModel
@@ -71,6 +74,7 @@ fun LibraryScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val haptics = LocalAppHaptics.current
 
     LaunchedEffect(state.statusMessage) {
         val message = state.statusMessage ?: return@LaunchedEffect
@@ -177,7 +181,10 @@ fun LibraryScreen(
                     }
                     FilterChip(
                         selected = state.selectedFilter == filter,
-                        onClick = { viewModel.selectFilter(filter) },
+                        onClick = {
+                            haptics.performSelection()
+                            viewModel.selectFilter(filter)
+                        },
                         label = { Text("$label$countSuffix") }
                     )
                 }
@@ -229,31 +236,16 @@ fun LibraryScreen(
             }
 
             if (state.items.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(32.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = when (state.selectedFilter) {
-                                LibraryFilter.TRASH -> "Trash is empty"
-                                LibraryFilter.ARCHIVED -> "No archived items"
-                                LibraryFilter.FAVORITES -> "No favorites yet"
-                                else -> "No matching items"
-                            },
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "Try adjusting your search or filter chips.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+                ExpressiveEmptyState(
+                    title = when (state.selectedFilter) {
+                        LibraryFilter.TRASH -> "Trash is empty"
+                        LibraryFilter.ARCHIVED -> "No archived items"
+                        LibraryFilter.FAVORITES -> "No favorites yet"
+                        else -> "No matching items"
+                    },
+                    subtitle = "Try adjusting your search or filter chips.",
+                    iconPainter = painterResource(R.drawable.round_search_24)
+                )
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -327,12 +319,10 @@ private fun LibraryItemCard(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
+    ExpressiveGroupedCard(
+        index = 0,
+        count = 1,
+        shape = shape
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(

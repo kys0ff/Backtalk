@@ -1,16 +1,32 @@
 package com.iremindme.app.presentation.navigation
 
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import com.iremindme.app.presentation.theme.LocalAppHaptics
+import com.iremindme.app.presentation.theme.LocalReducedMotion
+import com.iremindme.app.presentation.theme.MotionTokens
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -82,28 +98,40 @@ fun AppNavHost(
     val startDestination: Route = remember {
         if (isFirstLaunch) Route.Onboarding else Route.Spaces
     }
+    val reducedMotion = LocalReducedMotion.current
+    val haptics = LocalAppHaptics.current
+    val transitionDuration = MotionTokens.durationMillis(MotionTokens.MediumDurationMillis, reducedMotion)
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = {
-            if (isTopLevelRoute) {
-                AppBottomBar(
-                    currentDestination = currentDestination,
-                    onNavigate = { destination ->
-                        navController.navigateToTopLevel(destination.route)
-                    }
-                )
-            }
-        }
-    ) { innerPadding ->
+    val navContent: @Composable (Modifier) -> Unit = { hostModifier ->
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
+            enterTransition = {
+                if (reducedMotion) EnterTransition.None
+                else fadeIn(tween(transitionDuration)) + slideInHorizontally(
+                    animationSpec = MotionTokens.intOffsetSpatialSpring(false),
+                    initialOffsetX = { it / 12 }
+                )
+            },
+            exitTransition = {
+                if (reducedMotion) ExitTransition.None
+                else fadeOut(tween(MotionTokens.FastDurationMillis))
+            },
+            popEnterTransition = {
+                if (reducedMotion) EnterTransition.None
+                else fadeIn(tween(transitionDuration)) + slideInHorizontally(
+                    animationSpec = MotionTokens.intOffsetSpatialSpring(false),
+                    initialOffsetX = { -it / 12 }
+                )
+            },
+            popExitTransition = {
+                if (reducedMotion) ExitTransition.None
+                else fadeOut(tween(MotionTokens.FastDurationMillis)) + slideOutHorizontally(
+                    animationSpec = MotionTokens.intOffsetSpatialSpring(false),
+                    targetOffsetX = { it / 12 }
+                )
+            },
+            modifier = hostModifier
         ) {
             composable<Route.Spaces> { backStackEntry ->
                 val capturedImageUri by backStackEntry.savedStateHandle
@@ -273,6 +301,55 @@ fun AppNavHost(
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
+        }
+    }
+
+    if (isTopLevelRoute) {
+        NavigationSuiteScaffold(
+            modifier = modifier.fillMaxSize(),
+            navigationSuiteItems = {
+                TopLevelDestination.entries.forEach { destination ->
+                    val selected = currentDestination?.hierarchy?.any {
+                        it.hasRoute(destination.route::class)
+                    } == true
+                    item(
+                        selected = selected,
+                        onClick = {
+                            if (!selected) {
+                                haptics.performSelection()
+                                navController.navigateToTopLevel(destination.route)
+                            }
+                        },
+                        icon = {
+                            Icon(
+                                painter = painterResource(destination.iconRes),
+                                contentDescription = stringResource(destination.labelRes)
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = stringResource(destination.labelRes),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    )
+                }
+            }
+        ) {
+            navContent(Modifier.fillMaxSize())
+        }
+    } else {
+        Scaffold(
+            modifier = modifier.fillMaxSize(),
+            contentWindowInsets = WindowInsets(0, 0, 0, 0)
+        ) { innerPadding ->
+            navContent(
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding)
+            )
         }
     }
 

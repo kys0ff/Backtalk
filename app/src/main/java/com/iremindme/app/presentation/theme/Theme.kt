@@ -3,7 +3,9 @@ package com.iremindme.app.presentation.theme
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -14,17 +16,20 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 /**
- * The main Material 3 theme composable for the iRemindMe application.
+ * The main Material 3 Expressive theme composable for iRemindMe.
  *
- * Applies static or dynamic Material You palettes (with optional AMOLED pure-black
- * surface overrides) instantaneously without per-token color animations, and provides
- * [LocalReducedMotion] and [LocalSpacing] to descendant composables.
+ * Applies dynamic Material You palettes on Android 12+ or the expressive fallback
+ * Light/Dark/AMOLED schemes on older devices, wires [MotionScheme.expressive]
+ * (collapsing to [MotionScheme.standard] when reduced motion is enabled), and
+ * provides [LocalReducedMotion], [LocalSpacing], and [LocalAppHaptics].
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun IRemindMeTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     amoledMode: Boolean = false,
+    hapticsEnabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -43,6 +48,8 @@ fun IRemindMeTheme(
     }
 
     val reducedMotion = rememberReducedMotion()
+    val appHaptics = rememberAppHaptics(enabled = hapticsEnabled)
+    val motionScheme = if (reducedMotion) MotionScheme.standard() else MotionScheme.expressive()
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -61,9 +68,11 @@ fun IRemindMeTheme(
     CompositionLocalProvider(
         LocalReducedMotion provides reducedMotion,
         LocalSpacing provides Spacing,
+        LocalAppHaptics provides appHaptics,
     ) {
-        MaterialTheme(
+        MaterialExpressiveTheme(
             colorScheme = colorScheme,
+            motionScheme = motionScheme,
             typography = Typography,
             shapes = Shapes,
             content = content,

@@ -2,6 +2,8 @@ package com.iremindme.app.presentation.theme
 
 import android.content.Context
 import android.provider.Settings
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -9,6 +11,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 
 /**
@@ -21,15 +24,18 @@ object Spacing {
     val sm: Dp = 8.dp
     val md: Dp = 12.dp
     val lg: Dp = 16.dp
+    val lgPlus: Dp = 20.dp
     val xl: Dp = 24.dp
     val xxl: Dp = 32.dp
+    val xxxl: Dp = 40.dp
+    val huge: Dp = 48.dp
     val minTouchTarget: Dp = 48.dp
 }
 
 val LocalSpacing = staticCompositionLocalOf { Spacing }
 
 /**
- * Standard motion duration tokens for UI transitions.
+ * Centralized Material 3 Expressive motion durations and spring specs.
  * Callers should collapse durations to 0ms when [LocalReducedMotion] is true.
  */
 @Immutable
@@ -44,6 +50,13 @@ object MotionTokens {
     @Composable
     fun effectiveDurationMillis(baseDurationMillis: Int): Int =
         durationMillis(baseDurationMillis, LocalReducedMotion.current)
+
+    fun <T> expressiveSpatialSpring(reducedMotion: Boolean = false) =
+        if (reducedMotion) spring<T>(stiffness = Spring.StiffnessHigh, dampingRatio = Spring.DampingRatioNoBouncy)
+        else spring<T>(stiffness = 500f, dampingRatio = 0.8f)
+
+    fun intOffsetSpatialSpring(reducedMotion: Boolean = false) =
+        expressiveSpatialSpring<IntOffset>(reducedMotion)
 }
 
 /**
@@ -52,10 +65,6 @@ object MotionTokens {
  */
 val LocalReducedMotion = staticCompositionLocalOf { false }
 
-/**
- * Reads system animator duration scale safely, falling back to `false`
- * in environments where [Settings.Global] is unavailable or unset.
- */
 fun Context.isReducedMotionEnabled(): Boolean = runCatching {
     Settings.Global.getFloat(
         contentResolver,
