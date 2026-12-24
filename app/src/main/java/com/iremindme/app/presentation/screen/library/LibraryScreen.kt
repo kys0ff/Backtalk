@@ -27,6 +27,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -504,6 +505,27 @@ private fun LibraryItemCard(
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
+
+            if (item.checklist.isNotEmpty()) {
+                val doneCount = item.checklist.count { it.isChecked }
+                val totalCount = item.checklist.size
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    LinearProgressIndicator(
+                        progress = { doneCount.toFloat() / totalCount.toFloat() },
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = "$doneCount/$totalCount done",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
 
             if (item.tags.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))

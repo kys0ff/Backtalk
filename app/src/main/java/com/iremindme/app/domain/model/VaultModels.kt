@@ -84,6 +84,7 @@ data class SpaceReminderDefault(
 @Serializable
 data class SpaceSettingsEntry(
     val isPinned: Boolean = false,
+    val isBiometricLocked: Boolean = false,
     val reminderDefault: SpaceReminderDefault? = null
 )
 

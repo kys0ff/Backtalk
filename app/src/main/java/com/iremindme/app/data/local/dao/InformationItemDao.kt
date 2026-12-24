@@ -134,6 +134,13 @@ interface InformationItemDao {
         editedAt: Long?
     )
 
+    @Query(
+        "SELECT i.id FROM information_items i " +
+            "JOIN information_items_fts fts ON i.rowid = fts.docid " +
+            "WHERE information_items_fts MATCH :ftsQuery"
+    )
+    suspend fun searchItemIdsFts(ftsQuery: String): List<String>
+
     @Query("DELETE FROM information_items WHERE id = :id")
     suspend fun deleteItemById(id: String)
 

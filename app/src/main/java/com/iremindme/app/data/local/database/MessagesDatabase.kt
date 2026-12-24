@@ -22,6 +22,7 @@ import com.iremindme.app.data.local.entity.AttachmentEntity
 import com.iremindme.app.data.local.entity.BackupManifestEntity
 import com.iremindme.app.data.local.entity.DraftEntity
 import com.iremindme.app.data.local.entity.InformationItemEntity
+import com.iremindme.app.data.local.entity.InformationItemFtsEntity
 import com.iremindme.app.data.local.entity.ItemTagEntity
 import com.iremindme.app.data.local.entity.MessageEntity
 import com.iremindme.app.data.local.entity.NoteContentEntity
@@ -42,6 +43,7 @@ import com.iremindme.app.data.local.entity.TagEntity
         ScheduledMessageEntity::class,
         SpaceEntity::class,
         InformationItemEntity::class,
+        InformationItemFtsEntity::class,
         NoteContentEntity::class,
         AttachmentEntity::class,
         TagEntity::class,
@@ -52,7 +54,7 @@ import com.iremindme.app.data.local.entity.TagEntity
         BackupManifestEntity::class,
         SyncStateEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 @TypeConverters(Converters::class)

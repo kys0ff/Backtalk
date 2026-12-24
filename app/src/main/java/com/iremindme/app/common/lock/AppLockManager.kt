@@ -30,6 +30,7 @@ class AppLockManager(
     object Keys {
         const val MAIN = "main_app_lock"
         const val SENSITIVE = "sensitive_action_lock"
+        fun spaceKey(spaceId: String): String = "space_lock_$spaceId"
     }
 
     private val screenOffReceiver = object : BroadcastReceiver() {

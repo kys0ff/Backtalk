@@ -27,6 +27,7 @@ import com.iremindme.app.data.local.migrations.MIGRATION_5_6
 import com.iremindme.app.data.local.migrations.MIGRATION_6_7
 import com.iremindme.app.data.local.migrations.MIGRATION_7_8
 import com.iremindme.app.data.local.migrations.MIGRATION_8_9
+import com.iremindme.app.data.local.migrations.MIGRATION_9_10
 import com.iremindme.app.data.repository.AttachmentStorageRepositoryImpl
 import com.iremindme.app.data.repository.BackupRepositoryImpl
 import com.iremindme.app.data.repository.ChangelogRepositoryImpl
@@ -125,7 +126,8 @@ private fun Module.databaseModule() {
                 MIGRATION_5_6,
                 MIGRATION_6_7,
                 MIGRATION_7_8,
-                MIGRATION_8_9
+                MIGRATION_8_9,
+                MIGRATION_9_10
             )
             .addCallback(MessagesDatabase.seedCallback())
             .build()
