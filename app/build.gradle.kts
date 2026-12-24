@@ -37,6 +37,28 @@ android {
         }
     }
 
+    signingConfigs {
+        val storeFilePath = System.getenv("IREMINDME_STORE_FILE")
+        val storePass = System.getenv("IREMINDME_STORE_PASSWORD")
+        val keyAliasVal = System.getenv("IREMINDME_KEY_ALIAS")
+        val keyPass = System.getenv("IREMINDME_KEY_PASSWORD")
+        if (!storeFilePath.isNullOrBlank() &&
+            !storePass.isNullOrBlank() &&
+            !keyAliasVal.isNullOrBlank() &&
+            !keyPass.isNullOrBlank()
+        ) {
+            val keystoreFile = file(storeFilePath)
+            if (keystoreFile.exists()) {
+                create("release") {
+                    storeFile = keystoreFile
+                    storePassword = storePass
+                    keyAlias = keyAliasVal
+                    keyPassword = keyPass
+                }
+            }
+        }
+    }
+
     buildTypes {
         debug {
             isMinifyEnabled = false
@@ -48,6 +70,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

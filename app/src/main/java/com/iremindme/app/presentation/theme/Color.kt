@@ -16,20 +16,20 @@ import androidx.compose.ui.graphics.Color
 /*-Light Colors-*/
 /*--------------*/
 
-val lightPrimary = Color(0xFF28559A)
+val lightPrimary = Color(0xFF4355B9)
 val lightOnPrimary = Color(0xFFFFFFFF)
-val lightPrimaryContainer = Color(0xFFD9E2FF)
-val lightOnPrimaryContainer = Color(0xFF001944)
+val lightPrimaryContainer = Color(0xFFDEE0FF)
+val lightOnPrimaryContainer = Color(0xFF00105C)
 
-val lightSecondary = Color(0xFF535E78)
+val lightSecondary = Color(0xFF5B5D72)
 val lightOnSecondary = Color(0xFFFFFFFF)
-val lightSecondaryContainer = Color(0xFFD7E2FF)
-val lightOnSecondaryContainer = Color(0xFF0F1B32)
+val lightSecondaryContainer = Color(0xFFE0E1F9)
+val lightOnSecondaryContainer = Color(0xFF181A2C)
 
-val lightTertiary = Color(0xFF2E6B58)
+val lightTertiary = Color(0xFF006B5E)
 val lightOnTertiary = Color(0xFFFFFFFF)
-val lightTertiaryContainer = Color(0xFFB3F1DA)
-val lightOnTertiaryContainer = Color(0xFF002117)
+val lightTertiaryContainer = Color(0xFF7AF8E2)
+val lightOnTertiaryContainer = Color(0xFF00201B)
 
 val lightError = Color(0xFFBA1A1A)
 val lightOnError = Color(0xFFFFFFFF)
@@ -64,20 +64,20 @@ val lightPrimaryInverse = Color(0xFFAFCAFF)
 /*-Dark Colors-*/
 /*-------------*/
 
-val darkPrimary = Color(0xFFAFCAFF)
-val darkOnPrimary = Color(0xFF002D6B)
-val darkPrimaryContainer = Color(0xFF063E81)
-val darkOnPrimaryContainer = Color(0xFFD9E2FF)
+val darkPrimary = Color(0xFFBAC3FF)
+val darkOnPrimary = Color(0xFF08218A)
+val darkPrimaryContainer = Color(0xFF293CA0)
+val darkOnPrimaryContainer = Color(0xFFDEE0FF)
 
-val darkSecondary = Color(0xFFBBC6E4)
-val darkOnSecondary = Color(0xFF253048)
-val darkSecondaryContainer = Color(0xFF3C4760)
-val darkOnSecondaryContainer = Color(0xFFD7E2FF)
+val darkSecondary = Color(0xFFC3C5DD)
+val darkOnSecondary = Color(0xFF2D2F42)
+val darkSecondaryContainer = Color(0xFF434659)
+val darkOnSecondaryContainer = Color(0xFFE0E1F9)
 
-val darkTertiary = Color(0xFF97D5BE)
-val darkOnTertiary = Color(0xFF00382A)
-val darkTertiaryContainer = Color(0xFF10513F)
-val darkOnTertiaryContainer = Color(0xFFB3F1DA)
+val darkTertiary = Color(0xFF59DBC5)
+val darkOnTertiary = Color(0xFF003830)
+val darkTertiaryContainer = Color(0xFF005046)
+val darkOnTertiaryContainer = Color(0xFF7AF8E2)
 
 val darkError = Color(0xFFFFB4AB)
 val darkOnError = Color(0xFF690005)

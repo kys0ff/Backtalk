@@ -1,11 +1,11 @@
 package com.iremindme.app.common
 
 /**
- * Global constants used throughout the Backtalk application.
+ * Global constants used throughout the iRemindMe application.
  */
 object Constants {
 
-    const val GITHUB_REPO: String = "kys0ff/Backtalk"
+    const val GITHUB_REPO: String = "dheeraz101/iRemindMe"
 
     /**
      * The ID for the daily reminders notification channel.

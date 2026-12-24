@@ -14,3 +14,29 @@ val Shapes = Shapes(
     large = RoundedCornerShape(16.dp),
     extraLarge = RoundedCornerShape(28.dp),
 )
+
+/**
+ * Material 3 Expressive asymmetric corner shape for grouped list cards.
+ * Outer edges use a generous radius while adjacent inner seams tighten to 4dp.
+ */
+fun expressiveGroupShape(
+    index: Int,
+    count: Int,
+    outerCorner: androidx.compose.ui.unit.Dp = 20.dp,
+    innerCorner: androidx.compose.ui.unit.Dp = 4.dp,
+): RoundedCornerShape = when {
+    count <= 1 -> RoundedCornerShape(outerCorner)
+    index == 0 -> RoundedCornerShape(
+        topStart = outerCorner,
+        topEnd = outerCorner,
+        bottomStart = innerCorner,
+        bottomEnd = innerCorner,
+    )
+    index == count - 1 -> RoundedCornerShape(
+        topStart = innerCorner,
+        topEnd = innerCorner,
+        bottomStart = outerCorner,
+        bottomEnd = outerCorner,
+    )
+    else -> RoundedCornerShape(innerCorner)
+}

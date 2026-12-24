@@ -32,7 +32,9 @@ import kotlin.reflect.KProperty
 class AppPreferences(private val context: Context) {
     /** The [SharedPreferences] instance used for persistence. */
     private val prefs: SharedPreferences =
-        context.getSharedPreferences("backtalk_settings", Context.MODE_PRIVATE)
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).also { target ->
+            migrateLegacyPreferencesIfNeeded(context, target)
+        }
 
     private val registry = mutableMapOf<String, PreferenceItem<*>>()
 
@@ -206,6 +208,29 @@ class AppPreferences(private val context: Context) {
     }
 
     companion object {
+        const val PREFS_NAME = "iremindme_settings"
+        internal const val LEGACY_PREFS_NAME = "backtalk_settings"
+
+        @Suppress("UNCHECKED_CAST")
+        private fun migrateLegacyPreferencesIfNeeded(context: Context, target: SharedPreferences) {
+            if (target.all.isNotEmpty()) return
+            val legacy = context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
+            val legacyEntries = legacy.all
+            if (legacyEntries.isEmpty()) return
+            target.edit {
+                legacyEntries.forEach { (key, value) ->
+                    when (value) {
+                        is Boolean -> putBoolean(key, value)
+                        is Int -> putInt(key, value)
+                        is Long -> putLong(key, value)
+                        is Float -> putFloat(key, value)
+                        is String -> putString(key, value)
+                        is Set<*> -> putStringSet(key, value.filterIsInstance<String>().toSet())
+                    }
+                }
+            }
+        }
+
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_AMOLED_MODE = "amoled_mode"
         const val KEY_DYNAMIC_COLOR = "dynamic_color"

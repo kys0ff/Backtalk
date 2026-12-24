@@ -57,6 +57,7 @@ import com.iremindme.app.domain.model.ItemStatus
 import com.iremindme.app.domain.model.LibraryFilter
 import com.iremindme.app.domain.model.TagWithCount
 import com.iremindme.app.presentation.components.HintTooltip
+import com.iremindme.app.presentation.theme.expressiveGroupShape
 import com.iremindme.app.presentation.viewmodel.LibraryViewModel
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -263,7 +264,7 @@ fun LibraryScreen(
                     itemsIndexed(state.items, key = { _, item -> item.id }) { index, item ->
                         LibraryItemCard(
                             item = item,
-                            shape = expressiveGroupedCardShape(index, itemCount),
+                            shape = expressiveGroupShape(index, itemCount),
                             spaceName = spaceNames[item.spaceId] ?: item.spaceId,
                             onToggleFavorite = { viewModel.toggleFavorite(item.id, item.isFavorite) },
                             onSetPriority = { priority -> viewModel.setPriority(item.id, priority) },
@@ -306,17 +307,6 @@ fun LibraryScreen(
             onRenameTag = viewModel::renameTag,
             onDeleteTag = viewModel::deleteTag
         )
-    }
-}
-
-private fun expressiveGroupedCardShape(index: Int, count: Int): RoundedCornerShape {
-    val outer = 20.dp
-    val inner = 4.dp
-    return when {
-        count <= 1 -> RoundedCornerShape(outer)
-        index == 0 -> RoundedCornerShape(topStart = outer, topEnd = outer, bottomStart = inner, bottomEnd = inner)
-        index == count - 1 -> RoundedCornerShape(topStart = inner, topEnd = inner, bottomStart = outer, bottomEnd = outer)
-        else -> RoundedCornerShape(inner)
     }
 }
 

@@ -1,149 +1,47 @@
-> [!TIP]
-> **Enjoying the app?** Give it a **Star** to show your support!
->
-> `[ ★ Star ]` ➔ `[ 🌟 Starred ]`
+# iRemindMe
 
----
+**Capture effortlessly. Store securely. Remember automatically.**
 
-<p align="center">
-  <img src="fastlane/metadata/android/en-US/images/featureGraphic.png" width="1895" alt="Backtalk Header">
-</p>
-
-# <p align="center">Backtalk 🗨️</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/Kotlin-1.9+-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin">
-  <img src="https://img.shields.io/badge/Jetpack%20Compose-UI-4285F4?logo=android&logoColor=white" alt="Jetpack Compose">
-  <img src="https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white" alt="Platform">
-  <img src="https://img.shields.io/badge/Min%20SDK-23-green" alt="Min SDK">
-  <img src="https://img.shields.io/badge/License-MIT-blue" alt="License">
-  <img src="https://img.shields.io/badge/Architecture-MVVM-orange" alt="Architecture">
-  <img src="https://img.shields.io/badge/Version-0.4.1-informational" alt="Version">
-  <a href="https://liberapay.com/kys0ff"><img src="https://img.shields.io/badge/Liberapay-Support%20me-F6C915" alt="Liberapay"></a>
-</p>
-
-**Backtalk** is a private, self-chat notes app built with **Kotlin** and **Jetpack Compose**. It
-provides a familiar chat interface to talk to yourself—reply, reflect, and organize your
-thoughts—with a strong focus on privacy and simplicity.
-
-> *Backtalk — because sometimes the most important conversation is the one where you talk back to
-yourself.*
-
----
-
-## Philosophy
-
-Backtalk is guided by a strict set of architectural principles to ensure it remains a fast, private, and focused sanctuary for raw thought. 
-
-- **The Immutable Timeline**: A single, continuous stream. No folders, no fragments.
-- **Lightweight & Fast**: Optimized for near-zero capture latency.
-- **Local-First Privacy**: Your data belongs to your hardware, period.
-
-Read the full [Backtalk Philosophy](./PHILOSOPHY.md) to learn more about why we build the way we do.
-
----
-
-## Screenshots
-
-|                                                                                                          |                                                                                                          |
-|:--------------------------------------------------------------------------------------------------------:|:--------------------------------------------------------------------------------------------------------:|
-| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="360" alt="Screenshot 1"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="360" alt="Screenshot 2"> |
-| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="360" alt="Screenshot 3"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="360" alt="Screenshot 4"> |
-| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="360" alt="Screenshot 5"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="360" alt="Screenshot 6"> |
-
----
+An offline-first personal information vault for Android built by **dheeraz** using **Kotlin**, **Jetpack Compose**, and **Material 3 Expressive** design.
 
 ## Features
+- **Spaces**: Chat-style personal conversations (`Inbox`, `Personal`, `Work`, `Projects`, `Learning`, `Hobbies` + custom spaces) with pinning, archiving, reordering, icons/colors, and reminder defaults.
+- **Dual Writing Experience**: Messaging-style quick capture composer with draft persistence + full Markdown note editor with undo/redo, autosave, checklists, inline attachments, and reading mode.
+- **Managed Attachments & Share Sheet**: Streaming import with progress, cancellation, SHA-256 deduplication, and `ACTION_SEND` / `ACTION_SEND_MULTIPLE` support for text, links, images, audio, video, PDFs, and arbitrary files.
+- **Library & Organization**: Multi-field search, type/status filter chips, priority levels (including `Dormant`), tag manager, favorites, archive, trash, and restore.
+- **Adaptive Resurfacing**: Deterministic review state machine (6-deferral dormant weekly queue, critical-item protection, separate dismissal tracking) with reboot, app-update, timezone, and clock-change recovery.
+- **Encrypted Storage**: Versioned `AES-256-GCM` (`IRMB`) backup encryption with PBKDF2-HMAC-SHA256 (210,000 iterations) and AAD-bound headers. Optional offline-safe Google Drive backup abstraction.
+- **Material 3 Expressive & Material You**: Dynamic colors on Android 12+, vibrant expressive fallback palettes on older Android versions, AMOLED dark mode, asymmetric grouped card shapes, predictive back, and reduced-motion support.
 
-- **Media Support**: Attach images from your gallery or capture them directly with the built-in camera.
-- **Message Pinning**: Keep important notes at the top for easy access.
-- **Hashtags & Reminders**: Organize your thoughts with tags and never forget a note with reminders.
-- **Self-Chat Interface**: Write messages and reply to yourself in a familiar layout.
-- **Threaded Conversations**: Easily organize replies to specific thoughts.
-- **Biometric Security**: Protect your notes with fingerprint or face unlock.
-- **Secure Backups**: Periodic automatic backups with encryption support.
-- **Material 3 Design**: Modern, clean UI that adapts to your device.
-- **Offline-First**: All data stays on your device, no internet required.
-- **Intuitive Gestures**: Swipe to edit or reply to messages for a seamless flow.
+## Building & Release Signing
 
-## Recent Changes (v0.4.1)
+```powershell
+# Debug build + unit tests + androidTest compilation
+$env:JAVA_HOME = "D:\Android\jbr"
+$env:ANDROID_HOME = "D:\AndroidSDK"
+.\gradlew.bat assembleGithubDebug testGithubDebugUnitTest compileGithubDebugAndroidTestKotlin --no-daemon
+```
 
-- **Search Enhancement**: Implemented debouncing and improved cursor handling for a smoother search experience.
-- **Rich Formatting**: Added clipboard actions and Markdown escaping support directly in the input bar.
-- **Streak Tracking**: Overhauled Statistics UI with a new "Best Streak" metric to track your journaling habits.
-- **Reliability**: Optimized backup operations on background threads and fixed onboarding crashes.
-- **Permissions**: Improved microphone permission flow for seamless voice note recording.
+Release signing reads credentials from **environment variables only** (never commit keystores or passwords):
 
-See the full [CHANGELOG.md](./CHANGELOG.md) for more details.
+| Variable | Purpose |
+|---|---|
+| `IREMINDME_STORE_FILE` | Path to your `.jks` / `.keystore` file |
+| `IREMINDME_STORE_PASSWORD` | Keystore password |
+| `IREMINDME_KEY_ALIAS` | Signing key alias |
+| `IREMINDME_KEY_PASSWORD` | Key password |
 
----
+When these variables are unset, `.\gradlew.bat assembleGithubRelease --no-daemon` builds an unsigned release APK.
 
-## Tech Stack
+## Documentation
+- [CONTRIBUTING.md](CONTRIBUTING.md)
+- [SECURITY.md](SECURITY.md)
+- [PRIVACY.md](PRIVACY.md)
+- [Architecture & Roadmap](docs/PROJECT_STATUS.md)
 
-- **UI Framework**: [Jetpack Compose](https://developer.android.com/jetpack/compose) with Material3.
-- **Navigation**: [Voyager](https://voyager.adriel.cafe/) for multiplatform-friendly navigation.
-- **Dependency Injection**: [Koin](https://insert-koin.io/) for lightweight DI.
-- **Database**: [Room](https://developer.android.com/training/data-storage/room) for local
-  persistence.
-- **Background Work**: [WorkManager](https://developer.android.com/topic/libraries/architecture/workmanager) for
-  periodic backups.
-- **Architecture**: Clean MVVM architecture.
-
----
-
-## Getting Started
-
-### Download
-
-<a href="https://f-droid.org/en/packages/off.kys.backtalk">
-  <img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80">
-</a>
-
-You can also find the latest APKs on the [Releases](../../releases/latest) page.
-
-### Building from Source
-
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/kys0ff/Backtalk.git
-   cd Backtalk
-   ```
-2. **Open in Android Studio**: Use Android Studio Ladybug or newer for the best experience.
-3. **Run**: Sync Gradle and deploy to your device or emulator.
+## License & Author
+Maintained by **dheeraz** — [github.com/dheeraz101/iRemindMe](https://github.com/dheeraz101/iRemindMe).
+Licensed under the [MIT License](LICENSE).
 
 ---
-
-## Privacy & Security
-
-Backtalk is built on the principle of **Privacy by Design**:
-
-- **Local Only**: Your notes never leave your device unless you manually export/sync them.
-- **No Analytics**: We don't track you. No telemetry, no logs, no trackers.
-- **Encryption**: Manual and automatic exports can be encrypted for extra security.
-
----
-
-## Contributing
-
-Contributions are welcome! If you'd like to improve Backtalk:
-
-1. Fork the repository.
-2. Create a feature branch (`git checkout -b feature/amazing-feature`).
-3. Commit your changes (`git commit -m 'Add some amazing feature'`).
-4. Push to the branch (`git push origin feature/amazing-feature`).
-5. Open a Pull Request.
-
----
-
-## Support Development
-
-If you find Backtalk useful, consider supporting its development
-via [Liberapay](https://liberapay.com/kys0ff). Every contribution helps keep the project alive and
-open source!
-
-## License
-
-Backtalk is licensed under the **MIT License**. See the [LICENSE](./LICENSE) file for more
-information.
-
-Copyright © 2026 **kys0ff**
+<sub>Built upon core concepts and initial source code from [kys0ff/Backtalk](https://github.com/kys0ff/Backtalk) (MIT License).</sub>

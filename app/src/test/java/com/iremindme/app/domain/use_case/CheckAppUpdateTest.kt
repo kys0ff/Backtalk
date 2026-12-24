@@ -33,7 +33,7 @@ class CheckAppUpdateTest {
         )
 
         assertTrue(updateAvailable)
-        assertEquals("kys0ff/Backtalk", capturedRepo)
+        assertEquals("dheeraz101/iRemindMe", capturedRepo)
         assertEquals("0.1.3", capturedVersion)
     }
 
