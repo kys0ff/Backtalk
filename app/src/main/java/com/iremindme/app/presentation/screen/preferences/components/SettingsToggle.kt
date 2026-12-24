@@ -32,12 +32,6 @@ fun SettingsToggle(
             onValueChange = onCheckedChange,
             role = Role.Switch
         ),
-        headlineContent = {
-            Text(
-                text = label,
-                fontWeight = FontWeight.Medium
-            )
-        },
         supportingContent = supportingText?.let {
             { Text(text = it) }
         },
@@ -56,5 +50,10 @@ fun SettingsToggle(
             )
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-    )
+    ) {
+        Text(
+            text = label,
+            fontWeight = FontWeight.Medium
+        )
+    }
 }

@@ -49,7 +49,7 @@ import com.iremindme.app.presentation.screen.preferences.SettingsScreen
 import com.iremindme.app.presentation.screen.preview.ImagePreviewScreen
 import com.iremindme.app.presentation.screen.review.ReviewScreen
 import com.iremindme.app.presentation.screen.share.ShareCaptureBottomSheet
-import com.iremindme.app.presentation.screen.spaces.SpacesScreen
+import com.iremindme.app.presentation.screen.spaces.AdaptiveSpacesDestination
 import com.iremindme.app.presentation.screen.statistics.StatisticsScreen
 import com.iremindme.app.presentation.screen.timeline.SpaceTimelineScreen
 import com.iremindme.app.presentation.state.editor.NoteEditorArgs
@@ -138,13 +138,10 @@ fun AppNavHost(
                     .getStateFlow<String?>(CAPTURED_IMAGE_URI_KEY, null)
                     .collectAsStateWithLifecycle()
 
-                SpacesScreen(
+                AdaptiveSpacesDestination(
                     capturedImageUri = capturedImageUri,
                     onCapturedImageConsumed = {
                         backStackEntry.savedStateHandle.remove<String>(CAPTURED_IMAGE_URI_KEY)
-                    },
-                    onOpenSpace = { spaceId ->
-                        navController.navigate(Route.SpaceTimeline(spaceId = spaceId))
                     },
                     onOpenNoteEditor = { args ->
                         navController.navigate(

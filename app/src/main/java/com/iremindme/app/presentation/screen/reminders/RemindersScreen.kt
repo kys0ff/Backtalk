@@ -201,16 +201,7 @@ private fun ReminderItem(
             colors = ListItemDefaults.colors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow
             ),
-            tonalElevation = 1.dp,
-            headlineContent = {
-                Text(
-                    text = reminder.text,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            },
+            elevation = ListItemDefaults.elevation(elevation = 1.dp),
             supportingContent = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -244,5 +235,13 @@ private fun ReminderItem(
                     )
                 }
             }
-        )
+        ) {
+            Text(
+                text = reminder.text,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
