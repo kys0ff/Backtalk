@@ -180,6 +180,30 @@ class AlarmReceiver : BroadcastReceiver(), KoinComponent {
             context.getString(R.string.chat_reminder_tag)
         }
 
+        val markReviewedIntent = Intent(context, ReminderActionReceiver::class.java).apply {
+            action = ReminderActionReceiver.ACTION_MARK_REVIEWED
+            data = Uri.parse("iremindme://reminder/action/reviewed/$itemId")
+            putExtra(AlarmScheduler.EXTRA_ITEM_ID, itemId)
+        }
+        val markReviewedPending = PendingIntent.getBroadcast(
+            context,
+            "reviewed:$itemId".hashCode(),
+            markReviewedIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val snoozeIntent = Intent(context, ReminderActionReceiver::class.java).apply {
+            action = ReminderActionReceiver.ACTION_SNOOZE_1H
+            data = Uri.parse("iremindme://reminder/action/snooze/$itemId")
+            putExtra(AlarmScheduler.EXTRA_ITEM_ID, itemId)
+        }
+        val snoozePending = PendingIntent.getBroadcast(
+            context,
+            "snooze:$itemId".hashCode(),
+            snoozeIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.round_send_24)
             .setContentTitle(contentTitle)
@@ -187,6 +211,8 @@ class AlarmReceiver : BroadcastReceiver(), KoinComponent {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
+            .addAction(0, "Mark Reviewed", markReviewedPending)
+            .addAction(0, "Snooze 1h", snoozePending)
             .build()
 
         notificationManager.notify(requestCode, notification)

@@ -87,6 +87,11 @@
             android:exported="false" />
 
         <receiver
+            android:name=".common.manager.ReminderActionReceiver"
+            android:enabled="true"
+            android:exported="false" />
+
+        <receiver
             android:name=".common.manager.BootReceiver"
             android:enabled="true"
             android:exported="false">

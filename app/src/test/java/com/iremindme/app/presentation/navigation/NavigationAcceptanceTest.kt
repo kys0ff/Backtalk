@@ -173,12 +173,25 @@ class NavigationAcceptanceTest {
     fun `ReviewScreen hides back arrow as primary tab and RemindersScreen toggles it via showBackButton`() {
         val useCases = mockk<MessagesUseCases>(relaxed = true)
         every { useCases.getAllScheduledMessages() } returns flowOf(emptyList())
+        val itemRepository = mockk<com.iremindme.app.domain.repository.InformationItemRepository>(relaxed = true)
+        every { itemRepository.observeAllItemsWithDetails() } returns flowOf(emptyList())
+        val reminderPolicyDao = mockk<com.iremindme.app.data.local.dao.ReminderPolicyDao>(relaxed = true)
+        every { reminderPolicyDao.observeEnabledPolicies() } returns flowOf(emptyList())
+        every { reminderPolicyDao.observeDormantPolicies() } returns flowOf(emptyList())
+        val alarmScheduler = mockk<com.iremindme.app.common.manager.AlarmScheduler>(relaxed = true)
         val dateFormatter = DateFormatter(context, AppPreferences(context))
 
         startKoin {
             modules(
                 module {
                     viewModel { RemindersViewModel(useCases) }
+                    viewModel {
+                        com.iremindme.app.presentation.viewmodel.ReviewViewModel(
+                            itemRepository,
+                            reminderPolicyDao,
+                            alarmScheduler
+                        )
+                    }
                 }
             )
         }
@@ -193,7 +206,7 @@ class NavigationAcceptanceTest {
             }
         }
 
-        composeRule.onNodeWithText(context.getString(R.string.reminders_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.nav_review)).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(backDesc).assertDoesNotExist()
     }
 

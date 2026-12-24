@@ -74,6 +74,7 @@ import com.iremindme.app.presentation.viewmodel.MessagesViewModel
 import com.iremindme.app.presentation.viewmodel.NoteEditorViewModel
 import com.iremindme.app.presentation.viewmodel.OnboardingViewModel
 import com.iremindme.app.presentation.viewmodel.RemindersViewModel
+import com.iremindme.app.presentation.viewmodel.ReviewViewModel
 import com.iremindme.app.presentation.viewmodel.SettingsViewModel
 import com.iremindme.app.presentation.viewmodel.ShareCaptureViewModel
 import com.iremindme.app.presentation.viewmodel.SharedMediaViewModel
@@ -241,6 +242,7 @@ private fun Module.viewModelModule() {
     viewModel { OnboardingViewModel(androidApplication(), get(), get()) }
     viewModel { StatisticsViewModel(get(), androidApplication()) }
     viewModel { RemindersViewModel(get()) }
+    viewModel { ReviewViewModel(get(), get(), get()) }
     viewModel { ChangelogViewModel(get()) }
     viewModel { SharedMediaViewModel(get(), get()) }
     viewModel { MediaPickerViewModel(get(), get()) }
