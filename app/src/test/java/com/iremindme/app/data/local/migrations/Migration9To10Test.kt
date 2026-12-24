@@ -83,11 +83,11 @@ class Migration9To10Test {
             close()
         }
 
-        helper.runMigrationsAndValidate(TEST_DB, 10, true, MIGRATION_9_10).close()
+        helper.runMigrationsAndValidate(TEST_DB, 11, true, MIGRATION_9_10, MIGRATION_10_11).close()
 
         val context = ApplicationProvider.getApplicationContext<Application>()
         val roomDb = Room.databaseBuilder(context, MessagesDatabase::class.java, TEST_DB)
-            .addMigrations(MIGRATION_8_9, MIGRATION_9_10)
+            .addMigrations(MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
             .allowMainThreadQueries()
             .build()
         openDb = roomDb

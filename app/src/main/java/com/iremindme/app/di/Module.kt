@@ -28,6 +28,7 @@ import com.iremindme.app.data.local.migrations.MIGRATION_6_7
 import com.iremindme.app.data.local.migrations.MIGRATION_7_8
 import com.iremindme.app.data.local.migrations.MIGRATION_8_9
 import com.iremindme.app.data.local.migrations.MIGRATION_9_10
+import com.iremindme.app.data.local.migrations.MIGRATION_10_11
 import com.iremindme.app.data.repository.AttachmentStorageRepositoryImpl
 import com.iremindme.app.data.repository.BackupRepositoryImpl
 import com.iremindme.app.data.repository.ChangelogRepositoryImpl
@@ -128,7 +129,8 @@ private fun Module.databaseModule() {
                 MIGRATION_6_7,
                 MIGRATION_7_8,
                 MIGRATION_8_9,
-                MIGRATION_9_10
+                MIGRATION_9_10,
+                MIGRATION_10_11
             )
             .addCallback(MessagesDatabase.seedCallback())
             .build()
@@ -147,6 +149,7 @@ private fun Module.databaseModule() {
     single<DraftDao> { get<MessagesDatabase>().draftDao() }
     single<BackupManifestDao> { get<MessagesDatabase>().backupManifestDao() }
     single<SyncStateDao> { get<MessagesDatabase>().syncStateDao() }
+    single<com.iremindme.app.data.local.dao.CapturedMessageDao> { get<MessagesDatabase>().capturedMessageDao() }
 }
 
 /**

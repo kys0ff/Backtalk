@@ -6,6 +6,7 @@ import androidx.room.TypeConverters
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.iremindme.app.data.local.dao.AttachmentDao
 import com.iremindme.app.data.local.dao.BackupManifestDao
+import com.iremindme.app.data.local.dao.CapturedMessageDao
 import com.iremindme.app.data.local.dao.DraftDao
 import com.iremindme.app.data.local.dao.InformationItemDao
 import com.iremindme.app.data.local.dao.ItemTagDao
@@ -20,6 +21,7 @@ import com.iremindme.app.data.local.dao.TagDao
 import com.iremindme.app.data.local.database.converter.Converters
 import com.iremindme.app.data.local.entity.AttachmentEntity
 import com.iremindme.app.data.local.entity.BackupManifestEntity
+import com.iremindme.app.data.local.entity.CapturedMessageEntity
 import com.iremindme.app.data.local.entity.DraftEntity
 import com.iremindme.app.data.local.entity.InformationItemEntity
 import com.iremindme.app.data.local.entity.InformationItemFtsEntity
@@ -53,9 +55,10 @@ import com.iremindme.app.data.local.entity.TagEntity
         ReviewEventEntity::class,
         DraftEntity::class,
         BackupManifestEntity::class,
-        SyncStateEntity::class
+        SyncStateEntity::class,
+        CapturedMessageEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -73,6 +76,7 @@ abstract class MessagesDatabase : RoomDatabase() {
     abstract fun draftDao(): DraftDao
     abstract fun backupManifestDao(): BackupManifestDao
     abstract fun syncStateDao(): SyncStateDao
+    abstract fun capturedMessageDao(): CapturedMessageDao
 
     companion object {
         private data class DefaultSpaceSeed(

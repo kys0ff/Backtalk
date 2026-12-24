@@ -40,6 +40,15 @@ sealed interface Route {
     data object TermsOfUse : Route
 
     @Serializable
+    data object SecurityRecovery : Route
+
+    @Serializable
+    data object MessagesHub : Route
+
+    @Serializable
+    data object CrashLogHistory : Route
+
+    @Serializable
     data object Statistics : Route
 
     @Serializable

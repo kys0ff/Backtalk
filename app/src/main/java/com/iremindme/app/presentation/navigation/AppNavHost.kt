@@ -40,10 +40,13 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.iremindme.app.presentation.screen.camera.CameraCaptureScreen
+import com.iremindme.app.presentation.screen.bug.CrashLogHistoryScreen
 import com.iremindme.app.presentation.screen.changelog.ChangelogScreen
 import com.iremindme.app.presentation.screen.editor.NoteEditorScreen
 import com.iremindme.app.presentation.screen.legal.LegalDocumentScreen
 import com.iremindme.app.presentation.screen.library.LibraryScreen
+import com.iremindme.app.presentation.screen.messageshub.MessagesHubScreen
+import com.iremindme.app.presentation.screen.security.RecoveryAndDriveScreen
 import com.iremindme.app.presentation.screen.license.LicenseScreen
 import com.iremindme.app.presentation.screen.onboarding.OnboardingScreen
 import com.iremindme.app.presentation.screen.preferences.SettingsScreen
@@ -88,6 +91,9 @@ fun AppNavHost(
             when (action) {
                 ShareCaptureViewModel.NAV_ACTION_OPEN_REVIEW -> {
                     navController.navigateToTopLevel(Route.Review)
+                }
+                ShareCaptureViewModel.NAV_ACTION_SEARCH_LIBRARY -> {
+                    navController.navigateToTopLevel(Route.Library)
                 }
                 ShareCaptureViewModel.NAV_ACTION_QUICK_CAPTURE -> {
                     navController.navigateToTopLevel(Route.Spaces)
@@ -269,7 +275,10 @@ fun AppNavHost(
                     },
                     onLicenseClicked = { navController.navigate(Route.License) },
                     onPrivacyPolicyClicked = { navController.navigate(Route.PrivacyPolicy) },
-                    onTermsOfUseClicked = { navController.navigate(Route.TermsOfUse) }
+                    onTermsOfUseClicked = { navController.navigate(Route.TermsOfUse) },
+                    onSecurityRecoveryClicked = { navController.navigate(Route.SecurityRecovery) },
+                    onMessagesHubClicked = { navController.navigate(Route.MessagesHub) },
+                    onCrashLogHistoryClicked = { navController.navigate(Route.CrashLogHistory) }
                 )
             }
 
@@ -329,6 +338,24 @@ fun AppNavHost(
                     title = "Terms of Use",
                     assetFileName = "terms_of_use.md",
                     fallbackText = "iRemindMe is open-source software licensed under the MIT License and provided AS IS.",
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<Route.SecurityRecovery> {
+                RecoveryAndDriveScreen(
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<Route.MessagesHub> {
+                MessagesHubScreen(
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<Route.CrashLogHistory> {
+                CrashLogHistoryScreen(
                     onNavigateBack = { navController.popBackStack() }
                 )
             }

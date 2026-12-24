@@ -422,6 +422,23 @@ fun NoteEditorScreen(
                                 }
                             )
                             DropdownMenuItem(
+                                text = { Text("Print / Export as PDF") },
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.round_description_24),
+                                        contentDescription = null
+                                    )
+                                },
+                                onClick = {
+                                    showOverflowMenu = false
+                                    com.iremindme.app.util.NotePrintExporter.printNote(
+                                        context = context,
+                                        title = state.title,
+                                        markdown = state.bodyValue.text
+                                    )
+                                }
+                            )
+                            DropdownMenuItem(
                                 text = { Text("Priority: ${formatPriorityLabel(state.priority)}") },
                                 onClick = {
                                     showOverflowMenu = false

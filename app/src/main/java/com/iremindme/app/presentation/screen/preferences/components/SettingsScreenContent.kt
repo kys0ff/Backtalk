@@ -66,6 +66,9 @@ fun SettingsScreenContent(
     onLicenseClicked: () -> Unit,
     onPrivacyPolicyClicked: () -> Unit = {},
     onTermsOfUseClicked: () -> Unit = {},
+    onSecurityRecoveryClicked: () -> Unit = {},
+    onMessagesHubClicked: () -> Unit = {},
+    onCrashLogHistoryClicked: () -> Unit = {},
     onSimulateCrashClicked: () -> Unit,
     onCheckUpdates: () -> Unit,
     showBackButton: Boolean = true
@@ -516,6 +519,28 @@ fun SettingsScreenContent(
                         )
                     }
                 )
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+                SettingsItem(
+                    label = "Encryption, Recovery & Drive",
+                    supportingText = "12-word recovery phrase, Keystore key & optional Drive setup",
+                    icon = painterResource(R.drawable.round_security_24),
+                    onClick = onSecurityRecoveryClicked
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+                SettingsItem(
+                    label = "Messages Hub (WhatsApp & SMS)",
+                    supportingText = "Opt-in notifications, .txt chat import & optional SMS inbox",
+                    icon = painterResource(R.drawable.round_chat_bubble_outline_24),
+                    onClick = onMessagesHubClicked
+                )
             }
 
             // Auto Export Section
@@ -772,6 +797,17 @@ fun SettingsScreenContent(
                                 activeDialog = SettingsDialog.WipeData
                             }
                         }
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        thickness = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
+                    SettingsItem(
+                        label = "Crash Log History",
+                        supportingText = "View local device crash logs (never uploaded)",
+                        icon = painterResource(R.drawable.round_description_24),
+                        onClick = onCrashLogHistoryClicked
                     )
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp),

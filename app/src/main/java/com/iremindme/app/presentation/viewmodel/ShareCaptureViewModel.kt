@@ -325,5 +325,6 @@ class ShareCaptureViewModel(
         const val EXTRA_NAV_ACTION = "EXTRA_NAV_ACTION"
         const val NAV_ACTION_QUICK_CAPTURE = "quick_capture"
         const val NAV_ACTION_OPEN_REVIEW = "open_review"
+        const val NAV_ACTION_SEARCH_LIBRARY = "search_library"
     }
 }

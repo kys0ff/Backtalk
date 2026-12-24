@@ -29,6 +29,9 @@ class AudioPlayer {
     private val _currentPath = MutableStateFlow<String?>(null)
     val currentPath = _currentPath.asStateFlow()
 
+    private val _playbackSpeed = MutableStateFlow(1.0f)
+    val playbackSpeed = _playbackSpeed.asStateFlow()
+
     fun playFile(file: File, onCompletion: () -> Unit = {}) {
         stop()
         val mediaPlayer = MediaPlayer()
@@ -50,8 +53,43 @@ class AudioPlayer {
             onCompletion()
         }
         mediaPlayer.start()
+        applyPlaybackSpeed(_playbackSpeed.value)
         _isPlaying.value = true
         startProgressUpdate()
+    }
+
+    fun setPlaybackSpeed(speed: Float) {
+        val clamped = speed.coerceIn(0.5f, 2.5f)
+        _playbackSpeed.value = clamped
+        applyPlaybackSpeed(clamped)
+    }
+
+    fun cyclePlaybackSpeed(): Float {
+        val next = when {
+            _playbackSpeed.value < 1.25f -> 1.5f
+            _playbackSpeed.value < 1.75f -> 2.0f
+            else -> 1.0f
+        }
+        setPlaybackSpeed(next)
+        return next
+    }
+
+    fun seekToFraction(fraction: Float) {
+        val clamped = fraction.coerceIn(0f, 1f)
+        player?.let { mp ->
+            if (mp.duration > 0) {
+                runCatching { mp.seekTo((mp.duration * clamped).toInt()) }
+                _progress.value = clamped
+            }
+        }
+    }
+
+    private fun applyPlaybackSpeed(speed: Float) {
+        player?.let { mp ->
+            runCatching {
+                mp.playbackParams = mp.playbackParams.setSpeed(speed)
+            }
+        }
     }
 
     private fun startProgressUpdate() {

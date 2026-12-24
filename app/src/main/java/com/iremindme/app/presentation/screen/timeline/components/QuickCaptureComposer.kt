@@ -80,6 +80,8 @@ import com.iremindme.app.presentation.screen.messages.utils.rememberRecordAudioP
 import com.iremindme.app.presentation.screen.spaces.components.StagedAttachmentChip
 import com.iremindme.app.presentation.state.timeline.SpaceTimelineUiState
 import com.iremindme.app.presentation.theme.Spacing
+import com.iremindme.app.util.ClipboardPreviewHelper
+import com.iremindme.app.util.SmartTagSuggester
 import kotlinx.coroutines.flow.collectLatest
 import java.util.Locale
 
@@ -120,6 +122,18 @@ fun QuickCaptureComposer(
     var showAttachStrip by remember { mutableStateOf(false) }
     var showReminderDialog by remember { mutableStateOf(false) }
     var tagInput by remember { mutableStateOf("") }
+    var dismissedClipHashes by remember { mutableStateOf(emptySet<String>()) }
+
+    val clipboardCandidate = remember(dismissedClipHashes, uiState.composerText) {
+        if (uiState.composerText.isNotBlank()) null
+        else ClipboardPreviewHelper.readCandidate(context, dismissedClipHashes)
+    }
+    val suggestedTags = remember(uiState.composerText, uiState.composerTags) {
+        SmartTagSuggester.suggest(
+            text = uiState.composerText,
+            existingTags = uiState.composerTags.toSet()
+        )
+    }
 
     LaunchedEffect(textFieldState) {
         snapshotFlow { textFieldState.text.toString() }.collectLatest { current ->
@@ -194,6 +208,79 @@ fun QuickCaptureComposer(
                 .padding(horizontal = Spacing.sm, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            // Clipboard Quick-Capture Banner
+            AnimatedVisibility(visible = clipboardCandidate != null) {
+                clipboardCandidate?.let { snippet ->
+                    Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = Spacing.md, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (snippet.isUrl) "Paste saved link?" else "Paste copied snippet?",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                                Text(
+                                    text = snippet.text.replace('\n', ' ').take(64),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
+                                    maxLines = 1
+                                )
+                            }
+                            Row {
+                                TextButton(onClick = {
+                                    dismissedClipHashes = dismissedClipHashes + snippet.hash
+                                    textFieldState.setTextAndPlaceCursorAtEnd(snippet.text)
+                                    onTextChange(snippet.text)
+                                }) {
+                                    Text("Paste")
+                                }
+                                TextButton(onClick = {
+                                    dismissedClipHashes = dismissedClipHashes + snippet.hash
+                                }) {
+                                    Text("Dismiss")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Smart Offline Auto-Tag Suggestions
+            AnimatedVisibility(visible = suggestedTags.isNotEmpty()) {
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.xs),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    suggestedTags.forEach { tag ->
+                        Surface(
+                            onClick = { onAddTag(tag) },
+                            color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.85f),
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Text(
+                                text = "+ #$tag",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
             // Draft restored banner
             AnimatedVisibility(visible = uiState.restoredDraftBanner) {
                 Surface(

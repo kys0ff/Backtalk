@@ -83,6 +83,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iremindme.app.R
 import com.iremindme.app.domain.model.InformationItemModel
 import com.iremindme.app.domain.model.SpaceReminderDefault
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import com.iremindme.app.presentation.components.HintTooltip
 import com.iremindme.app.presentation.components.ShareActionsSheet
 import com.iremindme.app.util.SharePayload
@@ -571,7 +577,74 @@ fun SpaceTimelineScreen(
                                 TimestampHeader(timestamp = item.createdAt)
                             }
 
-                            TimelineItemCard(
+                            val swipeState = rememberSwipeToDismissBoxState()
+                            LaunchedEffect(swipeState.currentValue) {
+                                when (swipeState.currentValue) {
+                                    SwipeToDismissBoxValue.StartToEnd -> {
+                                        viewModel.openQuickReminderDialog(item.id)
+                                        swipeState.snapTo(SwipeToDismissBoxValue.Settled)
+                                    }
+                                    SwipeToDismissBoxValue.EndToStart -> {
+                                        viewModel.requestDeleteItems(listOf(item.id))
+                                        swipeState.snapTo(SwipeToDismissBoxValue.Settled)
+                                    }
+                                    SwipeToDismissBoxValue.Settled -> Unit
+                                }
+                            }
+
+                            SwipeToDismissBox(
+                                state = swipeState,
+                                enableDismissFromStartToEnd = !uiState.isSelectionMode,
+                                enableDismissFromEndToStart = !uiState.isSelectionMode,
+                                modifier = Modifier.semantics {
+                                    customActions = listOf(
+                                        CustomAccessibilityAction("Quick remind") {
+                                            viewModel.openQuickReminderDialog(item.id)
+                                            true
+                                        },
+                                        CustomAccessibilityAction("Delete item") {
+                                            viewModel.requestDeleteItems(listOf(item.id))
+                                            true
+                                        }
+                                    )
+                                },
+                                backgroundContent = {
+                                    val target = swipeState.targetValue
+                                    val bgColor = when (target) {
+                                        SwipeToDismissBoxValue.StartToEnd -> MaterialTheme.colorScheme.primaryContainer
+                                        SwipeToDismissBoxValue.EndToStart -> MaterialTheme.colorScheme.errorContainer
+                                        SwipeToDismissBoxValue.Settled -> androidx.compose.ui.graphics.Color.Transparent
+                                    }
+                                    val alignment = if (target == SwipeToDismissBoxValue.StartToEnd) {
+                                        Alignment.CenterStart
+                                    } else {
+                                        Alignment.CenterEnd
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(vertical = 3.dp)
+                                            .background(bgColor, MaterialTheme.shapes.medium)
+                                            .padding(horizontal = Spacing.lg),
+                                        contentAlignment = alignment
+                                    ) {
+                                        if (target == SwipeToDismissBoxValue.StartToEnd) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.round_access_alarm_24),
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                            )
+                                        } else if (target == SwipeToDismissBoxValue.EndToStart) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.round_delete_24),
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onErrorContainer
+                                            )
+                                        }
+                                    }
+                                }
+                            ) {
+                                TimelineItemCard(
                                 item = item,
                                 replyToItem = item.replyToItemId?.let { itemsById[it] },
                                 isSelected = item.id in uiState.selectedItemIds,
@@ -617,6 +690,7 @@ fun SpaceTimelineScreen(
                                 },
                                 onTagClick = { tag -> viewModel.selectTag(tag) }
                             )
+                            }
                         }
                     }
                 }

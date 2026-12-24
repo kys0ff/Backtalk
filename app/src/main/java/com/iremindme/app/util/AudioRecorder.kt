@@ -24,6 +24,9 @@ class AudioRecorder(private val context: Context) {
     private val _amplitudes = MutableStateFlow<List<Float>>(emptyList())
     val amplitudes = _amplitudes.asStateFlow()
 
+    private val _isPaused = MutableStateFlow(false)
+    val isPaused = _isPaused.asStateFlow()
+
     private var amplitudeJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.IO)
 
@@ -47,9 +50,11 @@ class AudioRecorder(private val context: Context) {
         }
 
         _amplitudes.value = emptyList()
+        _isPaused.value = false
         amplitudeJob = scope.launch {
             while (true) {
                 delay(100)
+                if (_isPaused.value) continue
                 val amplitude = try {
                     recorder?.maxAmplitude ?: 0
                 } catch (_: Exception) {
@@ -61,9 +66,22 @@ class AudioRecorder(private val context: Context) {
         }
     }
 
+    fun pauseRecording() {
+        if (_isPaused.value) return
+        runCatching { recorder?.pause() }
+            .onSuccess { _isPaused.value = true }
+    }
+
+    fun resumeRecording() {
+        if (!_isPaused.value) return
+        runCatching { recorder?.resume() }
+            .onSuccess { _isPaused.value = false }
+    }
+
     fun stopRecording(): File? {
         amplitudeJob?.cancel()
         amplitudeJob = null
+        _isPaused.value = false
         
         try {
             recorder?.stop()
@@ -93,6 +111,7 @@ class AudioRecorder(private val context: Context) {
         
         recordingFile?.delete()
         recordingFile = null
+        _isPaused.value = false
         _amplitudes.value = emptyList()
     }
 

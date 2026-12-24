@@ -1,7 +1,16 @@
 package com.iremindme.app.presentation.screen.timeline.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import com.iremindme.app.presentation.theme.LocalAppHaptics
+import com.iremindme.app.presentation.theme.LocalReducedMotion
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -95,13 +104,15 @@ fun TimelineItemCard(
     modifier: Modifier = Modifier
 ) {
     val haptic = LocalHapticFeedback.current
+    val appHaptics = LocalAppHaptics.current
+    val reducedMotion = LocalReducedMotion.current
     val dateFormatter = LocalDateFormatter.current
 
     val scale = remember { Animatable(1f) }
     val blinkAlpha = remember { Animatable(0f) }
 
-    LaunchedEffect(isBlinking) {
-        if (isBlinking) {
+    LaunchedEffect(isBlinking, reducedMotion) {
+        if (isBlinking && !reducedMotion) {
             repeat(2) {
                 launch {
                     scale.animateTo(1.03f, tween(160))
@@ -110,6 +121,8 @@ fun TimelineItemCard(
                 blinkAlpha.animateTo(1f, tween(160))
                 blinkAlpha.animateTo(0f, tween(260))
             }
+        } else if (isBlinking) {
+            blinkAlpha.snapTo(0.8f)
         } else {
             scale.snapTo(1f)
             blinkAlpha.snapTo(0f)
@@ -117,10 +130,19 @@ fun TimelineItemCard(
     }
 
     val isNoteOrChecklist = item.itemType == ItemType.NOTE || item.itemType == ItemType.CHECKLIST
-    val containerColor = when {
+    val baseContainerColor = when {
         isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
         isNoteOrChecklist -> MaterialTheme.colorScheme.surfaceContainerLow
         else -> MaterialTheme.colorScheme.surfaceContainer
+    }
+    val containerColor = if (blinkAlpha.value > 0.02f) {
+        androidx.compose.ui.graphics.lerp(
+            baseContainerColor,
+            MaterialTheme.colorScheme.primaryContainer,
+            blinkAlpha.value * 0.55f
+        )
+    } else {
+        baseContainerColor
     }
     val borderStroke = when {
         isSelected -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
@@ -309,32 +331,62 @@ fun TimelineItemCard(
                     if (item.checklist.isNotEmpty()) {
                         val completed = item.checklist.count { it.isChecked }
                         val total = item.checklist.size
-                        Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
-                            shape = MaterialTheme.shapes.small
+                        val animatedProgress by animateFloatAsState(
+                            targetValue = if (total > 0) completed.toFloat() / total.toFloat() else 0f,
+                            animationSpec = if (reducedMotion) {
+                                tween(0)
+                            } else {
+                                spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium)
+                            },
+                            label = "checklistProgress"
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(
-                                text = "✓ $completed/$total",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                                shape = MaterialTheme.shapes.small
+                            ) {
+                                Text(
+                                    text = "✓ $completed/$total",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                )
+                            }
+                            LinearProgressIndicator(
+                                progress = { animatedProgress },
+                                modifier = Modifier.weight(1f)
                             )
                         }
 
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             item.checklist.take(5).forEach { entry ->
+                                val entryTextColor by animateColorAsState(
+                                    targetValue = if (entry.isChecked) {
+                                        MaterialTheme.colorScheme.outline
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
+                                    animationSpec = tween(if (reducedMotion) 0 else 180),
+                                    label = "checklistItemColor"
+                                )
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(MaterialTheme.shapes.small)
                                         .clickable(enabled = !isSelectionMode) {
+                                            appHaptics.performToggle()
                                             onToggleChecklistItem(entry.lineIndex)
                                         }
                                 ) {
                                     Checkbox(
                                         checked = entry.isChecked,
                                         onCheckedChange = if (isSelectionMode) null else { _ ->
+                                            appHaptics.performToggle()
                                             onToggleChecklistItem(entry.lineIndex)
                                         },
                                         modifier = Modifier.size(32.dp)
@@ -342,11 +394,7 @@ fun TimelineItemCard(
                                     Text(
                                         text = entry.text,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = if (entry.isChecked) {
-                                            MaterialTheme.colorScheme.outline
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface
-                                        },
+                                        color = entryTextColor,
                                         textDecoration = if (entry.isChecked) {
                                             TextDecoration.LineThrough
                                         } else {
