@@ -42,6 +42,7 @@ import androidx.navigation.toRoute
 import com.iremindme.app.presentation.screen.camera.CameraCaptureScreen
 import com.iremindme.app.presentation.screen.changelog.ChangelogScreen
 import com.iremindme.app.presentation.screen.editor.NoteEditorScreen
+import com.iremindme.app.presentation.screen.legal.LegalDocumentScreen
 import com.iremindme.app.presentation.screen.library.LibraryScreen
 import com.iremindme.app.presentation.screen.license.LicenseScreen
 import com.iremindme.app.presentation.screen.onboarding.OnboardingScreen
@@ -79,6 +80,25 @@ fun AppNavHost(
 
     val shareUiState by shareCaptureViewModel.uiState.collectAsStateWithLifecycle()
     val pendingDeepLink by shareCaptureViewModel.pendingDeepLink.collectAsStateWithLifecycle()
+    val pendingNavAction by shareCaptureViewModel.pendingNavAction.collectAsStateWithLifecycle()
+
+    LaunchedEffect(pendingNavAction, isOnboarding, currentDestination) {
+        val action = pendingNavAction ?: return@LaunchedEffect
+        if (currentDestination != null && !isOnboarding) {
+            when (action) {
+                ShareCaptureViewModel.NAV_ACTION_OPEN_REVIEW -> {
+                    navController.navigateToTopLevel(Route.Review)
+                }
+                ShareCaptureViewModel.NAV_ACTION_QUICK_CAPTURE -> {
+                    navController.navigateToTopLevel(Route.Spaces)
+                    navController.navigate(
+                        Route.NoteEditor(spaceId = ShareCaptureViewModel.DEFAULT_SPACE_ID)
+                    )
+                }
+            }
+            shareCaptureViewModel.consumeNavAction()
+        }
+    }
 
     LaunchedEffect(pendingDeepLink, isOnboarding, currentDestination) {
         val deepLink = pendingDeepLink ?: return@LaunchedEffect
@@ -247,7 +267,9 @@ fun AppNavHost(
                             popUpTo(0) { inclusive = true }
                         }
                     },
-                    onLicenseClicked = { navController.navigate(Route.License) }
+                    onLicenseClicked = { navController.navigate(Route.License) },
+                    onPrivacyPolicyClicked = { navController.navigate(Route.PrivacyPolicy) },
+                    onTermsOfUseClicked = { navController.navigate(Route.TermsOfUse) }
                 )
             }
 
@@ -289,6 +311,24 @@ fun AppNavHost(
 
             composable<Route.License> {
                 LicenseScreen(
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<Route.PrivacyPolicy> {
+                LegalDocumentScreen(
+                    title = "Privacy Policy",
+                    assetFileName = "privacy_policy.md",
+                    fallbackText = "iRemindMe is offline-first and private by default. No analytics, ads, or mandatory accounts.",
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<Route.TermsOfUse> {
+                LegalDocumentScreen(
+                    title = "Terms of Use",
+                    assetFileName = "terms_of_use.md",
+                    fallbackText = "iRemindMe is open-source software licensed under the MIT License and provided AS IS.",
                     onNavigateBack = { navController.popBackStack() }
                 )
             }

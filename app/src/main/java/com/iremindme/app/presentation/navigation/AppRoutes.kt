@@ -34,6 +34,12 @@ sealed interface Route {
     data object License : Route
 
     @Serializable
+    data object PrivacyPolicy : Route
+
+    @Serializable
+    data object TermsOfUse : Route
+
+    @Serializable
     data object Statistics : Route
 
     @Serializable

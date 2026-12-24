@@ -77,6 +77,7 @@ fun TimelineItemContextSheet(
     onTogglePin: () -> Unit,
     onToggleFavorite: () -> Unit,
     onCopy: () -> Unit,
+    onShare: () -> Unit,
     onSetReminder: () -> Unit,
     onSelect: () -> Unit,
     onDelete: () -> Unit
@@ -136,6 +137,11 @@ fun TimelineItemContextSheet(
                 iconRes = R.drawable.round_content_copy_24,
                 label = "Copy text",
                 onClick = onCopy
+            )
+            ContextActionRow(
+                iconRes = R.drawable.round_share_24,
+                label = "Share / WhatsApp / SMS",
+                onClick = onShare
             )
             ContextActionRow(
                 iconRes = R.drawable.round_access_alarm_24,

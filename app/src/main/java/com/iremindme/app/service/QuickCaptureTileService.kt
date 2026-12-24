@@ -25,6 +25,10 @@ class QuickCaptureTileService : TileService() {
         super.onClick()
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(
+                com.iremindme.app.presentation.viewmodel.ShareCaptureViewModel.EXTRA_NAV_ACTION,
+                com.iremindme.app.presentation.viewmodel.ShareCaptureViewModel.NAV_ACTION_QUICK_CAPTURE
+            )
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             val pendingIntent = PendingIntent.getActivity(

@@ -38,6 +38,10 @@ class DueItemsGlanceWidget : GlanceAppWidget(), KoinComponent {
 
         val launchIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(
+                com.iremindme.app.presentation.viewmodel.ShareCaptureViewModel.EXTRA_NAV_ACTION,
+                com.iremindme.app.presentation.viewmodel.ShareCaptureViewModel.NAV_ACTION_OPEN_REVIEW
+            )
         }
 
         provideContent {

@@ -58,7 +58,9 @@ import com.iremindme.app.domain.model.ItemStatus
 import com.iremindme.app.domain.model.LibraryFilter
 import com.iremindme.app.domain.model.TagWithCount
 import com.iremindme.app.presentation.components.HintTooltip
+import com.iremindme.app.presentation.components.ShareActionsSheet
 import com.iremindme.app.presentation.components.expressive.ExpressiveEmptyState
+import com.iremindme.app.util.SharePayload
 import com.iremindme.app.presentation.components.expressive.ExpressiveGroupedCard
 import com.iremindme.app.presentation.theme.LocalAppHaptics
 import com.iremindme.app.presentation.theme.expressiveGroupShape
@@ -86,6 +88,7 @@ fun LibraryScreen(
     val spaceNames = remember(state.spaces) {
         state.spaces.associate { it.id to it.name }
     }
+    var shareTargetItem by remember { mutableStateOf<InformationItemModel?>(null) }
 
     val filterLabels = remember {
         listOf(
@@ -263,6 +266,7 @@ fun LibraryScreen(
                             onSetPriority = { priority -> viewModel.setPriority(item.id, priority) },
                             onArchive = { viewModel.archiveItem(item.id) },
                             onUnarchive = { viewModel.unarchiveItem(item.id) },
+                            onShare = { shareTargetItem = item },
                             onTrash = { viewModel.trashItem(item.id) },
                             onRestoreFromTrash = { viewModel.restoreFromTrash(item.id) },
                             onRequestPermanentDelete = { viewModel.requestPermanentDelete(item.id) },
@@ -273,6 +277,18 @@ fun LibraryScreen(
                 }
             }
         }
+    }
+
+    shareTargetItem?.let { item ->
+        ShareActionsSheet(
+            payload = SharePayload(
+                title = item.title,
+                body = item.plainText.ifBlank { item.bodyMarkdown.ifBlank { item.previewText } },
+                markdownBody = item.bodyMarkdown.takeIf { it.isNotBlank() },
+                attachments = item.attachments
+            ),
+            onDismiss = { shareTargetItem = null }
+        )
     }
 
     if (state.pendingPermanentDeleteId != null) {
@@ -312,6 +328,7 @@ private fun LibraryItemCard(
     onSetPriority: (String) -> Unit,
     onArchive: () -> Unit,
     onUnarchive: () -> Unit,
+    onShare: () -> Unit,
     onTrash: () -> Unit,
     onRestoreFromTrash: () -> Unit,
     onRequestPermanentDelete: () -> Unit,
@@ -431,6 +448,13 @@ private fun LibraryItemCard(
                                         onClick = {
                                             menuExpanded = false
                                             onSetPriority(ItemPriority.DORMANT)
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Share / WhatsApp / SMS") },
+                                        onClick = {
+                                            menuExpanded = false
+                                            onShare()
                                         }
                                     )
                                     DropdownMenuItem(

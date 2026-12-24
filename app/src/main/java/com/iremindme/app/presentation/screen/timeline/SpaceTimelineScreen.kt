@@ -84,6 +84,8 @@ import com.iremindme.app.R
 import com.iremindme.app.domain.model.InformationItemModel
 import com.iremindme.app.domain.model.SpaceReminderDefault
 import com.iremindme.app.presentation.components.HintTooltip
+import com.iremindme.app.presentation.components.ShareActionsSheet
+import com.iremindme.app.util.SharePayload
 import com.iremindme.app.presentation.components.status_scaffold.LocalStatusController
 import com.iremindme.app.presentation.components.status_scaffold.ScaffoldStatus
 import com.iremindme.app.presentation.components.status_scaffold.error
@@ -140,6 +142,7 @@ fun SpaceTimelineScreen(
     var showOverflowMenu by remember { mutableStateOf(false) }
     var showTagFilter by remember { mutableStateOf(false) }
     var showPinnedListDialog by remember { mutableStateOf(false) }
+    var shareTargetItem by remember { mutableStateOf<com.iremindme.app.domain.model.InformationItemModel?>(null) }
     var composerHeight by remember { mutableStateOf(72.dp) }
     var hasDisplayedStatus by remember { mutableStateOf(false) }
 
@@ -682,12 +685,28 @@ fun SpaceTimelineScreen(
             onTogglePin = { viewModel.togglePinItem(targetItem.id, !targetItem.isPinned) },
             onToggleFavorite = { viewModel.toggleFavoriteItem(targetItem.id, !targetItem.isFavorite) },
             onCopy = { viewModel.copyItems(listOf(targetItem.id)) },
+            onShare = {
+                viewModel.showContextMenu(null)
+                shareTargetItem = targetItem
+            },
             onSetReminder = { viewModel.openQuickReminderDialog(targetItem.id) },
             onSelect = {
                 viewModel.showContextMenu(null)
                 viewModel.toggleSelection(targetItem.id)
             },
             onDelete = { viewModel.requestDeleteItems(listOf(targetItem.id)) }
+        )
+    }
+
+    shareTargetItem?.let { item ->
+        ShareActionsSheet(
+            payload = SharePayload(
+                title = item.title,
+                body = item.plainText.ifBlank { item.bodyMarkdown.ifBlank { item.previewText } },
+                markdownBody = item.bodyMarkdown.takeIf { it.isNotBlank() },
+                attachments = item.attachments
+            ),
+            onDismiss = { shareTargetItem = null }
         )
     }
 

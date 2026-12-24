@@ -67,17 +67,22 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import com.iremindme.app.R
+import com.iremindme.app.util.UrlSafetyValidator
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 
 private const val CONNECT_TIMEOUT_MS = 8_000
 private const val READ_TIMEOUT_MS = 8_000
 private const val MAX_HTML_BYTES = 512 * 1_024
+private const val MAX_REDIRECTS = 3
+private const val MAX_MEM_CACHE_ENTRIES = 128
+private const val MAX_DISK_CACHE_BYTES = 20L * 1024 * 1024
 private const val CACHE_DIR_NAME = "link_previews"
-private const val CACHE_TTL_MS = 24L * 60 * 60 * 1_000
+private const val CACHE_TTL_MS = 7L * 24 * 60 * 60 * 1_000
 
 private val jsonConfig = Json {
     ignoreUnknownKeys = true
@@ -104,7 +109,24 @@ sealed interface LinkPreviewState {
     data class Error(val message: String) : LinkPreviewState
 }
 
-private val memCache = mutableMapOf<String, LinkMetadata>()
+private val memCache = ConcurrentHashMap<String, LinkMetadata>()
+
+fun getCachedLinkMetadata(url: String): LinkMetadata? = memCache[url]
+
+private fun pruneDiskCacheIfNeeded(dir: File) {
+    runCatching {
+        val files = dir.listFiles() ?: return
+        val now = System.currentTimeMillis()
+        files.filter { now - it.lastModified() > CACHE_TTL_MS }.forEach { it.delete() }
+        val remaining = dir.listFiles()?.sortedBy { it.lastModified() } ?: return
+        var totalBytes = remaining.sumOf { it.length() }
+        for (file in remaining) {
+            if (totalBytes <= MAX_DISK_CACHE_BYTES) break
+            totalBytes -= file.length()
+            file.delete()
+        }
+    }
+}
 
 private fun urlCacheKey(url: String): String =
     MessageDigest.getInstance("SHA-256")
@@ -130,8 +152,10 @@ private fun readDiskCache(context: Context, url: String): LinkMetadata? = try {
 
 private fun writeDiskCache(context: Context, metadata: LinkMetadata) {
     runCatching {
+        val file = cacheFile(context, metadata.url)
         val jsonString = jsonConfig.encodeToString(metadata)
-        cacheFile(context, metadata.url).writeText(jsonString)
+        file.writeText(jsonString)
+        file.parentFile?.let { pruneDiskCacheIfNeeded(it) }
     }
 }
 
@@ -158,20 +182,48 @@ private fun resolveUrl(base: String, href: String): String? {
 
 suspend fun fetchLinkMetadata(url: String, context: Context): LinkMetadata =
     withContext(Dispatchers.IO) {
+        if (!UrlSafetyValidator.isSafeForNetworkFetch(url)) {
+            throw IllegalArgumentException("Link preview blocked for unsafe or private URL")
+        }
+
         memCache[url]?.let { return@withContext it }
         readDiskCache(context, url)?.also { memCache[url] = it }?.let { return@withContext it }
 
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = CONNECT_TIMEOUT_MS
-            readTimeout = READ_TIMEOUT_MS
-            setRequestProperty("User-Agent", "Mozilla/5.0 (compatible; LinkPreview/1.0)")
-            setRequestProperty("Accept", "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8")
-            instanceFollowRedirects = true
-        }
+        var currentUrl = url
+        var redirects = 0
+        var finalConnection: HttpURLConnection? = null
 
         val html = try {
-            connection.inputStream.bufferedReader().use { reader ->
+            while (true) {
+                if (!UrlSafetyValidator.isSafeForNetworkFetch(currentUrl)) {
+                    throw IllegalArgumentException("Redirect blocked for unsafe or private URL")
+                }
+                val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = CONNECT_TIMEOUT_MS
+                    readTimeout = READ_TIMEOUT_MS
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (compatible; iRemindMe-LinkPreview/1.0)")
+                    setRequestProperty("Accept", "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8")
+                    instanceFollowRedirects = false
+                }
+                finalConnection = conn
+                val code = conn.responseCode
+                if (code in 300..399) {
+                    val location = conn.getHeaderField("Location")
+                        ?: throw IllegalStateException("Redirect missing Location header")
+                    conn.disconnect()
+                    if (redirects++ >= MAX_REDIRECTS) {
+                        throw IllegalStateException("Too many redirects")
+                    }
+                    currentUrl = resolveUrl(currentUrl, location)
+                        ?: throw IllegalArgumentException("Invalid redirect target")
+                    continue
+                }
+                break
+            }
+
+            val conn = checkNotNull(finalConnection)
+            conn.inputStream.bufferedReader().use { reader ->
                 val sb = StringBuilder()
                 val buf = CharArray(8_192)
                 var totalRead = 0
@@ -184,7 +236,7 @@ suspend fun fetchLinkMetadata(url: String, context: Context): LinkMetadata =
                 sb.toString()
             }
         } finally {
-            connection.disconnect()
+            finalConnection?.disconnect()
         }
 
         fun ogContent(prop: String): String? = listOf(
@@ -309,6 +361,10 @@ suspend fun fetchLinkMetadata(url: String, context: Context): LinkMetadata =
             domain = domain,
         )
 
+        if (memCache.size >= MAX_MEM_CACHE_ENTRIES) {
+            val oldest = memCache.entries.minByOrNull { it.value.cachedAt }?.key
+            if (oldest != null) memCache.remove(oldest)
+        }
         memCache[url] = metadata
         writeDiskCache(context, metadata)
         metadata
@@ -318,6 +374,7 @@ suspend fun fetchLinkMetadata(url: String, context: Context): LinkMetadata =
 fun LinkPreviewCard(
     url: String,
     modifier: Modifier = Modifier,
+    externalLinkWarningEnabled: Boolean = true,
     onClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -325,14 +382,17 @@ fun LinkPreviewCard(
 
     var state by remember(url) { mutableStateOf<LinkPreviewState>(LinkPreviewState.Loading) }
     var loadTrigger by remember(url) { mutableIntStateOf(0) }
+    var showSafetyDialog by remember(url) { mutableStateOf(false) }
 
-    val handleClick by rememberUpdatedState(
+    val handleClick by rememberUpdatedState<() -> Unit>(
         onClick ?: {
-            try {
-                uriHandler.openUri(url)
-            } finally {
-
+            val assessment = UrlSafetyValidator.assess(url)
+            if (externalLinkWarningEnabled || assessment.isBlocked) {
+                showSafetyDialog = true
+            } else {
+                runCatching { uriHandler.openUri(assessment.normalizedUrl) }
             }
+            Unit
         }
     )
 
@@ -369,6 +429,14 @@ fun LinkPreviewCard(
                 )
             }
         }
+    }
+
+    if (showSafetyDialog) {
+        SafeLinkDialog(
+            url = url,
+            initialMetadata = (state as? LinkPreviewState.Success)?.metadata,
+            onDismiss = { showSafetyDialog = false }
+        )
     }
 }
 

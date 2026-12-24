@@ -473,6 +473,7 @@ private fun MessageInnerContent(
                     Spacer(modifier = Modifier.height(8.dp))
                     LinkPreviewCard(
                         url = firstUrl,
+                        externalLinkWarningEnabled = externalLinkWarningEnabled,
                         modifier = Modifier.applyWidth(innerContentId, minWidth = 220.dp)
                     )
                 }

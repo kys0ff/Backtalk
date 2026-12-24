@@ -147,6 +147,12 @@ class MainActivity : AppCompatActivity() {
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
 
+        val navAction = intent.getStringExtra(ShareCaptureViewModel.EXTRA_NAV_ACTION)
+        if (!navAction.isNullOrBlank()) {
+            shareCaptureViewModel.onNavActionReceived(navAction)
+            intent.removeExtra(ShareCaptureViewModel.EXTRA_NAV_ACTION)
+        }
+
         val navSpaceId = intent.getStringExtra(AlarmScheduler.EXTRA_NAV_SPACE_ID)
         if (!navSpaceId.isNullOrBlank()) {
             val navItemId = intent.getStringExtra(AlarmScheduler.EXTRA_NAV_ITEM_ID)

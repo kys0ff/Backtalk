@@ -149,11 +149,12 @@ private fun SmartTextContent(
                 when (annotation) {
                     is LinkAnnotation.Url -> {
                         if (clickableLink) {
-                            if (externalLinkWarningEnabled) {
+                            val assessment = com.iremindme.app.util.UrlSafetyValidator.assess(annotation.url)
+                            if (externalLinkWarningEnabled || assessment.isBlocked) {
                                 pendingUrl = annotation.url
                                 showSafetyDialog.value = true
                             } else {
-                                uriHandler.openUri(annotation.url)
+                                runCatching { uriHandler.openUri(assessment.normalizedUrl) }
                             }
                         }
                     }
@@ -266,71 +267,11 @@ private fun SmartTextContent(
     )
 
     if (showSafetyDialog.value) {
-        LinkSafetyDialog(
+        SafeLinkDialog(
             url = pendingUrl,
-            onConfirm = {
-                uriHandler.openUri(pendingUrl)
-                showSafetyDialog.value = false
-            },
             onDismiss = {
                 showSafetyDialog.value = false
             }
         )
     }
-}
-
-@Composable
-private fun LinkSafetyDialog(
-    url: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                painter = painterResource(R.drawable.round_warning_24),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
-        },
-        title = {
-            Text(text = stringResource(R.string.link_safety_title))
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.link_safety_message),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = url,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(12.dp),
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm
-            ) {
-                Text(text = stringResource(R.string.link_safety_open))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.link_safety_cancel))
-            }
-        }
-    )
 }

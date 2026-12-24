@@ -32,6 +32,9 @@ class ShareCaptureViewModel(
     private val _pendingDeepLink = MutableStateFlow<PendingDeepLink?>(null)
     val pendingDeepLink: StateFlow<PendingDeepLink?> = _pendingDeepLink.asStateFlow()
 
+    private val _pendingNavAction = MutableStateFlow<String?>(null)
+    val pendingNavAction: StateFlow<String?> = _pendingNavAction.asStateFlow()
+
     init {
         observeSpaces()
         observeImportState()
@@ -92,6 +95,16 @@ class ShareCaptureViewModel(
 
     fun consumeDeepLink() {
         _pendingDeepLink.value = null
+    }
+
+    fun onNavActionReceived(action: String) {
+        if (action.isNotBlank()) {
+            _pendingNavAction.value = action
+        }
+    }
+
+    fun consumeNavAction() {
+        _pendingNavAction.value = null
     }
 
     fun selectSpace(spaceId: String) {
@@ -307,7 +320,10 @@ class ShareCaptureViewModel(
         }
     }
 
-    private companion object {
+    companion object {
         const val DEFAULT_SPACE_ID = "inbox"
+        const val EXTRA_NAV_ACTION = "EXTRA_NAV_ACTION"
+        const val NAV_ACTION_QUICK_CAPTURE = "quick_capture"
+        const val NAV_ACTION_OPEN_REVIEW = "open_review"
     }
 }

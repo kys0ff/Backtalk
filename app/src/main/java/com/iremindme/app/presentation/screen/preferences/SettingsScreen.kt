@@ -23,6 +23,8 @@ fun SettingsScreen(
     onChangelogClick: () -> Unit = {},
     onSeeOnboarding: () -> Unit = {},
     onLicenseClicked: () -> Unit = {},
+    onPrivacyPolicyClicked: () -> Unit = {},
+    onTermsOfUseClicked: () -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState(SettingsUiState())
@@ -35,6 +37,8 @@ fun SettingsScreen(
         onChangelogClick = onChangelogClick,
         onSeeOnboarding = onSeeOnboarding,
         onLicenseClicked = onLicenseClicked,
+        onPrivacyPolicyClicked = onPrivacyPolicyClicked,
+        onTermsOfUseClicked = onTermsOfUseClicked,
         onSimulateCrashClicked = { throw Exception(mainActivity?.getString(R.string.settings_simulate_crash_sample_message)) },
         onCheckUpdates = { mainActivity?.checkForUpdates() },
         showBackButton = showBackButton

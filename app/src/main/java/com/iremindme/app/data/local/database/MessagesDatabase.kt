@@ -34,7 +34,8 @@ import com.iremindme.app.data.local.entity.SyncStateEntity
 import com.iremindme.app.data.local.entity.TagEntity
 
 /**
- * The Room database for iRemindMe, persisting both legacy Backtalk message tables
+ * The Room database for iRemindMe, persisting vault spaces, items, notes,
+ * attachments, tags, reminder policies, review events, and legacy message tables.
  * (`messages`, `scheduled_messages`) and the v9 conceptual vault schema.
  */
 @Database(

@@ -94,7 +94,9 @@ import com.iremindme.app.presentation.components.status_scaffold.LocalStatusCont
 import com.iremindme.app.presentation.components.status_scaffold.ScaffoldStatus
 import com.iremindme.app.presentation.components.status_scaffold.error
 import com.iremindme.app.presentation.components.status_scaffold.warning
+import com.iremindme.app.presentation.components.ShareActionsSheet
 import com.iremindme.app.presentation.screen.editor.components.LinkInsertDialog
+import com.iremindme.app.util.SharePayload
 import com.iremindme.app.presentation.screen.editor.components.MarkdownFormattingBar
 import com.iremindme.app.presentation.screen.editor.components.MarkdownReaderView
 import com.iremindme.app.presentation.screen.messages.components.MessageSchedulingDialogs
@@ -134,6 +136,7 @@ fun NoteEditorScreen(
     val dateFormatter = LocalDateFormatter.current
 
     var showOverflowMenu by remember { mutableStateOf(false) }
+    var showShareSheet by remember { mutableStateOf(false) }
     var showAttachSheet by remember { mutableStateOf(false) }
     var showPriorityDialog by remember { mutableStateOf(false) }
     var customSchedulingStage by remember { mutableStateOf(SchedulingStage.Hidden) }
@@ -403,6 +406,19 @@ fun NoteEditorScreen(
                                 onClick = {
                                     showOverflowMenu = false
                                     documentLauncher.launch(arrayOf("*/*"))
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Share / WhatsApp / SMS") },
+                                leadingIcon = {
+                                    Icon(
+                                        painter = painterResource(R.drawable.round_share_24),
+                                        contentDescription = null
+                                    )
+                                },
+                                onClick = {
+                                    showOverflowMenu = false
+                                    showShareSheet = true
                                 }
                             )
                             DropdownMenuItem(
@@ -750,6 +766,18 @@ fun NoteEditorScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
+    }
+
+    if (showShareSheet) {
+        ShareActionsSheet(
+            payload = SharePayload(
+                title = state.title.takeIf { it.isNotBlank() },
+                body = state.bodyValue.text,
+                markdownBody = state.bodyValue.text,
+                attachments = state.attachments
+            ),
+            onDismiss = { showShareSheet = false }
+        )
     }
 
     if (showPriorityDialog) {

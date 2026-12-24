@@ -64,6 +64,8 @@ fun SettingsScreenContent(
     onChangelogClick: () -> Unit,
     onSeeOnboarding: () -> Unit,
     onLicenseClicked: () -> Unit,
+    onPrivacyPolicyClicked: () -> Unit = {},
+    onTermsOfUseClicked: () -> Unit = {},
     onSimulateCrashClicked: () -> Unit,
     onCheckUpdates: () -> Unit,
     showBackButton: Boolean = true
@@ -497,7 +499,7 @@ fun SettingsScreenContent(
                     label = stringResource(R.string.backup_export_title),
                     supportingText = stringResource(R.string.backup_export_desc),
                     icon = painterResource(R.drawable.round_send_24),
-                    onClick = { exportLauncher.launch("iremindme_backup_${System.currentTimeMillis()}.bkt") }
+                    onClick = { exportLauncher.launch("iremindme_backup_${System.currentTimeMillis()}.irmb") }
                 )
                 HorizontalDivider(
                     modifier = Modifier.padding(horizontal = 16.dp),
@@ -673,6 +675,28 @@ fun SettingsScreenContent(
                     supportingText = stringResource(R.string.settings_license_desc),
                     icon = painterResource(R.drawable.round_code_xml_24),
                     onClick = onLicenseClicked
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+                SettingsItem(
+                    label = "Privacy Policy",
+                    supportingText = "Offline-first privacy, encryption & permissions",
+                    icon = painterResource(R.drawable.round_security_24),
+                    onClick = onPrivacyPolicyClicked
+                )
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+                SettingsItem(
+                    label = "Terms of Use",
+                    supportingText = "MIT license, backups & third-party handoff terms",
+                    icon = painterResource(R.drawable.round_description_24),
+                    onClick = onTermsOfUseClicked
                 )
                 HorizontalDivider(
                     modifier = Modifier.padding(horizontal = 16.dp),

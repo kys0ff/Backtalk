@@ -9,6 +9,7 @@ import android.os.Build
 import android.util.Log
 import com.iremindme.app.data.local.entity.ScheduledMessageEntity
 import com.iremindme.app.domain.model.MessageId
+import java.security.MessageDigest
 
 private const val TAG = "AlarmScheduler"
 
@@ -29,7 +30,7 @@ class AlarmScheduler(private val context: Context) {
 
         val pendingIntent = PendingIntent.getBroadcast(
             context,
-            scheduledMessage.id.value.hashCode(),
+            scheduledMessageRequestCode(scheduledMessage.id.value.toString()),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -67,7 +68,7 @@ class AlarmScheduler(private val context: Context) {
         val intent = Intent(context, AlarmReceiver::class.java)
         val pendingIntent = PendingIntent.getBroadcast(
             context,
-            id.value.hashCode(),
+            scheduledMessageRequestCode(id.value.toString()),
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -144,6 +145,23 @@ class AlarmScheduler(private val context: Context) {
         const val EXTRA_NAV_SPACE_ID = "EXTRA_NAV_SPACE_ID"
         const val EXTRA_NAV_ITEM_ID = "EXTRA_NAV_ITEM_ID"
 
-        fun itemReminderRequestCode(itemId: String): Int = "item:$itemId".hashCode()
+        fun itemReminderRequestCode(itemId: String): Int =
+            stableRequestCode("item", itemId)
+
+        fun scheduledMessageRequestCode(messageId: String): Int =
+            stableRequestCode("msg", messageId)
+
+        /**
+         * Collision-resistant positive 31-bit request code derived from SHA-256.
+         */
+        fun stableRequestCode(namespace: String, id: String): Int {
+            val digest = MessageDigest.getInstance("SHA-256")
+                .digest("$namespace:$id".toByteArray(Charsets.UTF_8))
+            val raw = ((digest[0].toInt() and 0x7F) shl 24) or
+                ((digest[1].toInt() and 0xFF) shl 16) or
+                ((digest[2].toInt() and 0xFF) shl 8) or
+                (digest[3].toInt() and 0xFF)
+            return if (raw == 0) 1 else raw
+        }
     }
 }

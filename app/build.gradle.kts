@@ -1,6 +1,24 @@
 import com.iremindme.app.build.GenerateCaptionStringsAssetTask
 import com.iremindme.app.build.GenerateChangelogAssetTask
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+val versionPropsFile = rootProject.file("version.properties")
+val versionProps = Properties().apply {
+    if (versionPropsFile.exists()) {
+        versionPropsFile.inputStream().use { load(it) }
+    }
+}
+val appMajor = versionProps.getProperty("MAJOR", "1").trim().toInt()
+val appMinor = versionProps.getProperty("MINOR", "0").trim().toInt()
+val appPatch = versionProps.getProperty("PATCH", "0").trim().toInt()
+val appBuildCode = versionProps.getProperty("BUILD", "100").trim().toInt()
+val appChannel = versionProps.getProperty("CHANNEL", "").trim()
+val computedVersionName = if (appChannel.isNotEmpty()) {
+    "$appMajor.$appMinor.$appPatch-$appChannel"
+} else {
+    "$appMajor.$appMinor.$appPatch"
+}
 
 plugins {
     alias(libs.plugins.android.application)
@@ -17,8 +35,8 @@ android {
         applicationId = "com.iremindme.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 41
-        versionName = "0.4.1"
+        versionCode = appBuildCode
+        versionName = computedVersionName
         buildConfigField("String", "VERSION_NAME", "\"$versionName\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -122,6 +140,9 @@ android {
         getByName("github") {
             assets.directories.add(layout.buildDirectory.dir("generated/changelogAssets/github").get().asFile.absolutePath)
         }
+        getByName("main") {
+            assets.directories.add(layout.buildDirectory.dir("generated/legalAssets").get().asFile.absolutePath)
+        }
     }
 
     dependenciesInfo {
@@ -218,7 +239,17 @@ val generateChangelogAssetTask =
         outputDir.set(layout.buildDirectory.dir("generated/changelogAssets/github"))
     }
 
+val syncLegalAssetsTask = tasks.register<Copy>("syncLegalAssets") {
+    group = "build"
+    description = "Copies PRIVACY.md, TERMS_OF_USE.md, and LICENSE into generated app assets."
+    from(rootProject.file("PRIVACY.md")) { rename { "privacy_policy.md" } }
+    from(rootProject.file("TERMS_OF_USE.md")) { rename { "terms_of_use.md" } }
+    from(rootProject.file("LICENSE")) { rename { "LICENSE.txt" } }
+    into(layout.buildDirectory.dir("generated/legalAssets/legal"))
+}
+
 tasks.matching { it.name.startsWith("preBuild") }.configureEach {
     dependsOn(generateChangelogAssetTask)
     dependsOn(generateCaptionStringsAssetTask)
+    dependsOn(syncLegalAssetsTask)
 }

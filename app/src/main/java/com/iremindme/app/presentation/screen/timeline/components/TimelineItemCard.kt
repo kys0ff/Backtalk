@@ -56,6 +56,16 @@ import com.iremindme.app.presentation.screen.messages.components.StaggeredImageG
 import com.iremindme.app.presentation.screen.messages.components.VoiceMessageBubbleContent
 import com.iremindme.app.presentation.screen.spaces.components.SpaceIconMapper
 import com.iremindme.app.presentation.theme.Spacing
+import com.iremindme.app.util.AttachmentThumbnailGenerator
+import coil.compose.AsyncImage
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import java.io.File
 import com.iremindme.app.util.getFirstLinkOrNull
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.launch
@@ -447,7 +457,10 @@ fun TimelineItemCard(
 
                         val linkUrl = remember(bodyText) { bodyText.getFirstLinkOrNull() }
                         if (linkUrl != null && (item.itemType == ItemType.LINK || item.itemType == ItemType.TEXT)) {
-                            LinkPreviewCard(url = linkUrl)
+                            LinkPreviewCard(
+                                url = linkUrl,
+                                externalLinkWarningEnabled = externalLinkWarningEnabled
+                            )
                         }
                     }
                 }
@@ -588,6 +601,15 @@ private fun FileAttachmentRow(
     attachment: AttachmentModel,
     onClick: () -> Unit
 ) {
+    val context = LocalContext.current
+    var thumbnailFile by remember(attachment.id, attachment.localPath) { mutableStateOf<File?>(null) }
+
+    LaunchedEffect(attachment.id, attachment.kind, attachment.localPath) {
+        if (attachment.kind == AttachmentKind.PDF || attachment.kind == AttachmentKind.VIDEO) {
+            thumbnailFile = AttachmentThumbnailGenerator.getOrCreateThumbnail(context, attachment)
+        }
+    }
+
     val iconRes = when (attachment.kind) {
         AttachmentKind.VIDEO -> R.drawable.round_videocam_24
         AttachmentKind.PDF -> R.drawable.round_description_24
@@ -607,12 +629,23 @@ private fun FileAttachmentRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp)
-            )
+            if (thumbnailFile != null) {
+                AsyncImage(
+                    model = thumbnailFile,
+                    contentDescription = attachment.displayName ?: attachment.kind,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(MaterialTheme.shapes.small)
+                )
+            } else {
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = attachment.displayName ?: attachment.kind,
