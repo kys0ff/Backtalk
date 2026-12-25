@@ -82,6 +82,7 @@ import com.iremindme.app.presentation.state.timeline.SpaceTimelineUiState
 import com.iremindme.app.presentation.theme.Spacing
 import com.iremindme.app.util.ClipboardPreviewHelper
 import com.iremindme.app.util.MentionAndTagParser
+import com.iremindme.app.util.NaturalReminderParser
 import com.iremindme.app.util.SmartTagSuggester
 import kotlinx.coroutines.flow.collectLatest
 import java.util.Locale
@@ -134,6 +135,21 @@ fun QuickCaptureComposer(
             text = uiState.composerText,
             existingTags = uiState.composerTags.toSet()
         )
+    }
+    val detectedReminder = remember(uiState.composerText, uiState.composerReminderTriggerAt) {
+        if (uiState.composerReminderTriggerAt != null) null
+        else NaturalReminderParser.parse(uiState.composerText)
+    }
+    val activeHashtagQuery = remember(uiState.composerText) {
+        MentionAndTagParser.activeHashtagQuery(uiState.composerText)
+    }
+    val hashtagAutocomplete = remember(activeHashtagQuery, suggestedTags) {
+        val q = activeHashtagQuery?.lowercase() ?: return@remember emptyList()
+        val defaults = listOf("todo", "idea", "receipt", "docs", "work", "personal", "meeting", "link", "urgent")
+        (suggestedTags + defaults)
+            .distinct()
+            .filter { q.isEmpty() || it.startsWith(q) }
+            .take(5)
     }
     val activeMentionQuery = remember(uiState.composerText) {
         MentionAndTagParser.activeMentionQuery(uiState.composerText)
@@ -260,6 +276,72 @@ fun QuickCaptureComposer(
                                     Text("Dismiss")
                                 }
                             }
+                        }
+                    }
+                }
+            }
+
+            // Instant Offline Natural-Language Reminder Chip
+            AnimatedVisibility(visible = detectedReminder != null) {
+                detectedReminder?.let { suggestion ->
+                    Surface(
+                        onClick = { onSetReminder(suggestion.triggerAtMillis) },
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.padding(horizontal = Spacing.xs)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.round_access_alarm_24),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "${suggestion.label} (tap to set)",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Live #tag Autocomplete Pills
+            AnimatedVisibility(visible = activeHashtagQuery != null && hashtagAutocomplete.isNotEmpty()) {
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.xs),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    hashtagAutocomplete.forEach { tag ->
+                        Surface(
+                            onClick = {
+                                val updated = uiState.composerText.replace(
+                                    Regex("""(?:^|\s)#[A-Za-z0-9_-]*$""")
+                                ) { match ->
+                                    val lead = if (match.value.startsWith("#")) "" else match.value.first().toString()
+                                    "$lead#$tag "
+                                }
+                                textFieldState.setTextAndPlaceCursorAtEnd(updated)
+                                onTextChange(updated)
+                                onAddTag(tag)
+                            },
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Text(
+                                text = "#$tag",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
                         }
                     }
                 }

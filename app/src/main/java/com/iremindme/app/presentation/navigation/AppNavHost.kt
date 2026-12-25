@@ -8,14 +8,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import com.iremindme.app.presentation.components.expressive.FloatingExpressiveNavBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -180,7 +179,7 @@ fun AppNavHost(
                         )
                     },
                     onSettingsClick = { navController.navigateToTopLevel(Route.Settings) },
-                    onRemindersClick = { navController.navigateToTopLevel(Route.Review) },
+                    onRemindersClick = { navController.navigateToTopLevel(Route.Library) },
                     onStatisticsClick = { navController.navigate(Route.Statistics) },
                     onOpenCamera = { navController.navigate(Route.CameraCapture) },
                     onOpenImagePreview = { imagePath ->
@@ -401,39 +400,19 @@ fun AppNavHost(
     }
 
     if (isTopLevelRoute) {
-        NavigationSuiteScaffold(
-            modifier = modifier.fillMaxSize(),
-            navigationSuiteItems = {
-                TopLevelDestination.entries.forEach { destination ->
-                    val selected = currentDestination?.hierarchy?.any {
-                        it.hasRoute(destination.route::class)
-                    } == true
-                    item(
-                        selected = selected,
-                        onClick = {
-                            if (!selected) {
-                                haptics.performSelection()
-                                navController.navigateToTopLevel(destination.route)
-                            }
-                        },
-                        icon = {
-                            Icon(
-                                painter = painterResource(destination.iconRes),
-                                contentDescription = stringResource(destination.labelRes)
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = stringResource(destination.labelRes),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    )
-                }
-            }
-        ) {
+        val selectedTopLevel = TopLevelDestination.entries.firstOrNull { destination ->
+            currentDestination?.hierarchy?.any { it.hasRoute(destination.route::class) } == true
+        }
+        Box(modifier = modifier.fillMaxSize()) {
             navContent(Modifier.fillMaxSize())
+            FloatingExpressiveNavBar(
+                destinations = TopLevelDestination.entries,
+                selectedDestination = selectedTopLevel,
+                onSelect = { destination ->
+                    navController.navigateToTopLevel(destination.route)
+                },
+                modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+            )
         }
     } else {
         Scaffold(

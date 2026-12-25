@@ -142,14 +142,12 @@ class NavigationAcceptanceTest {
         val expectedLabels = listOf(
             context.getString(R.string.nav_spaces),
             context.getString(R.string.nav_review),
-            context.getString(R.string.nav_library),
-            context.getString(R.string.nav_settings),
         )
         expectedLabels.forEach { label ->
             composeRule.onNodeWithText(label).assertIsDisplayed()
         }
 
-        assertEquals(4, composeRule.onAllNodes(isSelectable()).fetchSemanticsNodes().size)
+        assertEquals(2, composeRule.onAllNodes(isSelectable()).fetchSemanticsNodes().size)
         assertEquals(1, composeRule.onAllNodes(isSelected()).fetchSemanticsNodes().size)
         composeRule.onAllNodes(isSelectable())[0].assertIsSelected()
 

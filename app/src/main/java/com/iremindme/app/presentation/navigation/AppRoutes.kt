@@ -84,14 +84,4 @@ enum class TopLevelDestination(
         labelRes = R.string.nav_review,
         iconRes = R.drawable.round_access_alarm_24,
     ),
-    LIBRARY(
-        route = Route.Library,
-        labelRes = R.string.nav_library,
-        iconRes = R.drawable.round_docs_24,
-    ),
-    SETTINGS(
-        route = Route.Settings,
-        labelRes = R.string.nav_settings,
-        iconRes = R.drawable.round_settings_24,
-    ),
 }

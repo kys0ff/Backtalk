@@ -8,14 +8,14 @@ import org.junit.Test
 class AppRoutesTest {
 
     @Test
-    fun `top level destinations contain the four primary tabs in order`() {
+    fun `top level destinations contain the two primary tabs in order`() {
         val routes = TopLevelDestination.entries.map { it.route }
         assertEquals(
-            listOf(Route.Spaces, Route.Review, Route.Library, Route.Settings),
+            listOf(Route.Spaces, Route.Review),
             routes
         )
-        assertEquals(4, TopLevelDestination.entries.map { it.labelRes }.distinct().size)
-        assertEquals(4, TopLevelDestination.entries.map { it.iconRes }.distinct().size)
+        assertEquals(2, TopLevelDestination.entries.map { it.labelRes }.distinct().size)
+        assertEquals(2, TopLevelDestination.entries.map { it.iconRes }.distinct().size)
     }
 
     @Test

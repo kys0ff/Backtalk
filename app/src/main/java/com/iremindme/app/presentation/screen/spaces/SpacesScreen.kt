@@ -179,10 +179,10 @@ fun SpacesScreen(
                             onDismissRequest = { showOverflowMenu = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Reminders") },
+                                text = { Text("Vault & Library") },
                                 leadingIcon = {
                                     Icon(
-                                        painter = painterResource(R.drawable.round_access_alarm_24),
+                                        painter = painterResource(R.drawable.round_docs_24),
                                         contentDescription = null,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -229,6 +229,7 @@ fun SpacesScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { viewModel.openQuickCaptureSheet() },
+                modifier = Modifier.padding(bottom = 84.dp),
                 icon = {
                     Icon(
                         painter = painterResource(R.drawable.round_add_24),
