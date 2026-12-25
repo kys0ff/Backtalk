@@ -92,21 +92,22 @@ fun LegalDocumentScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .padding(
                     PaddingValues(
-                        start = Spacing.lg,
-                        end = Spacing.lg,
-                        top = paddingValues.calculateTopPadding() + Spacing.sm,
-                        bottom = paddingValues.calculateBottomPadding() + Spacing.xl
+                        start = Spacing.sm,
+                        end = Spacing.sm,
+                        top = paddingValues.calculateTopPadding() + Spacing.xs,
+                        bottom = paddingValues.calculateBottomPadding()
                     )
                 ),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
         ) {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 shape = MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Spacing.sm)
             ) {
                 Row(
                     modifier = Modifier
@@ -138,10 +139,11 @@ fun LegalDocumentScreen(
                 onToggleChecklist = {},
                 onOpenImagePreview = {},
                 onToggleAudio = {},
-                onOpenAttachment = {}
+                onOpenAttachment = {},
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
             )
-
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }

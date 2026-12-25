@@ -71,7 +71,8 @@ fun SettingsScreenContent(
     onCrashLogHistoryClicked: () -> Unit = {},
     onSimulateCrashClicked: () -> Unit,
     onCheckUpdates: () -> Unit,
-    showBackButton: Boolean = true
+    showBackButton: Boolean = true,
+    categoryKey: SettingsCategoryKey? = null
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val context = LocalContext.current
@@ -187,7 +188,8 @@ fun SettingsScreenContent(
             SettingsTopAppBar(
                 onNavigateBack = onNavigateBack,
                 scrollBehavior = scrollBehavior,
-                showBackButton = showBackButton
+                showBackButton = showBackButton,
+                title = categoryKey?.title
             )
         }
     ) { padding ->
@@ -200,7 +202,8 @@ fun SettingsScreenContent(
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             // Appearance Section
-            SettingsSection(title = stringResource(R.string.settings_appearance)) {
+            if (categoryKey == null || categoryKey == SettingsCategoryKey.APPEARANCE) {
+                SettingsSection(title = stringResource(R.string.settings_appearance)) {
                 SettingsItem(
                     label = stringResource(R.string.settings_theme),
                     value = stringResource(state.themeMode.titleResId),
@@ -266,8 +269,11 @@ fun SettingsScreenContent(
                 )
             }
 
+            }
+
             // Chat Section
-            SettingsSection(title = stringResource(R.string.settings_chat)) {
+            if (categoryKey == null || categoryKey == SettingsCategoryKey.CAPTURE_REMINDERS) {
+                SettingsSection(title = stringResource(R.string.settings_chat)) {
                 SettingsToggle(
                     label = stringResource(R.string.settings_trim_messages),
                     supportingText = stringResource(R.string.settings_trim_messages_desc),
@@ -393,8 +399,11 @@ fun SettingsScreenContent(
                 }
             }
 
+            }
+
             // Security Section
-            SettingsSection(title = stringResource(R.string.settings_privacy_security)) {
+            if (categoryKey == null || categoryKey == SettingsCategoryKey.SECURITY_BACKUP) {
+                SettingsSection(title = stringResource(R.string.settings_privacy_security)) {
                 if (context.isSecurityEnabled()) {
                     SettingsToggle(
                         label = stringResource(R.string.settings_enable_app_lock),
@@ -530,17 +539,6 @@ fun SettingsScreenContent(
                     icon = painterResource(R.drawable.round_security_24),
                     onClick = onSecurityRecoveryClicked
                 )
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-                SettingsItem(
-                    label = "Messages Hub (WhatsApp & SMS)",
-                    supportingText = "Opt-in notifications, .txt chat import & optional SMS inbox",
-                    icon = painterResource(R.drawable.round_chat_bubble_outline_24),
-                    onClick = onMessagesHubClicked
-                )
             }
 
             // Auto Export Section
@@ -611,8 +609,11 @@ fun SettingsScreenContent(
                 }
             }
 
+            }
+
             // Troubleshooting Section
-            SettingsSection(title = stringResource(R.string.settings_troubleshooting)) {
+            if (categoryKey == null || categoryKey == SettingsCategoryKey.STORAGE_RELIABILITY) {
+                SettingsSection(title = stringResource(R.string.settings_troubleshooting)) {
                 val batteryStatus = if (state.isIgnoringBatteryOptimizations) {
                     stringResource(R.string.settings_battery_optimization_ignored)
                 } else {
@@ -650,8 +651,11 @@ fun SettingsScreenContent(
                 )
             }
 
+            }
+
             // Updates & About
-            SettingsSection(title = stringResource(R.string.settings_information)) {
+            if (categoryKey == null || categoryKey == SettingsCategoryKey.ABOUT_LEGAL) {
+                SettingsSection(title = stringResource(R.string.settings_information)) {
                 if (!BuildConfig.IS_FDROID) {
                     SettingsToggle(
                         label = stringResource(R.string.settings_auto_check_updates),
@@ -745,12 +749,18 @@ fun SettingsScreenContent(
                     onClick = {
                         if (!state.devModeEnabled) {
                             devClickCount++
-                            if (devClickCount > 3) {
-                                context.toast(R.string.settings_dev_click_fine)
-                                onEvent(SettingsUiEvent.OnDevModeToggle(true))
-                                devClickCount = 0
-                            } else {
-                                context.toast(R.string.settings_dev_click)
+                            when {
+                                devClickCount >= 4 -> {
+                                    context.toast(R.string.settings_dev_click_fine)
+                                    onEvent(SettingsUiEvent.OnDevModeToggle(true))
+                                    devClickCount = 0
+                                }
+                                devClickCount >= 2 -> {
+                                    context.toast("Curious mind! Unlocking...")
+                                }
+                                else -> {
+                                    context.toast(R.string.settings_dev_click)
+                                }
                             }
                         } else {
                             context.toast(R.string.settings_dev_click)
@@ -758,9 +768,10 @@ fun SettingsScreenContent(
                     }
                 )
             }
+            }
 
             // Developer Options
-            AnimatedVisibility(state.devModeEnabled) {
+            if ((categoryKey == null || categoryKey == SettingsCategoryKey.DEVELOPER) && state.devModeEnabled) {
                 SettingsSection(title = stringResource(R.string.settings_secret_category)) {
                     SettingsToggle(
                         label = stringResource(R.string.settings_show_secret_category),

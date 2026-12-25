@@ -38,7 +38,7 @@
     <string name="backup_import_success">تم استيراد النسخة الاحتياطية بنجاح</string>
     <string name="backup_import_title">استيراد نسخة احتياطية</string>
     <string name="backup_merge_data">دمج البيانات</string>
-    <string name="backup_old_format_warning_message">قمت باستيراد نسخة بتنسيق قديم (.json). هذا التنسيق لايدعم الرسائل الصوتية وهو أقل أمانًا. نوصي بتصدير نسخة جديدة بصيغة (.bkt) لضمان سلامة بياناتك.</string>
+    <string name="backup_old_format_warning_message">قمت باستيراد نسخة بتنسيق قديم (.json). هذا التنسيق لايدعم الرسائل الصوتية وهو أقل أمانًا. نوصي بتصدير نسخة جديدة بصيغة (.irmb) لضمان سلامة بياناتك.</string>
     <string name="backup_old_format_warning_title">تنسيق قديم للنسخة الاحتياطية</string>
     <string name="backup_password_prompt">هل تريد حماية النسخة الاحتياطية بكلمة مرور؟</string>
     <string name="backup_title">النسخ الاحتياطي والاستعادة</string>
@@ -331,7 +331,7 @@
     <string name="settings_date_format">تنسيق التاريخ</string>
     <string name="settings_dev_click">لقد وجدتني. الآن ارحل بعيدًا.</string>
     <string name="settings_dev_click_fine">حسناً…</string>
-    <string name="settings_dev_name" translatable="false">kys0ff</string>
+    <string name="settings_dev_name" translatable="false">dheeraz</string>
     <string name="settings_developer">المطور</string>
     <string name="settings_disable_battery_optimization">إيقاف تحسين البطارية</string>
     <string name="settings_disable_battery_optimization_desc">يضمن تشغيل المهام في الخلفية مثل التذكيرات والتصدير التلقائي بموثوقية.</string>

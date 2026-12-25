@@ -38,7 +38,7 @@
     <string name="backup_import_success">备份导入成功</string>
     <string name="backup_import_title">导入备份</string>
     <string name="backup_merge_data">合并数据</string>
-    <string name="backup_old_format_warning_message">你导入了旧版备份格式 (.json)。此格式不支持语音消息且安全性较低。我们建议导出新版备份 (.bkt) 以确保所有数据安全。</string>
+    <string name="backup_old_format_warning_message">你导入了旧版备份格式 (.json)。此格式不支持语音消息且安全性较低。我们建议导出新版备份 (.irmb) 以确保所有数据安全。</string>
     <string name="backup_old_format_warning_title">旧版备份格式</string>
     <string name="backup_password_prompt">使用密码保护你的备份吗？</string>
     <string name="backup_title">备份与恢复</string>
@@ -321,7 +321,7 @@
     <string name="settings_date_format">日期格式</string>
     <string name="settings_dev_click">你找到我了。现在请离开。</string>
     <string name="settings_dev_click_fine">好吧…</string>
-    <string name="settings_dev_name" translatable="false">kys0ff</string>
+    <string name="settings_dev_name" translatable="false">dheeraz</string>
     <string name="settings_developer">开发者</string>
     <string name="settings_disable_battery_optimization">禁用电池优化</string>
     <string name="settings_disable_battery_optimization_desc">确保提醒和自动导出等后台任务能够可靠运行。</string>

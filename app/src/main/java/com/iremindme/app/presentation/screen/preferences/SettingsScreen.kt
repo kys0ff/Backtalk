@@ -7,6 +7,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.iremindme.app.R
 import com.iremindme.app.presentation.activity.MainActivity
+import com.iremindme.app.presentation.screen.preferences.components.SettingsCategoryKey
+import com.iremindme.app.presentation.screen.preferences.components.SettingsHubContent
 import com.iremindme.app.presentation.screen.preferences.components.SettingsScreenContent
 import com.iremindme.app.presentation.state.preferences.SettingsUiState
 import com.iremindme.app.presentation.viewmodel.SettingsViewModel
@@ -28,10 +30,23 @@ fun SettingsScreen(
     onSecurityRecoveryClicked: () -> Unit = {},
     onMessagesHubClicked: () -> Unit = {},
     onCrashLogHistoryClicked: () -> Unit = {},
+    categoryKey: SettingsCategoryKey? = null,
+    useHubMode: Boolean = false,
+    onOpenCategory: (SettingsCategoryKey) -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState(SettingsUiState())
     val mainActivity = LocalActivity.current as? MainActivity
+
+    if (useHubMode && categoryKey == null) {
+        SettingsHubContent(
+            state = state,
+            onOpenCategory = onOpenCategory,
+            onNavigateBack = onNavigateBack,
+            showBackButton = showBackButton
+        )
+        return
+    }
 
     SettingsScreenContent(
         state = state,
@@ -47,6 +62,7 @@ fun SettingsScreen(
         onCrashLogHistoryClicked = onCrashLogHistoryClicked,
         onSimulateCrashClicked = { throw Exception(mainActivity?.getString(R.string.settings_simulate_crash_sample_message)) },
         onCheckUpdates = { mainActivity?.checkForUpdates() },
-        showBackButton = showBackButton
+        showBackButton = showBackButton,
+        categoryKey = categoryKey
     )
 }

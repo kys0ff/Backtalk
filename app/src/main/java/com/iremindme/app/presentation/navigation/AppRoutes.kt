@@ -19,6 +19,9 @@ sealed interface Route {
     data object Settings : Route
 
     @Serializable
+    data class SettingsCategory(val category: String) : Route
+
+    @Serializable
     data object Onboarding : Route
 
     @Serializable

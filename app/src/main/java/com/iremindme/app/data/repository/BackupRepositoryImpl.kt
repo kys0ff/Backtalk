@@ -74,7 +74,13 @@ class BackupRepositoryImpl(private val context: Context) : BackupRepository {
         runCatching {
             DocumentFile.fromTreeUri(context, directoryUri)
                 ?.listFiles()
-                ?.filter { it.isFile && (it.name?.endsWith(".bkt") == true || it.name?.endsWith(".json") == true) }
+                ?.filter {
+                it.isFile && (
+                    it.name?.endsWith(".irmb") == true ||
+                        it.name?.endsWith(".bkt") == true ||
+                        it.name?.endsWith(".json") == true
+                    )
+            }
                 ?.map {
                     BackupFile(
                         uri = it.uri,

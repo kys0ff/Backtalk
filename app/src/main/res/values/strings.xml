@@ -38,7 +38,7 @@
     <string name="backup_import_success">Backup imported successfully</string>
     <string name="backup_import_title">Import backup</string>
     <string name="backup_merge_data">Merge data</string>
-    <string name="backup_old_format_warning_message">You have imported an old backup format (.json). This format does not support voice messages and is less secure. We recommend exporting a new backup (.bkt) to ensure all your data is safe.</string>
+    <string name="backup_old_format_warning_message">You have imported an old backup format (.json). This format does not support voice messages and is less secure. We recommend exporting a new backup (.irmb) to ensure all your data is safe.</string>
     <string name="backup_old_format_warning_title">Old Backup Format</string>
     <string name="backup_password_prompt">Protect your backup with a password?</string>
     <string name="backup_title">Backup &amp; Restore</string>
@@ -321,9 +321,9 @@
     <string name="settings_clear_cache_size">Current size: %1$s</string>
     <string name="settings_clear_cache_success">Cache cleared successfully</string>
     <string name="settings_date_format">Date format</string>
-    <string name="settings_dev_click">You found me. Now go away.</string>
-    <string name="settings_dev_click_fine">fine…</string>
-    <string name="settings_dev_name" translatable="false">kys0ff</string>
+    <string name="settings_dev_click">Built with care by dheeraz</string>
+    <string name="settings_dev_click_fine">Developer options unlocked!</string>
+    <string name="settings_dev_name" translatable="false">dheeraz</string>
     <string name="settings_developer">Developer</string>
     <string name="settings_disable_battery_optimization">Disable battery optimization</string>
     <string name="settings_disable_battery_optimization_desc">Ensures background tasks like reminders and auto-export run reliably.</string>

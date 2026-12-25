@@ -266,6 +266,38 @@ fun AppNavHost(
             composable<Route.Settings> {
                 SettingsScreen(
                     showBackButton = false,
+                    useHubMode = true,
+                    onOpenCategory = { category ->
+                        if (category == com.iremindme.app.presentation.screen.preferences.components.SettingsCategoryKey.MESSAGES_HUB) {
+                            navController.navigate(Route.MessagesHub)
+                        } else {
+                            navController.navigate(Route.SettingsCategory(category.name))
+                        }
+                    },
+                    onNavigateBack = { navController.popBackStack() },
+                    onChangelogClick = { navController.navigate(Route.Changelog) },
+                    onSeeOnboarding = {
+                        navController.navigate(Route.Onboarding) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    },
+                    onLicenseClicked = { navController.navigate(Route.License) },
+                    onPrivacyPolicyClicked = { navController.navigate(Route.PrivacyPolicy) },
+                    onTermsOfUseClicked = { navController.navigate(Route.TermsOfUse) },
+                    onSecurityRecoveryClicked = { navController.navigate(Route.SecurityRecovery) },
+                    onMessagesHubClicked = { navController.navigate(Route.MessagesHub) },
+                    onCrashLogHistoryClicked = { navController.navigate(Route.CrashLogHistory) }
+                )
+            }
+
+            composable<Route.SettingsCategory> { backStackEntry ->
+                val route = backStackEntry.toRoute<Route.SettingsCategory>()
+                val categoryKey = runCatching {
+                    com.iremindme.app.presentation.screen.preferences.components.SettingsCategoryKey.valueOf(route.category)
+                }.getOrNull()
+                SettingsScreen(
+                    showBackButton = true,
+                    categoryKey = categoryKey,
                     onNavigateBack = { navController.popBackStack() },
                     onChangelogClick = { navController.navigate(Route.Changelog) },
                     onSeeOnboarding = {

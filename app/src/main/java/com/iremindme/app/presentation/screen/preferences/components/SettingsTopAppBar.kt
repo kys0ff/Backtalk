@@ -17,7 +17,8 @@ import com.iremindme.app.presentation.components.HintTooltip
 fun SettingsTopAppBar(
     onNavigateBack: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior,
-    showBackButton: Boolean = true
+    showBackButton: Boolean = true,
+    title: String? = null
 ) {
     LargeTopAppBar(
         navigationIcon = {
@@ -32,7 +33,7 @@ fun SettingsTopAppBar(
                 }
             }
         },
-        title = { Text(text = stringResource(R.string.settings_title)) },
+        title = { Text(text = title ?: stringResource(R.string.settings_title)) },
         scrollBehavior = scrollBehavior
     )
 }

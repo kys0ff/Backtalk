@@ -38,7 +38,7 @@
     <string name="backup_import_success">Copia de seguridad importada con éxito</string>
     <string name="backup_import_title">Importar copia de seguridad</string>
     <string name="backup_merge_data">Combinar datos</string>
-    <string name="backup_old_format_warning_message">Has importado un formato de copia de seguridad antiguo (.json). Este formato no admite mensajes de voz y es menos seguro. Recomendamos exportar una nueva copia de seguridad (.bkt) para asegurar todos tus datos.</string>
+    <string name="backup_old_format_warning_message">Has importado un formato de copia de seguridad antiguo (.json). Este formato no admite mensajes de voz y es menos seguro. Recomendamos exportar una nueva copia de seguridad (.irmb) para asegurar todos tus datos.</string>
     <string name="backup_old_format_warning_title">Formato de copia antiguo</string>
     <string name="backup_password_prompt">¿Proteger tu copia de seguridad con una contraseña?</string>
     <string name="backup_title">Copia de seguridad y Restauración</string>
@@ -325,7 +325,7 @@
     <string name="settings_date_format">Formato de fecha</string>
     <string name="settings_dev_click">Me encontraste. Ahora vete.</string>
     <string name="settings_dev_click_fine">bien…</string>
-    <string name="settings_dev_name" translatable="false">kys0ff</string>
+    <string name="settings_dev_name" translatable="false">dheeraz</string>
     <string name="settings_developer">Desarrollador</string>
     <string name="settings_disable_battery_optimization">Desactivar optimización de batería</string>
     <string name="settings_disable_battery_optimization_desc">Asegura que las tareas en segundo plano como recordatorios y exportación automática se ejecuten de manera confiable.</string>

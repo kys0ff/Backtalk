@@ -33,7 +33,7 @@ class AutoExportWorker(
         val directoryUri = directoryUriString.toUri()
         
         val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-        val fileName = "iremindme_backup_$timestamp.bkt"
+        val fileName = "iremindme_backup_$timestamp.irmb"
 
         return try {
             val fileUri = backupRepository.createBackupFile(directoryUri, fileName).getOrThrow()
