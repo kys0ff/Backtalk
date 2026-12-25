@@ -75,6 +75,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import java.io.File
+import com.iremindme.app.util.MentionAndTagParser
 import com.iremindme.app.util.getFirstLinkOrNull
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.launch
@@ -561,6 +562,34 @@ fun TimelineItemCard(
                             if (!isSelectionMode) onOpenAttachment(fileAttachment) else onClick()
                         }
                     )
+                }
+
+                // Cross-space @mention link chips
+                val mentions = remember(item.plainText, item.bodyMarkdown, item.previewText) {
+                    val combined = listOf(item.plainText, item.bodyMarkdown, item.previewText)
+                        .firstOrNull { it.isNotBlank() }.orEmpty()
+                    MentionAndTagParser.extractSpaceMentions(combined)
+                }
+                if (mentions.isNotEmpty()) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        mentions.forEach { mention ->
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f),
+                                shape = MaterialTheme.shapes.small
+                            ) {
+                                Text(
+                                    text = "↗ @$mention",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                    }
                 }
 
                 // Tag chips

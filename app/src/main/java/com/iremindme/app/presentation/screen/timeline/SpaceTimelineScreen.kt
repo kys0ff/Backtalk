@@ -149,6 +149,7 @@ fun SpaceTimelineScreen(
     var showTagFilter by remember { mutableStateOf(false) }
     var showPinnedListDialog by remember { mutableStateOf(false) }
     var shareTargetItem by remember { mutableStateOf<com.iremindme.app.domain.model.InformationItemModel?>(null) }
+    var activeMediaFilter by remember { mutableStateOf("ALL") }
     var composerHeight by remember { mutableStateOf(72.dp) }
     var hasDisplayedStatus by remember { mutableStateOf(false) }
 
@@ -487,6 +488,25 @@ fun SpaceTimelineScreen(
                     }
                 }
 
+                // Rich Media Vault Filter Strip (All / Media / Links / Files / Voice)
+                val mediaFilters = remember {
+                    listOf("ALL" to "All", "MEDIA" to "Media", "LINKS" to "Links", "FILES" to "Files", "VOICE" to "Voice")
+                }
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.md, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs)
+                ) {
+                    items(mediaFilters, key = { it.first }) { (key, label) ->
+                        FilterChip(
+                            selected = activeMediaFilter == key,
+                            onClick = { activeMediaFilter = key },
+                            label = { Text(label) }
+                        )
+                    }
+                }
+
                 // Pinned item strip
                 if (uiState.pinnedItems.isNotEmpty()) {
                     PinnedTimelineItemBar(
@@ -549,6 +569,29 @@ fun SpaceTimelineScreen(
                     }
                 }
             } else {
+                val displayedItems = remember(uiState.filteredItems, activeMediaFilter) {
+                    when (activeMediaFilter) {
+                        "MEDIA" -> uiState.filteredItems.filter { it.attachments.any { a -> a.kind == "IMAGE" || a.kind == "VIDEO" } }
+                        "LINKS" -> uiState.filteredItems.filter { it.itemType == "LINK" || it.plainText.contains("http://") || it.plainText.contains("https://") }
+                        "FILES" -> uiState.filteredItems.filter { it.attachments.any { a -> a.kind == "PDF" || a.kind == "DOCUMENT" || a.kind == "FILE" } }
+                        "VOICE" -> uiState.filteredItems.filter { it.attachments.any { a -> a.kind == "VOICE" || a.kind == "AUDIO" } }
+                        else -> uiState.filteredItems
+                    }
+                }
+                if (displayedItems.isEmpty() && activeMediaFilter != "ALL") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(bottom = composerHeight + Spacing.xl),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "No ${activeMediaFilter.lowercase()} items in this space yet",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
                 LazyColumn(
                     state = listState,
                     reverseLayout = true,
@@ -562,11 +605,11 @@ fun SpaceTimelineScreen(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(
-                        count = uiState.filteredItems.size,
-                        key = { index -> uiState.filteredItems[index].id }
+                        count = displayedItems.size,
+                        key = { index -> displayedItems[index].id }
                     ) { index ->
-                        val item = uiState.filteredItems[index]
-                        val olderItem = uiState.filteredItems.getOrNull(index + 1)
+                        val item = displayedItems[index]
+                        val olderItem = displayedItems.getOrNull(index + 1)
                         val showDateHeader = olderItem == null || !isSameCalendarDay(item.createdAt, olderItem.createdAt)
 
                         Column(
@@ -693,6 +736,7 @@ fun SpaceTimelineScreen(
                             }
                         }
                     }
+                }
                 }
             }
 
