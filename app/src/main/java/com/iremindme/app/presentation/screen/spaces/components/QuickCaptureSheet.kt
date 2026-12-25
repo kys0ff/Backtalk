@@ -398,7 +398,7 @@ fun QuickCaptureSheet(
                     )
                     if (!alarmScheduler.canScheduleExactAlarms()) {
                         Text(
-                            text = "Exact alarms unavailable — reminder will use battery-friendly inexact delivery.",
+                            text = "Exact alarms are off. Reminders will use battery-friendly delivery.",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.outline
                         )

@@ -14,7 +14,7 @@ enum class LinkWarningReason(val label: String) {
     UNSUPPORTED_SCHEME("Unsupported or unsafe link scheme"),
     INVALID_URL("Malformed URL"),
     UNENCRYPTED_HTTP("Unencrypted HTTP connection"),
-    USERINFO_SPOOFING("Contains '@' before host — may disguise destination"),
+    USERINFO_SPOOFING("Contains '@' before host and may disguise the destination"),
     IP_LITERAL_HOST("Uses raw IP address instead of a domain"),
     PRIVATE_OR_LOCAL_HOST("Points to a local or private network address"),
     PUNYCODE_DOMAIN("Uses internationalized punycode characters (xn--)"),

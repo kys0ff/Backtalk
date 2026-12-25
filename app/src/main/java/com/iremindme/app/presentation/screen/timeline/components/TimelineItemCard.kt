@@ -407,7 +407,7 @@ fun TimelineItemCard(
                             }
                             if (item.checklist.size > 5) {
                                 Text(
-                                    text = "+${item.checklist.size - 5} more tasks — tap to open note",
+                                    text = "+${item.checklist.size - 5} more tasks. Tap to open note.",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.padding(start = 6.dp, top = 2.dp)

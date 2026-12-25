@@ -354,14 +354,45 @@ class SpaceTimelineViewModel(
         audioPlayer.stop()
 
         viewModelScope.launch {
+            val inlineHashtags = com.iremindme.app.util.MentionAndTagParser.extractHashtags(state.composerText)
+            val mergedTags = (state.composerTags.toList() + inlineHashtags).distinct()
+            val mentions = com.iremindme.app.util.MentionAndTagParser.extractSpaceMentions(state.composerText)
+            var targetSpaceId = args.spaceId
+            var routedNotice: String? = null
+
+            if (mentions.isNotEmpty()) {
+                val firstMention = mentions.first()
+                val targetSlug = com.iremindme.app.util.MentionAndTagParser.normalizeSpaceSlug(firstMention)
+                val existingSpace = state.availableSpaces.firstOrNull { space ->
+                    com.iremindme.app.util.MentionAndTagParser.normalizeSpaceSlug(space.name) == targetSlug ||
+                        space.id.equals(targetSlug, ignoreCase = true)
+                }
+                if (existingSpace != null) {
+                    targetSpaceId = existingSpace.id
+                    if (targetSpaceId != args.spaceId) {
+                        routedNotice = "Sent to @${existingSpace.name}"
+                    }
+                } else {
+                    val newName = com.iremindme.app.util.MentionAndTagParser.displayNameFromMention(firstMention)
+                    val created = spaceUseCases.createSpace(
+                        name = newName,
+                        description = "Created via @$firstMention mention"
+                    ).getOrNull()
+                    if (created != null) {
+                        targetSpaceId = created.id
+                        routedNotice = "Created @$newName and saved"
+                    }
+                }
+            }
+
             captureUseCases.captureQuickItem(
-                spaceId = args.spaceId,
+                spaceId = targetSpaceId,
                 text = state.composerText,
                 title = state.composerTitle.takeIf { it.isNotBlank() },
                 priority = state.composerPriority,
-                explicitTags = state.composerTags.toList(),
+                explicitTags = mergedTags,
                 attachments = state.stagedAttachments.toList(),
-                replyToItemId = state.replyToItem?.id,
+                replyToItemId = state.replyToItem?.takeIf { targetSpaceId == args.spaceId }?.id,
                 reminderTriggerAt = state.composerReminderTriggerAt
             ).onSuccess {
                 // Keep committed attachment files on disk!
@@ -381,6 +412,9 @@ class SpaceTimelineViewModel(
                         isSending = false,
                         scrollToBottomTrigger = System.currentTimeMillis()
                     )
+                }
+                if (routedNotice != null) {
+                    showStatus(ScaffoldStatus.Info, routedNotice)
                 }
             }.onFailure { error ->
                 _uiState.update { it.copy(isSending = false) }

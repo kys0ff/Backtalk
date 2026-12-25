@@ -124,7 +124,7 @@ private fun SmartTextContent(
     val rippleColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.15f)
 
     val latestOnMentionClicked by rememberUpdatedState(onMentionClicked)
-    val linkColor = MaterialTheme.colorScheme.inversePrimary
+    val linkColor = MaterialTheme.colorScheme.primary
     val linkStyles = remember(linkColor) {
         TextLinkStyles(
             style = SpanStyle(

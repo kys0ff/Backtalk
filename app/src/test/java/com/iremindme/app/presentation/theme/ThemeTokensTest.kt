@@ -78,11 +78,11 @@ class ThemeTokensTest {
         val density = Density(1f)
         val size = Size(200f, 200f)
 
-        assertEquals(4f, (Shapes.extraSmall as RoundedCornerShape).topStart.toPx(size, density), 0.01f)
-        assertEquals(8f, (Shapes.small as RoundedCornerShape).topStart.toPx(size, density), 0.01f)
-        assertEquals(12f, (Shapes.medium as RoundedCornerShape).topStart.toPx(size, density), 0.01f)
-        assertEquals(16f, (Shapes.large as RoundedCornerShape).topStart.toPx(size, density), 0.01f)
-        assertEquals(28f, (Shapes.extraLarge as RoundedCornerShape).topStart.toPx(size, density), 0.01f)
+        assertEquals(6f, (Shapes.extraSmall as RoundedCornerShape).topStart.toPx(size, density), 0.01f)
+        assertEquals(10f, (Shapes.small as RoundedCornerShape).topStart.toPx(size, density), 0.01f)
+        assertEquals(16f, (Shapes.medium as RoundedCornerShape).topStart.toPx(size, density), 0.01f)
+        assertEquals(22f, (Shapes.large as RoundedCornerShape).topStart.toPx(size, density), 0.01f)
+        assertEquals(30f, (Shapes.extraLarge as RoundedCornerShape).topStart.toPx(size, density), 0.01f)
     }
 
     @Test

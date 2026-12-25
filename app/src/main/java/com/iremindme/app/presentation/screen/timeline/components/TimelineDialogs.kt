@@ -298,7 +298,7 @@ fun QuickReminderPickerDialog(
 
                     if (!alarmScheduler.canScheduleExactAlarms()) {
                         Text(
-                            text = "Exact alarm permission is not enabled — reminders will use battery-friendly inexact delivery.",
+                            text = "Exact alarm permission is off. Reminders will use battery-friendly delivery.",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.outline
                         )

@@ -81,6 +81,7 @@ import com.iremindme.app.presentation.screen.spaces.components.StagedAttachmentC
 import com.iremindme.app.presentation.state.timeline.SpaceTimelineUiState
 import com.iremindme.app.presentation.theme.Spacing
 import com.iremindme.app.util.ClipboardPreviewHelper
+import com.iremindme.app.util.MentionAndTagParser
 import com.iremindme.app.util.SmartTagSuggester
 import kotlinx.coroutines.flow.collectLatest
 import java.util.Locale
@@ -133,6 +134,15 @@ fun QuickCaptureComposer(
             text = uiState.composerText,
             existingTags = uiState.composerTags.toSet()
         )
+    }
+    val activeMentionQuery = remember(uiState.composerText) {
+        MentionAndTagParser.activeMentionQuery(uiState.composerText)
+    }
+    val mentionCandidates = remember(activeMentionQuery, uiState.availableSpaces) {
+        val q = activeMentionQuery?.lowercase() ?: return@remember emptyList()
+        uiState.availableSpaces
+            .filter { q.isEmpty() || it.name.lowercase().contains(q) }
+            .take(5)
     }
 
     LaunchedEffect(textFieldState) {
@@ -250,6 +260,62 @@ fun QuickCaptureComposer(
                                     Text("Dismiss")
                                 }
                             }
+                        }
+                    }
+                }
+            }
+
+            // Live @space Autocomplete & New-Space Creation Pills
+            AnimatedVisibility(visible = activeMentionQuery != null) {
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Spacing.xs),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    mentionCandidates.forEach { space ->
+                        Surface(
+                            onClick = {
+                                val updated = MentionAndTagParser.replaceTrailingMention(
+                                    uiState.composerText,
+                                    space.name
+                                )
+                                textFieldState.setTextAndPlaceCursorAtEnd(updated)
+                                onTextChange(updated)
+                            },
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Text(
+                                text = "@${space.name}",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                    val typed = activeMentionQuery.orEmpty().trim()
+                    if (typed.isNotEmpty() && mentionCandidates.none { it.name.equals(typed, ignoreCase = true) }) {
+                        val newDisplay = MentionAndTagParser.displayNameFromMention(typed)
+                        Surface(
+                            onClick = {
+                                val updated = MentionAndTagParser.replaceTrailingMention(
+                                    uiState.composerText,
+                                    newDisplay
+                                )
+                                textFieldState.setTextAndPlaceCursorAtEnd(updated)
+                                onTextChange(updated)
+                            },
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Text(
+                                text = "+ Create @$newDisplay",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
                         }
                     }
                 }

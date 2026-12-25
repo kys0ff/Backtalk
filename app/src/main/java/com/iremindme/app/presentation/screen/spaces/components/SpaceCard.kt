@@ -136,7 +136,7 @@ fun SpaceCard(
 
                 val preview = space.latestPreviewText
                     ?: space.description?.takeIf { it.isNotBlank() }
-                    ?: "No items yet — tap to capture"
+                    ?: "No items yet. Tap to capture."
 
                 Text(
                     text = preview,
