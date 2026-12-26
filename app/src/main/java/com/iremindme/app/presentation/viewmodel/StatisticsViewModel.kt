@@ -3,15 +3,12 @@ package com.iremindme.app.presentation.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.collections.immutable.toPersistentList
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import com.iremindme.app.data.local.entity.MessageEntity
-import com.iremindme.app.domain.repository.MessagesRepository
+import com.iremindme.app.data.local.dao.InformationItemDao
+import com.iremindme.app.data.local.dao.ReminderPolicyDao
+import com.iremindme.app.data.local.model.InformationItemWithDetails
+import com.iremindme.app.domain.model.AttachmentKind
+import com.iremindme.app.domain.model.ItemStatus
+import com.iremindme.app.domain.model.ItemType
 import com.iremindme.app.presentation.state.statistics.DayActivity
 import com.iremindme.app.presentation.state.statistics.HeatmapDay
 import com.iremindme.app.presentation.state.statistics.StatisticsUiState
@@ -23,78 +20,94 @@ import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 import java.util.Calendar
 import java.util.Locale
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
 
 class StatisticsViewModel(
-    private val repository: MessagesRepository,
+    private val informationItemDao: InformationItemDao,
+    private val reminderPolicyDao: ReminderPolicyDao,
     application: Application
 ) : AndroidViewModel(application) {
 
-    private val _state = MutableStateFlow(StatisticsUiState())
+    private val _state = MutableStateFlow(StatisticsUiState(isLoading = true))
     val state = _state.asStateFlow()
 
     init {
-        loadStatistics()
+        observeStatistics()
     }
 
-    private fun loadStatistics() {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true) }
+    private fun observeStatistics() {
+        combine(
+            informationItemDao.observeAllItemsWithDetails(),
+            reminderPolicyDao.observeEnabledPolicies()
+        ) { allItemsWithDetails, enabledPolicies ->
+            val vaultItems = allItemsWithDetails.filter { it.item.status != ItemStatus.TRASHED }
 
-            val allMessages = repository.getAllMessagesSync()
-            val scheduledMessages = repository.getAllScheduledMessagesSync()
-
-            withContext(Dispatchers.Default) {
-                val voiceMessages = allMessages.filter { it.voicePath != null }
-                val textMessages =
-                    allMessages.filter { it.voicePath == null && it.mediaPaths == null && it.mediaPath == null }
-
-                val mediaMessages =
-                    allMessages.filter { it.mediaPaths != null || it.mediaPath != null }
-                val imageCount =
-                    mediaMessages.filter { it.mediaType?.contains("image") == true || it.mediaType == null }
-                        .sumOf { (it.mediaPaths?.size ?: 0) + (if (it.mediaPath != null) 1 else 0) }
-
-                val totalVoiceDuration = voiceMessages.sumOf { it.voiceDuration ?: 0L }
-                val avgLen = if (textMessages.isNotEmpty()) {
-                    textMessages.sumOf { it.text.length } / textMessages.size
-                } else 0
-
-                val activity = calculateLast7DaysActivity(allMessages).toPersistentList()
-                val heatmapData = calculateHeatmapData(allMessages).toPersistentList()
-                val currentStreak = calculateCurrentStreak(allMessages)
-                val bestStreak = calculateBestStreak(allMessages)
-
-                _state.update {
-                    it.copy(
-                        totalMessages = allMessages.size,
-                        voiceMessagesCount = voiceMessages.size,
-                        textMessagesCount = textMessages.size,
-                        totalVoiceDurationMs = totalVoiceDuration,
-                        scheduledMessagesCount = scheduledMessages.size,
-                        activityLast7Days = activity,
-                        heatmapData = heatmapData,
-                        avgMessageLength = avgLen,
-                        imageCount = imageCount,
-                        currentStreak = currentStreak,
-                        bestStreak = bestStreak,
-                        isLoading = false
-                    )
-                }
+            val voiceItems = vaultItems.filter { entry ->
+                entry.item.itemType == ItemType.VOICE ||
+                    entry.attachments.any {
+                        it.kind == AttachmentKind.VOICE || it.kind == AttachmentKind.AUDIO
+                    }
             }
+            val textItems = vaultItems.filter { entry ->
+                entry.attachments.isEmpty() &&
+                    (entry.item.itemType == ItemType.TEXT ||
+                        entry.item.itemType == ItemType.NOTE ||
+                        entry.item.itemType == ItemType.CHECKLIST ||
+                        entry.item.itemType == ItemType.LINK)
+            }
+            val imageCount = vaultItems.sumOf { entry ->
+                entry.attachments.count { it.kind == AttachmentKind.IMAGE }
+            }
+            val totalVoiceDuration = vaultItems.sumOf { entry ->
+                entry.attachments
+                    .filter { it.kind == AttachmentKind.VOICE || it.kind == AttachmentKind.AUDIO }
+                    .sumOf { it.durationMs ?: 0L }
+            }
+            val avgLen = if (textItems.isNotEmpty()) {
+                textItems.sumOf { it.item.previewText.length } / textItems.size
+            } else {
+                0
+            }
+
+            StatisticsUiState(
+                totalMessages = vaultItems.size,
+                voiceMessagesCount = voiceItems.size,
+                textMessagesCount = textItems.size,
+                totalVoiceDurationMs = totalVoiceDuration,
+                scheduledMessagesCount = enabledPolicies.size,
+                activityLast7Days = calculateLast7DaysActivity(vaultItems).toPersistentList(),
+                heatmapData = calculateHeatmapData(vaultItems).toPersistentList(),
+                avgMessageLength = avgLen,
+                imageCount = imageCount,
+                currentStreak = calculateCurrentStreak(vaultItems),
+                bestStreak = calculateBestStreak(vaultItems),
+                isLoading = false
+            )
         }
+            .flowOn(Dispatchers.Default)
+            .onEach { computed -> _state.update { computed } }
+            .launchIn(viewModelScope)
     }
 
-    private fun calculateCurrentStreak(messages: List<MessageEntity>): Int {
-        if (messages.isEmpty()) return 0
+    private fun calculateCurrentStreak(items: List<InformationItemWithDetails>): Int {
+        if (items.isEmpty()) return 0
 
-        val messageDays = messages.map {
-            val cal = Calendar.getInstance()
-            cal.timeInMillis = it.timestamp
-            cal.set(Calendar.HOUR_OF_DAY, 0)
-            cal.set(Calendar.MINUTE, 0)
-            cal.set(Calendar.SECOND, 0)
-            cal.set(Calendar.MILLISECOND, 0)
-            cal.timeInMillis
+        val activeDays = items.map { entry ->
+            Calendar.getInstance().apply {
+                timeInMillis = entry.item.createdAt
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
         }.distinct().sortedDescending()
 
         val today = Calendar.getInstance().apply {
@@ -104,20 +117,20 @@ class StatisticsViewModel(
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis
 
-        val yesterday = today - 24 * 60 * 60 * 1000
+        val yesterday = today - 24L * 60L * 60L * 1000L
 
-        if (messageDays.isEmpty() || (messageDays[0] < today && messageDays[0] < yesterday)) {
+        if (activeDays.isEmpty() || (activeDays[0] < today && activeDays[0] < yesterday)) {
             return 0
         }
 
         var streak = 0
-        var currentExpectedDay = if (messageDays[0] == today) today else yesterday
+        var expectedDay = if (activeDays[0] == today) today else yesterday
 
-        for (day in messageDays) {
-            if (day == currentExpectedDay) {
+        for (day in activeDays) {
+            if (day == expectedDay) {
                 streak++
-                currentExpectedDay -= 24 * 60 * 60 * 1000
-            } else if (day < currentExpectedDay) {
+                expectedDay -= 24L * 60L * 60L * 1000L
+            } else if (day < expectedDay) {
                 break
             }
         }
@@ -125,30 +138,29 @@ class StatisticsViewModel(
         return streak
     }
 
-    private fun calculateBestStreak(messages: List<MessageEntity>): Int {
-        if (messages.isEmpty()) return 0
+    private fun calculateBestStreak(items: List<InformationItemWithDetails>): Int {
+        if (items.isEmpty()) return 0
 
-        val messageDays = messages.map {
-            val cal = Calendar.getInstance()
-            cal.timeInMillis = it.timestamp
-            cal.set(Calendar.HOUR_OF_DAY, 0)
-            cal.set(Calendar.MINUTE, 0)
-            cal.set(Calendar.SECOND, 0)
-            cal.set(Calendar.MILLISECOND, 0)
-            cal.timeInMillis
+        val activeDays = items.map { entry ->
+            Calendar.getInstance().apply {
+                timeInMillis = entry.item.createdAt
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
         }.distinct().sorted()
 
-        if (messageDays.isEmpty()) return 0
+        if (activeDays.isEmpty()) return 0
 
         var bestStreak = 0
         var currentStreak = 1
 
-        for (i in 1 until messageDays.size) {
-            val prevDay = messageDays[i - 1]
-            val currDay = messageDays[i]
+        for (i in 1 until activeDays.size) {
+            val prevDay = activeDays[i - 1]
+            val currDay = activeDays[i]
 
-            // Check if current day is exactly one day after previous day
-            if (currDay - prevDay == 24L * 60 * 60 * 1000) {
+            if (currDay - prevDay == 24L * 60L * 60L * 1000L) {
                 currentStreak++
             } else {
                 bestStreak = maxOf(bestStreak, currentStreak)
@@ -159,7 +171,7 @@ class StatisticsViewModel(
         return maxOf(bestStreak, currentStreak)
     }
 
-    private fun calculateLast7DaysActivity(messages: List<MessageEntity>): List<DayActivity> {
+    private fun calculateLast7DaysActivity(items: List<InformationItemWithDetails>): List<DayActivity> {
         val dateFormat = SimpleDateFormat("EEE", Locale.getDefault())
         val days = mutableListOf<DayActivity>()
 
@@ -182,21 +194,20 @@ class StatisticsViewModel(
                 set(Calendar.MILLISECOND, 999)
             }.timeInMillis
 
-            val count = messages.count { it.timestamp in startOfDay..endOfDay }
+            val count = items.count { it.item.createdAt in startOfDay..endOfDay }
             days.add(DayActivity(dayName, count))
         }
         return days
     }
 
-    private fun calculateHeatmapData(messages: List<MessageEntity>): List<HeatmapDay> {
+    private fun calculateHeatmapData(items: List<InformationItemWithDetails>): List<HeatmapDay> {
         val endDate = LocalDate.now()
-        // Last 16 weeks, starting from Sunday
         val startDate = endDate.minusWeeks(15).with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY))
 
-        val countsByDate = messages
+        val countsByDate = items
             .asSequence()
             .map {
-                Instant.ofEpochMilli(it.timestamp)
+                Instant.ofEpochMilli(it.item.createdAt)
                     .atZone(ZoneId.systemDefault())
                     .toLocalDate()
             }

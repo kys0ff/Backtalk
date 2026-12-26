@@ -47,6 +47,29 @@ object KeystoreMasterKeyManager {
         return cipher.doFinal(ciphertext)
     }
 
+    fun wrapKeyWithKeystore(key: ByteArray, purpose: String): ByteArray {
+        require(key.size == MASTER_KEY_BYTES) { "Key must be 256 bits" }
+        val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateWrappingKey())
+        cipher.updateAAD(purpose.toByteArray(Charsets.UTF_8))
+        val iv = cipher.iv
+        return byteArrayOf(iv.size.toByte()) + iv + cipher.doFinal(key)
+    }
+
+    fun unwrapKeyWithKeystore(wrappedBlob: ByteArray, purpose: String): ByteArray {
+        require(wrappedBlob.size > 1 + IV_LENGTH) { "Wrapped key blob is truncated" }
+        val ivLen = wrappedBlob[0].toInt() and 0xFF
+        require(ivLen == IV_LENGTH && wrappedBlob.size > 1 + ivLen) {
+            "Invalid IV length in wrapped key"
+        }
+        val iv = wrappedBlob.copyOfRange(1, 1 + ivLen)
+        val ciphertext = wrappedBlob.copyOfRange(1 + ivLen, wrappedBlob.size)
+        val cipher = Cipher.getInstance(CIPHER_TRANSFORMATION)
+        cipher.init(Cipher.DECRYPT_MODE, getOrCreateWrappingKey(), GCMParameterSpec(TAG_LENGTH_BITS, iv))
+        cipher.updateAAD(purpose.toByteArray(Charsets.UTF_8))
+        return cipher.doFinal(ciphertext)
+    }
+
     fun encryptWithMasterKey(masterKey: ByteArray, plaintext: ByteArray): ByteArray {
         require(masterKey.size == MASTER_KEY_BYTES) { "Master key must be 256 bits" }
         val iv = ByteArray(IV_LENGTH).apply { secureRandom.nextBytes(this) }

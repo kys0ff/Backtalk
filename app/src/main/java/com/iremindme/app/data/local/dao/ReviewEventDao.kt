@@ -17,8 +17,14 @@ interface ReviewEventDao {
     @Query("SELECT * FROM review_events ORDER BY occurredAt DESC LIMIT :limit")
     fun observeRecentEvents(limit: Int = 100): Flow<List<ReviewEventEntity>>
 
+    @Query("SELECT * FROM review_events ORDER BY occurredAt DESC")
+    suspend fun getAllEventsSync(): List<ReviewEventEntity>
+
     @Upsert
     suspend fun insertEvent(event: ReviewEventEntity)
+
+    @Upsert
+    suspend fun insertEvents(events: List<ReviewEventEntity>)
 
     @Query("DELETE FROM review_events WHERE itemId = :itemId")
     suspend fun deleteEventsForItem(itemId: String)

@@ -17,6 +17,9 @@ interface NoteContentDao {
     @Upsert
     suspend fun upsertNoteContent(noteContent: NoteContentEntity)
 
+    @Upsert
+    suspend fun upsertNoteContents(noteContents: List<NoteContentEntity>)
+
     @Query("DELETE FROM note_contents WHERE itemId = :itemId")
     suspend fun deleteByItemId(itemId: String)
 }

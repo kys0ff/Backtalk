@@ -1,7 +1,7 @@
 # Terms of Use — iRemindMe
 
 **Last updated:** December 25, 2026  
-**Author:** dheeraz  
+**Author:** Dheeraz
 **License:** MIT License
 
 By installing or using **iRemindMe**, you agree to these Terms of Use.

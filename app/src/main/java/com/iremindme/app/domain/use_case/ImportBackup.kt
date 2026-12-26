@@ -3,48 +3,70 @@ package com.iremindme.app.domain.use_case
 import android.content.Context
 import android.net.Uri
 import android.util.Log
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
+import androidx.room.withTransaction
 import com.iremindme.app.R
 import com.iremindme.app.common.pref.AppPreferences
-import com.iremindme.app.data.local.dao.MessagesDao
+import com.iremindme.app.data.local.dao.AttachmentDao
+import com.iremindme.app.data.local.dao.CapturedMessageDao
+import com.iremindme.app.data.local.dao.InformationItemDao
+import com.iremindme.app.data.local.dao.ItemTagDao
+import com.iremindme.app.data.local.dao.NoteContentDao
+import com.iremindme.app.data.local.dao.ReminderPolicyDao
+import com.iremindme.app.data.local.dao.ReviewEventDao
+import com.iremindme.app.data.local.dao.SpaceDao
+import com.iremindme.app.data.local.dao.TagDao
+import com.iremindme.app.data.local.database.MessagesDatabase
+import com.iremindme.app.data.local.entity.AttachmentEntity
+import com.iremindme.app.data.local.entity.InformationItemEntity
+import com.iremindme.app.domain.model.AttachmentKind
 import com.iremindme.app.domain.model.BackupData
+import com.iremindme.app.domain.model.ItemPriority
+import com.iremindme.app.domain.model.ItemStatus
+import com.iremindme.app.domain.model.ItemType
+import com.iremindme.app.domain.model.VaultBackupData
 import com.iremindme.app.domain.repository.BackupRepository
+import com.iremindme.app.domain.repository.AttachmentStorageRepository
 import com.iremindme.app.util.CryptoUtils
 import com.iremindme.app.util.VaultCrypto
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.zip.ZipInputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 private const val TAG = "ImportBackup"
 
 /**
- * Use case to import messages and preferences from a backup file.
+ * Restores vault backups ([VaultBackupData] v4+) and legacy v1–v3 message backups
+ * (converted safely into `information_items` under `inbox`).
  */
 class ImportBackup(
     private val context: Context,
-    private val messagesDao: MessagesDao,
+    private val database: MessagesDatabase,
+    private val spaceDao: SpaceDao,
+    private val informationItemDao: InformationItemDao,
+    private val noteContentDao: NoteContentDao,
+    private val attachmentDao: AttachmentDao,
+    private val tagDao: TagDao,
+    private val itemTagDao: ItemTagDao,
+    private val reminderPolicyDao: ReminderPolicyDao,
+    private val reviewEventDao: ReviewEventDao,
+    private val capturedMessageDao: CapturedMessageDao,
     private val preferences: AppPreferences,
-    private val backupRepository: BackupRepository
+    private val backupRepository: BackupRepository,
+    private val attachmentStorageRepository: AttachmentStorageRepository
 ) {
     private val backupJson = Json { ignoreUnknownKeys = true }
 
-    /**
-     * Represents the result of an import operation.
-     */
     sealed class ImportResult {
         data object Success : ImportResult()
         data object SuccessWithWarning : ImportResult()
     }
 
-    /**
-     * Executes the import.
-     *
-     * @param uri The source Uri.
-     * @param password Optional password for decryption.
-     * @param clearExisting Whether to delete existing data before importing.
-     */
     suspend operator fun invoke(
         uri: Uri,
         password: String?,
@@ -55,34 +77,27 @@ class ImportBackup(
             var isOldFormat = false
 
             val (json, mediaMap) = if (isZip(bytes) || !isJson(bytes.decodeToString())) {
-                // Potential ZIP format or Encrypted binary
                 if (isZip(bytes)) {
-                    // Unencrypted ZIP
                     extractZip(bytes)
                 } else {
-                    // Could be encrypted ZIP (.bkt) or encrypted legacy JSON (.json)
                     if (password.isNullOrBlank()) {
                         throw IllegalArgumentException(context.getString(R.string.backup_error_password_required))
                     }
 
-                    // Prefer versioned AES-256-GCM (IRMB), fall back to legacy AES-CBC for older backups.
                     val decryptedBytes = if (VaultCrypto.isVersionedEncrypted(bytes)) {
                         VaultCrypto.decrypt(bytes, password.toCharArray())
                     } else {
                         try {
                             CryptoUtils.decrypt(bytes, password.toCharArray())
                         } catch (e: Exception) {
-                            // Expected when the archive is a legacy encrypted JSON backup
                             Log.v(TAG, "Not a binary encrypted backup, trying the legacy format", e)
                             null
                         }
                     }
 
                     if (decryptedBytes != null && isZip(decryptedBytes)) {
-                        // It was an encrypted ZIP (.bkt)
                         extractZip(decryptedBytes)
                     } else {
-                        // It might be a legacy encrypted JSON (Base64 encoded)
                         val content = bytes.decodeToString().trim()
                         val decryptedJson = CryptoUtils.decrypt(content, password.toCharArray())
                         isOldFormat = true
@@ -90,71 +105,157 @@ class ImportBackup(
                     }
                 }
             } else {
-                // Plain JSON format (Old)
                 isOldFormat = true
                 bytes.decodeToString() to emptyMap()
             }
 
-            // Backups written by newer app versions carry extra entity fields; refusing to decode
-            // them would make a user's own archive unrestoreable.
-            val backupData = backupJson.decodeFromString<BackupData>(json)
+            val rootObject = backupJson.parseToJsonElement(json).jsonObject
+            val version = rootObject["version"]?.jsonPrimitive?.intOrNull ?: 0
+            val isVaultFormat = version >= VaultBackupData.CURRENT_VERSION || rootObject.containsKey("items")
 
-            // Restore Preferences
-            preferences.importPreferences(backupData.preferences)
+            if (isVaultFormat) {
+                val backupData = backupJson.decodeFromString<VaultBackupData>(json)
+                preferences.importPreferences(backupData.preferences)
 
-            // Restore Media and Messages
-            val mediaDir = File(context.filesDir, "media").apply { mkdirs() }
-            val voiceDir = File(context.filesDir, "voice").apply { mkdirs() }
-            val restoredMessages = backupData.messages.map { message ->
-                var updatedMessage = message
-
-                message.voicePath?.let { oldPath ->
-                    val fileName = File(oldPath).name
+                val restoredAttachments = backupData.attachments.map { attachment ->
+                    val fileName = File(attachment.localPath).name
                     val mediaBytes = mediaMap[fileName]
                     if (mediaBytes != null) {
-                        val newFile = File(voiceDir, fileName)
-                        newFile.writeBytes(mediaBytes)
-                        updatedMessage = updatedMessage.copy(voicePath = newFile.absolutePath)
+                        val securedPath = attachmentStorageRepository.storeBackupAttachment(
+                            fileName = fileName,
+                            kind = attachment.kind,
+                            content = ByteArrayInputStream(mediaBytes)
+                        )
+                        attachment.copy(localPath = securedPath)
+                    } else {
+                        attachment
                     }
                 }
 
-                message.mediaPath?.let { oldPath ->
-                    val fileName = File(oldPath).name
-                    val mediaBytes = mediaMap[fileName]
-                    if (mediaBytes != null) {
-                        val newFile = File(mediaDir, fileName)
-                        newFile.writeBytes(mediaBytes)
-                        updatedMessage = updatedMessage.copy(mediaPath = newFile.absolutePath)
+                database.withTransaction {
+                    if (clearExisting) {
+                        database.clearAllTables()
+                    }
+                    if (backupData.spaces.isNotEmpty()) {
+                        spaceDao.upsertSpaces(backupData.spaces)
+                    } else {
+                        MessagesDatabase.seedDefaultSpaces(database.openHelper.writableDatabase)
+                    }
+                    if (backupData.items.isNotEmpty()) {
+                        informationItemDao.upsertItems(backupData.items)
+                    }
+                    if (backupData.noteContents.isNotEmpty()) {
+                        noteContentDao.upsertNoteContents(backupData.noteContents)
+                    }
+                    if (restoredAttachments.isNotEmpty()) {
+                        attachmentDao.upsertAttachments(restoredAttachments)
+                    }
+                    if (backupData.tags.isNotEmpty()) {
+                        tagDao.insertTagsIgnore(backupData.tags)
+                    }
+                    if (backupData.itemTags.isNotEmpty()) {
+                        itemTagDao.insertItemTags(backupData.itemTags)
+                    }
+                    if (backupData.reminderPolicies.isNotEmpty()) {
+                        reminderPolicyDao.upsertPolicies(backupData.reminderPolicies)
+                    }
+                    if (backupData.reviewEvents.isNotEmpty()) {
+                        reviewEventDao.insertEvents(backupData.reviewEvents)
+                    }
+                    if (backupData.capturedMessages.isNotEmpty()) {
+                        capturedMessageDao.insertAll(backupData.capturedMessages)
                     }
                 }
 
-                message.mediaPaths?.let { oldPaths ->
-                    val newPaths = oldPaths.map { oldPath ->
-                        val fileName = File(oldPath).name
-                        val mediaBytes = mediaMap[fileName]
-                        if (mediaBytes != null) {
-                            val newFile = File(mediaDir, fileName)
-                            newFile.writeBytes(mediaBytes)
-                            newFile.absolutePath
-                        } else {
-                            oldPath
-                        }
-                    }
-                    updatedMessage = updatedMessage.copy(mediaPaths = newPaths)
-                }
-
-                updatedMessage
-            }
-
-            // A replace that dies half way through would leave the ledger with only part of the
-            // backup, so both the delete and the insert have to share one transaction.
-            if (clearExisting) {
-                messagesDao.replaceAllMessages(restoredMessages)
+                if (isOldFormat) ImportResult.SuccessWithWarning else ImportResult.Success
             } else {
-                messagesDao.insertMessages(restoredMessages)
-            }
+                // Legacy v1-v3 message backup -> convert into vault information_items under inbox
+                val backupData = backupJson.decodeFromString<BackupData>(json)
+                preferences.importPreferences(backupData.preferences)
 
-            if (isOldFormat) ImportResult.SuccessWithWarning else ImportResult.Success
+                val convertedItems = mutableListOf<InformationItemEntity>()
+                val convertedAttachments = mutableListOf<AttachmentEntity>()
+
+                backupData.messages.forEach { message ->
+                    val itemId = "legacy_${message.id.value}"
+                    val hasVoice = !message.voicePath.isNullOrBlank()
+                    val itemType = when {
+                        hasVoice -> ItemType.VOICE
+                        !message.mediaPath.isNullOrBlank() || !message.mediaPaths.isNullOrEmpty() -> ItemType.IMAGE
+                        else -> ItemType.TEXT
+                    }
+                    convertedItems += InformationItemEntity(
+                        id = itemId,
+                        spaceId = "inbox",
+                        legacyMessageId = message.id.value,
+                        itemType = itemType,
+                        previewText = message.text.take(240),
+                        priority = ItemPriority.NORMAL,
+                        status = ItemStatus.ACTIVE,
+                        isPinned = message.isPinned,
+                        createdAt = message.timestamp,
+                        updatedAt = message.timestamp
+                    )
+
+                    message.voicePath?.takeIf { it.isNotBlank() }?.let { oldPath ->
+                        val fileName = File(oldPath).name
+                        val resolvedPath = mediaMap[fileName]?.let { bytesForFile ->
+                            attachmentStorageRepository.storeBackupAttachment(
+                                fileName = fileName,
+                                kind = AttachmentKind.VOICE,
+                                content = ByteArrayInputStream(bytesForFile)
+                            )
+                        } ?: oldPath
+                        convertedAttachments += AttachmentEntity(
+                            id = "${itemId}_voice",
+                            itemId = itemId,
+                            kind = AttachmentKind.VOICE,
+                            localPath = resolvedPath,
+                            durationMs = message.voiceDuration,
+                            createdAt = message.timestamp
+                        )
+                    }
+
+                    val imagePaths = buildList {
+                        message.mediaPath?.takeIf { it.isNotBlank() }?.let(::add)
+                        message.mediaPaths?.filter { it.isNotBlank() }?.let(::addAll)
+                    }
+                    imagePaths.forEachIndexed { idx, oldPath ->
+                        val fileName = File(oldPath).name
+                        val resolvedPath = mediaMap[fileName]?.let { bytesForFile ->
+                            attachmentStorageRepository.storeBackupAttachment(
+                                fileName = fileName,
+                                kind = AttachmentKind.IMAGE,
+                                content = ByteArrayInputStream(bytesForFile)
+                            )
+                        } ?: oldPath
+                        convertedAttachments += AttachmentEntity(
+                            id = "${itemId}_media_$idx",
+                            itemId = itemId,
+                            kind = AttachmentKind.IMAGE,
+                            localPath = resolvedPath,
+                            mimeType = message.mediaType,
+                            sortOrder = idx,
+                            createdAt = message.timestamp
+                        )
+                    }
+                }
+
+                database.withTransaction {
+                    if (clearExisting) {
+                        database.clearAllTables()
+                    }
+                    MessagesDatabase.seedDefaultSpaces(database.openHelper.writableDatabase)
+                    if (convertedItems.isNotEmpty()) {
+                        informationItemDao.upsertItems(convertedItems)
+                    }
+                    if (convertedAttachments.isNotEmpty()) {
+                        attachmentDao.upsertAttachments(convertedAttachments)
+                    }
+                }
+
+                ImportResult.SuccessWithWarning
+            }
         }
     }
 
@@ -172,9 +273,7 @@ class ImportBackup(
             var entry = zis.nextEntry
             while (entry != null) {
                 when {
-                    entry.name == "backup.json" -> {
-                        json = zis.readBytes().decodeToString()
-                    }
+                    entry.name == "backup.json" -> json = zis.readBytes().decodeToString()
                     entry.name.startsWith("media/") -> {
                         val fileName = entry.name.removePrefix("media/")
                         if (fileName.isNotEmpty()) {
@@ -187,7 +286,9 @@ class ImportBackup(
             }
         }
 
-        if (json.isEmpty()) throw IllegalArgumentException(context.getString(R.string.backup_error_invalid_missing_json))
+        if (json.isEmpty()) {
+            throw IllegalArgumentException(context.getString(R.string.backup_error_invalid_missing_json))
+        }
         return json to mediaMap
     }
 }

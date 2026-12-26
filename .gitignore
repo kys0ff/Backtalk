@@ -1,29 +1,57 @@
-*.iml
-.gradle
-/local.properties
-/.idea/
-.DS_Store
-/build
-/*/build
-/captures
-.externalNativeBuild
-.cxx
-.kotlin/
-
-# --- android-batch: standardized ignore rules ---
+# Build & Gradle outputs
+.gradle/
+**/build/
+/build/
 app/release/
 **/release/
+captures/
+.externalNativeBuild/
+.cxx/
+.kotlin/
 *.apk
 *.aab
+*.ap_
+*.dex
 *.dm
 **/mapping.txt
+hs_err_pid*.log
+replay_pid*.log
+
+# IDE & OS
+.idea/
+*.iml
+*.iws
+*.ipr
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+
+# Local config & SDK paths
+local.properties
+
+# Secrets, signing credentials & keystores (NEVER commit)
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+keystore.properties
+signing.properties
+secrets.*
+.env
+.env.*
+google-services.json
+
+# Generated artifacts, logs & temporary tooling
 .artifacts/
 .refact/
 *.artifact.md
 __pycache__/
-*.jks
-*.keystore
-keystore.properties
-secrets.*
-.env
-# --- end android-batch ---
+*.pyc
+*.log
+agy_cmd_logs/
+*.tmp

@@ -151,8 +151,8 @@ fun getColorsForType(type: String, hasIssue: Boolean = false): Pair<Color, Color
         "fix" -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
         "merge" -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
         "refactor" -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-        "docs" -> Color(0xFFD1E4FF) to Color(0xFF001D36)
-        "chore" -> Color(0xFFE2E2E6) to Color(0xFF45464F)
+        "docs" -> MaterialTheme.colorScheme.surfaceContainerHigh to MaterialTheme.colorScheme.primary
+        "chore" -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
         else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
     }
 }

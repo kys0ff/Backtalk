@@ -55,6 +55,18 @@ sealed interface Route {
     data object Statistics : Route
 
     @Serializable
+    data object Payments : Route
+
+    @Serializable
+    data object UpcomingApps : Route
+
+    @Serializable
+    data object PastItems : Route
+
+    @Serializable
+    data object GoogleSync : Route
+
+    @Serializable
     data class SpaceTimeline(
         val spaceId: String,
         val highlightItemId: String? = null,

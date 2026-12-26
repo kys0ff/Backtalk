@@ -24,6 +24,7 @@ import com.iremindme.app.data.local.entity.NoteContentEntity
 import com.iremindme.app.data.local.entity.ReminderPolicyEntity
 import com.iremindme.app.data.local.entity.ScheduledMessageEntity
 import com.iremindme.app.data.repository.AttachmentStorageRepositoryImpl
+import com.iremindme.app.data.local.attachments.TestAttachmentEncryptionStore
 import com.iremindme.app.data.repository.DraftRepositoryImpl
 import com.iremindme.app.data.repository.InformationItemRepositoryImpl
 import com.iremindme.app.data.repository.SpaceRepositoryImpl
@@ -40,7 +41,6 @@ import com.iremindme.app.domain.model.ItemType
 import com.iremindme.app.domain.model.MessageId
 import com.iremindme.app.domain.model.ReminderScheduleType
 import com.iremindme.app.domain.repository.InformationItemRepository
-import com.iremindme.app.domain.repository.MessagesRepository
 import com.iremindme.app.domain.use_case.CaptureUseCases
 import com.iremindme.app.domain.use_case.SpaceUseCases
 import com.iremindme.app.domain.use_case.WipeAppData
@@ -106,7 +106,6 @@ class Phase2RegressionChallengeTest {
     private lateinit var database: MessagesDatabase
     private lateinit var preferences: AppPreferences
     private lateinit var alarmScheduler: AlarmScheduler
-    private lateinit var messagesRepository: MessagesRepository
     private lateinit var attachmentStorageRepository: AttachmentStorageRepositoryImpl
     private lateinit var spaceRepository: SpaceRepositoryImpl
     private lateinit var itemRepository: InformationItemRepositoryImpl
@@ -137,15 +136,13 @@ class Phase2RegressionChallengeTest {
             .build()
 
         alarmScheduler = mockk(relaxed = true)
-        messagesRepository = mockk(relaxed = true)
-        coEvery { messagesRepository.isPathReferenced(any()) } returns false
 
         attachmentStorageRepository = AttachmentStorageRepositoryImpl(
             context = context,
             attachmentDao = database.attachmentDao(),
             draftDao = database.draftDao(),
-            messagesRepository = messagesRepository,
-            preferences = preferences
+            preferences = preferences,
+            fileStore = TestAttachmentEncryptionStore()
         )
         spaceRepository = SpaceRepositoryImpl(
             spaceDao = database.spaceDao(),
@@ -177,6 +174,7 @@ class Phase2RegressionChallengeTest {
             every { isPlaying } returns MutableStateFlow(false)
             every { currentPath } returns MutableStateFlow(null)
             every { progress } returns MutableStateFlow(0f)
+            every { playbackSpeed } returns MutableStateFlow(1.0f)
         }
     }
 
@@ -620,21 +618,6 @@ class Phase2RegressionChallengeTest {
 
     @Test
     fun `WipeAppData cancels v9 item reminders, clears v9 tables, and re-seeds 6 default spaces`() = runTest(testDispatcher) {
-        // Legacy records
-        val legacyMsgId = MessageId(42L)
-        database.messagesDao().insertMessage(
-            MessageEntity(id = legacyMsgId, text = "legacy msg", timestamp = 1000L, repliedToId = null)
-        )
-        val scheduledId = MessageId(99L)
-        database.scheduledMessagesDao().insertScheduledMessage(
-            ScheduledMessageEntity(
-                id = scheduledId,
-                text = "legacy scheduled",
-                creationTimestamp = 1000L,
-                scheduledTimestamp = 999999L
-            )
-        )
-
         // v9 records: custom space, item + note + attachment + tag + reminder policy + draft
         val customSpace = spaceRepository.createSpace("Temp Space").getOrThrow()
         val srcFile = File(tempSourceDir, "wipe_att.txt").apply { writeText("to be wiped") }
@@ -669,8 +652,6 @@ class Phase2RegressionChallengeTest {
 
         val wipe = WipeAppData(
             context = context,
-            messagesDao = database.messagesDao(),
-            scheduledMessagesDao = database.scheduledMessagesDao(),
             alarmScheduler = alarmScheduler,
             preferences = preferences,
             database = database,
@@ -678,11 +659,8 @@ class Phase2RegressionChallengeTest {
         )
         wipe()
 
-        verify { alarmScheduler.cancel(scheduledId) }
         verify { alarmScheduler.cancelItemReminder(v9Item.id) }
 
-        assertTrue(database.messagesDao().getAllMessagesSync().isEmpty())
-        assertTrue(database.scheduledMessagesDao().getAllScheduledMessagesSync().isEmpty())
         assertTrue(database.informationItemDao().getAllItemsSync().isEmpty())
         assertTrue(database.draftDao().getAllDraftsSync().isEmpty())
         assertTrue(database.reminderPolicyDao().getEnabledPoliciesSync().isEmpty())
@@ -705,7 +683,6 @@ class Phase2RegressionChallengeTest {
         startKoin {
             modules(
                 module {
-                    single { messagesRepository }
                     single { database.informationItemDao() }
                     single { database.reminderPolicyDao() }
                 }

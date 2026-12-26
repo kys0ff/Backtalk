@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import androidx.core.content.FileProvider
 import com.iremindme.app.domain.model.AttachmentModel
 import java.io.File
 import java.net.URLConnection
@@ -17,11 +16,7 @@ object AttachmentViewerLauncher {
             return Result.failure(IllegalStateException("Attachment file no longer exists"))
         }
         return runCatching {
-            val contentUri = FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.provider",
-                file
-            )
+            val contentUri = AttachmentContentUris.forPath(context, attachment.localPath)
             val mimeType = attachment.mimeType?.takeIf { it.isNotBlank() }
                 ?: URLConnection.guessContentTypeFromName(file.name)
                 ?: "*/*"

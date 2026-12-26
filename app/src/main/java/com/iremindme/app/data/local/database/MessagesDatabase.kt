@@ -7,31 +7,38 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.iremindme.app.data.local.dao.AttachmentDao
 import com.iremindme.app.data.local.dao.BackupManifestDao
 import com.iremindme.app.data.local.dao.CapturedMessageDao
+import com.iremindme.app.data.local.dao.CommandRouteDao
 import com.iremindme.app.data.local.dao.DraftDao
+import com.iremindme.app.data.local.dao.GoogleSyncDao
 import com.iremindme.app.data.local.dao.InformationItemDao
 import com.iremindme.app.data.local.dao.ItemTagDao
-import com.iremindme.app.data.local.dao.MessagesDao
+import com.iremindme.app.data.local.dao.MessageRuleDao
 import com.iremindme.app.data.local.dao.NoteContentDao
+import com.iremindme.app.data.local.dao.RecurringPaymentDao
 import com.iremindme.app.data.local.dao.ReminderPolicyDao
 import com.iremindme.app.data.local.dao.ReviewEventDao
-import com.iremindme.app.data.local.dao.ScheduledMessagesDao
 import com.iremindme.app.data.local.dao.SpaceDao
+import com.iremindme.app.data.local.dao.SpacePolicyDao
 import com.iremindme.app.data.local.dao.SyncStateDao
 import com.iremindme.app.data.local.dao.TagDao
 import com.iremindme.app.data.local.database.converter.Converters
 import com.iremindme.app.data.local.entity.AttachmentEntity
 import com.iremindme.app.data.local.entity.BackupManifestEntity
 import com.iremindme.app.data.local.entity.CapturedMessageEntity
+import com.iremindme.app.data.local.entity.CommandRouteEntity
 import com.iremindme.app.data.local.entity.DraftEntity
+import com.iremindme.app.data.local.entity.GoogleSyncLinkEntity
+import com.iremindme.app.data.local.entity.GoogleSyncOutboxEntity
 import com.iremindme.app.data.local.entity.InformationItemEntity
 import com.iremindme.app.data.local.entity.InformationItemFtsEntity
 import com.iremindme.app.data.local.entity.ItemTagEntity
-import com.iremindme.app.data.local.entity.MessageEntity
+import com.iremindme.app.data.local.entity.MessageRuleEntity
 import com.iremindme.app.data.local.entity.NoteContentEntity
+import com.iremindme.app.data.local.entity.RecurringPaymentEntity
 import com.iremindme.app.data.local.entity.ReminderPolicyEntity
 import com.iremindme.app.data.local.entity.ReviewEventEntity
-import com.iremindme.app.data.local.entity.ScheduledMessageEntity
 import com.iremindme.app.data.local.entity.SpaceEntity
+import com.iremindme.app.data.local.entity.SpacePolicyEntity
 import com.iremindme.app.data.local.entity.SyncStateEntity
 import com.iremindme.app.data.local.entity.TagEntity
 
@@ -42,9 +49,8 @@ import com.iremindme.app.data.local.entity.TagEntity
  */
 @Database(
     entities = [
-        MessageEntity::class,
-        ScheduledMessageEntity::class,
         SpaceEntity::class,
+        SpacePolicyEntity::class,
         InformationItemEntity::class,
         InformationItemFtsEntity::class,
         NoteContentEntity::class,
@@ -56,16 +62,20 @@ import com.iremindme.app.data.local.entity.TagEntity
         DraftEntity::class,
         BackupManifestEntity::class,
         SyncStateEntity::class,
-        CapturedMessageEntity::class
+        CapturedMessageEntity::class,
+        MessageRuleEntity::class,
+        CommandRouteEntity::class,
+        RecurringPaymentEntity::class,
+        GoogleSyncLinkEntity::class,
+        GoogleSyncOutboxEntity::class
     ],
-    version = 11,
+    version = 14,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
 abstract class MessagesDatabase : RoomDatabase() {
-    abstract fun messagesDao(): MessagesDao
-    abstract fun scheduledMessagesDao(): ScheduledMessagesDao
     abstract fun spaceDao(): SpaceDao
+    abstract fun spacePolicyDao(): SpacePolicyDao
     abstract fun informationItemDao(): InformationItemDao
     abstract fun noteContentDao(): NoteContentDao
     abstract fun attachmentDao(): AttachmentDao
@@ -77,8 +87,14 @@ abstract class MessagesDatabase : RoomDatabase() {
     abstract fun backupManifestDao(): BackupManifestDao
     abstract fun syncStateDao(): SyncStateDao
     abstract fun capturedMessageDao(): CapturedMessageDao
+    abstract fun messageRuleDao(): MessageRuleDao
+    abstract fun commandRouteDao(): CommandRouteDao
+    abstract fun recurringPaymentDao(): RecurringPaymentDao
+    abstract fun googleSyncDao(): GoogleSyncDao
 
     companion object {
+        const val DATABASE_NAME = "msgs_db"
+
         private data class DefaultSpaceSeed(
             val id: String,
             val name: String,

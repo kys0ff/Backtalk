@@ -8,18 +8,20 @@ import com.iremindme.app.common.ImageCompressionLevel
 import com.iremindme.app.common.pref.AppPreferences
 import com.iremindme.app.data.local.dao.AttachmentDao
 import com.iremindme.app.data.local.dao.DraftDao
+import com.iremindme.app.data.local.attachments.AttachmentEncryptionStore
 import com.iremindme.app.domain.model.AttachmentImportResult
 import com.iremindme.app.domain.model.AttachmentImportState
 import com.iremindme.app.domain.model.AttachmentKind
 import com.iremindme.app.domain.model.AttachmentModel
 import com.iremindme.app.domain.model.DraftAttachment
 import com.iremindme.app.domain.repository.AttachmentStorageRepository
-import com.iremindme.app.domain.repository.MessagesRepository
 import com.iremindme.app.util.HashUtils
 import com.iremindme.app.util.MediaUtils
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.net.URLConnection
 import java.util.Locale
 import java.util.UUID
@@ -39,8 +41,8 @@ class AttachmentStorageRepositoryImpl(
     private val context: Context,
     private val attachmentDao: AttachmentDao,
     private val draftDao: DraftDao,
-    private val messagesRepository: MessagesRepository,
-    private val preferences: AppPreferences
+    private val preferences: AppPreferences,
+    private val fileStore: AttachmentEncryptionStore
 ) : AttachmentStorageRepository {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -125,31 +127,41 @@ class AttachmentStorageRepositoryImpl(
                     currentCoroutineContext().ensureActive()
                     processImageIfNeeded(partFile, mimeType)
 
+                    val plaintextSizeBytes = partFile.length()
                     val sha256 = HashUtils.calculateSha256(partFile.inputStream())
                     val existing = attachmentDao.findBySha256(sha256)
-                    val existingFile = existing?.localPath?.let(::File)?.takeIf { it.exists() }
+                    val existingFile = existing?.localPath?.let(::File)?.takeIf {
+                        it.exists() && fileStore.calculatePlaintextSha256(it) == sha256
+                    }
                     val kind = classifyAttachmentKind(mimeType, displayName)
                     val now = System.currentTimeMillis()
 
                     val finalPath: String
                     val finalSizeBytes: Long
                     if (existingFile != null) {
-                        partFile.delete()
+                        if (!partFile.delete()) throw IOException("Unable to remove the temporary attachment.")
                         reusedDuplicateCount++
                         finalPath = existingFile.absolutePath
-                        finalSizeBytes = existing.sizeBytes ?: existingFile.length()
+                        finalSizeBytes = existing.sizeBytes ?: plaintextSizeBytes
                     } else {
                         val destDir = File(attachmentsRoot, subdirForKind(kind)).apply { mkdirs() }
                         val safeName = sanitizeDisplayName(displayName)
-                        val destFile = File(destDir, "${sha256.take(16)}_$safeName")
+                        var destFile = File(destDir, "${sha256.take(16)}_$safeName")
                         if (destFile.exists()) {
-                            partFile.delete()
-                            reusedDuplicateCount++
+                            if (fileStore.calculatePlaintextSha256(destFile) == sha256) {
+                                if (!partFile.delete()) {
+                                    throw IOException("Unable to remove the temporary attachment.")
+                                }
+                                reusedDuplicateCount++
+                            } else {
+                                destFile = File(destDir, "${sha256.take(16)}_${UUID.randomUUID()}_$safeName")
+                                fileStore.encryptFile(partFile, destFile)
+                            }
                         } else {
-                            moveFile(partFile, destFile)
+                            fileStore.encryptFile(partFile, destFile)
                         }
                         finalPath = destFile.absolutePath
-                        finalSizeBytes = destFile.length()
+                        finalSizeBytes = plaintextSizeBytes
                     }
 
                     imported += AttachmentModel(
@@ -169,8 +181,8 @@ class AttachmentStorageRepositoryImpl(
                     failedCount++
                     errors += e.message ?: "Failed to import file"
                 } finally {
-                    if (partFile.exists()) {
-                        partFile.delete()
+                    if (partFile.exists() && !partFile.delete()) {
+                        throw IOException("Unable to remove the temporary attachment.")
                     }
                 }
             }
@@ -211,21 +223,34 @@ class AttachmentStorageRepositoryImpl(
                 return@withContext Result.failure(IOException("Recorded audio file is missing or empty"))
             }
             val sha256 = HashUtils.calculateSha256(tempFile.inputStream())
+            val plaintextSizeBytes = tempFile.length()
             val existing = attachmentDao.findBySha256(sha256)
-            val existingFile = existing?.localPath?.let(::File)?.takeIf { it.exists() }
+            val existingFile = existing?.localPath?.let(::File)?.takeIf {
+                it.exists() && fileStore.calculatePlaintextSha256(it) == sha256
+            }
             val now = System.currentTimeMillis()
             val finalFile: File
+            val finalSizeBytes: Long
             if (existingFile != null) {
-                tempFile.delete()
+                if (!tempFile.delete()) throw IOException("Unable to remove the temporary voice recording.")
                 finalFile = existingFile
+                finalSizeBytes = existing.sizeBytes ?: plaintextSizeBytes
             } else {
                 val voiceDir = File(attachmentsRoot, "voice").apply { mkdirs() }
                 val safeName = sanitizeDisplayName(tempFile.name.ifBlank { "voice_$now.m4a" })
-                val dest = File(voiceDir, "${sha256.take(16)}_$safeName")
+                var dest = File(voiceDir, "${sha256.take(16)}_$safeName")
+                finalSizeBytes = plaintextSizeBytes
                 if (dest.exists()) {
-                    tempFile.delete()
+                    if (fileStore.calculatePlaintextSha256(dest) == sha256) {
+                        if (!tempFile.delete()) throw IOException("Unable to remove the temporary voice recording.")
+                    } else {
+                        dest = File(voiceDir, "${sha256.take(16)}_${UUID.randomUUID()}_$safeName")
+                        fileStore.encryptFile(tempFile, dest)
+                        if (!tempFile.delete()) throw IOException("Unable to remove the temporary voice recording.")
+                    }
                 } else {
-                    moveFile(tempFile, dest)
+                    fileStore.encryptFile(tempFile, dest)
+                    if (!tempFile.delete()) throw IOException("Unable to remove the temporary voice recording.")
                 }
                 finalFile = dest
             }
@@ -236,7 +261,7 @@ class AttachmentStorageRepositoryImpl(
                     localPath = finalFile.absolutePath,
                     mimeType = "audio/mp4",
                     displayName = finalFile.name,
-                    sizeBytes = finalFile.length(),
+                    sizeBytes = finalSizeBytes,
                     durationMs = durationMs,
                     waveform = amplitudes,
                     sha256 = sha256,
@@ -247,6 +272,10 @@ class AttachmentStorageRepositoryImpl(
             throw ce
         } catch (t: Throwable) {
             Result.failure(t)
+        } finally {
+            if (tempFile.exists() && !tempFile.delete()) {
+                throw IOException("Unable to remove the temporary voice recording.")
+            }
         }
     }
 
@@ -259,12 +288,54 @@ class AttachmentStorageRepositoryImpl(
         _importState.value = AttachmentImportState.Idle
     }
 
+    override suspend fun storeBackupAttachment(
+        fileName: String,
+        kind: String,
+        content: InputStream
+    ): String = withContext(Dispatchers.IO) {
+        val partFile = File(tempDir, "${UUID.randomUUID()}.part")
+        try {
+            content.use { input ->
+                FileOutputStream(partFile).use { output ->
+                    input.copyTo(output, COPY_BUFFER_BYTES)
+                    output.fd.sync()
+                }
+            }
+            val sha256 = HashUtils.calculateSha256(partFile.inputStream())
+            val existing = attachmentDao.findBySha256(sha256)
+            val existingFile = existing?.localPath?.let(::File)?.takeIf {
+                it.exists() && fileStore.calculatePlaintextSha256(it) == sha256
+            }
+            if (existingFile != null) return@withContext existingFile.absolutePath
+
+            val destinationDirectory = File(attachmentsRoot, subdirForKind(kind)).apply { mkdirs() }
+            val safeName = sanitizeDisplayName(fileName)
+            var destination = File(destinationDirectory, "${sha256.take(16)}_$safeName")
+            if (destination.exists()) {
+                if (fileStore.calculatePlaintextSha256(destination) == sha256) {
+                    return@withContext destination.absolutePath
+                }
+                destination = File(destinationDirectory, "${sha256.take(16)}_${UUID.randomUUID()}_$safeName")
+            }
+            fileStore.encryptFile(partFile, destination)
+            destination.absolutePath
+        } finally {
+            if (partFile.exists() && !partFile.delete()) {
+                throw IOException("Unable to remove a temporary backup attachment.")
+            }
+        }
+    }
+
+    override fun copyDecryptedAttachmentTo(localPath: String, output: OutputStream) {
+        val file = File(localPath)
+        if (!file.isFile) throw IOException("The attachment file no longer exists.")
+        fileStore.copyPlaintextToOutput(file, output)
+    }
+
     override suspend fun deleteManagedFileIfOrphaned(localPath: String) = withContext(Dispatchers.IO) {
         if (localPath.isBlank()) return@withContext
         val attachmentRefs = attachmentDao.getLocalPathUsageCount(localPath)
         if (attachmentRefs > 0) return@withContext
-
-        if (messagesRepository.isPathReferenced(localPath)) return@withContext
 
         val referencedInDrafts = draftDao.getAllDraftsSync().any { draft ->
             val raw = draft.attachmentsJson ?: return@any false
@@ -390,17 +461,6 @@ class AttachmentStorageRepositoryImpl(
     private fun sanitizeDisplayName(rawName: String): String {
         val cleaned = rawName.replace(INVALID_FILENAME_CHARS, "_").trim()
         return cleaned.ifBlank { "file" }.take(80)
-    }
-
-    private fun moveFile(source: File, destination: File) {
-        if (source.renameTo(destination)) return
-        source.inputStream().use { input ->
-            FileOutputStream(destination).use { output ->
-                input.copyTo(output, COPY_BUFFER_BYTES)
-                output.flush()
-            }
-        }
-        source.delete()
     }
 
     private data class UriMetadata(

@@ -39,14 +39,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
-import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import coil.compose.AsyncImage
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import com.iremindme.app.R
 import com.iremindme.app.presentation.components.HintTooltip
-import java.io.File
+import com.iremindme.app.util.AttachmentContentUris
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -140,13 +141,8 @@ fun ImagePreviewScreen(
                                                 )
                                             )
                                         } else {
-                                            val file = File(imagePath)
-                                            if (file.exists()) {
-                                                val uri = FileProvider.getUriForFile(
-                                                    context,
-                                                    "${context.packageName}.provider",
-                                                    file
-                                                )
+                                            if (imagePath.isNotBlank()) {
+                                                val uri = AttachmentContentUris.forPath(context, imagePath)
                                                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                                     type = "image/*"
                                                     putExtra(Intent.EXTRA_STREAM, uri)
@@ -220,7 +216,15 @@ fun ImagePreviewScreen(
                 contentAlignment = Alignment.Center
             ) {
                 AsyncImage(
-                    model = if (imagePath.startsWith("/")) File(imagePath) else imagePath,
+                    model = runCatching {
+                        ImageRequest.Builder(context)
+                            .data(
+                                if (URLUtil.isNetworkUrl(imagePath)) imagePath
+                                else AttachmentContentUris.forPath(context, imagePath)
+                            )
+                            .diskCachePolicy(CachePolicy.DISABLED)
+                            .build()
+                    }.getOrNull(),
                     contentDescription = stringResource(R.string.image_preview_visual_preview),
                     modifier = Modifier
                         .fillMaxSize()

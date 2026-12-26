@@ -140,6 +140,7 @@ class SpacesViewModel(
                     description = space.description.orEmpty(),
                     icon = space.icon,
                     colorToken = space.colorToken,
+                    isBiometricLocked = space.isBiometricLocked,
                     reminderDefault = space.reminderDefault ?: SpaceReminderDefault()
                 )
             )
@@ -174,6 +175,13 @@ class SpacesViewModel(
         }
     }
 
+    fun updateEditorBiometricLock(enabled: Boolean) {
+        _uiState.update { state ->
+            val dialog = state.editorDialog ?: return@update state
+            state.copy(editorDialog = dialog.copy(isBiometricLocked = enabled))
+        }
+    }
+
     fun updateEditorReminderDefault(reminderDefault: SpaceReminderDefault?) {
         _uiState.update { state ->
             val dialog = state.editorDialog ?: return@update state
@@ -203,7 +211,11 @@ class SpacesViewModel(
                     icon = dialog.icon,
                     colorToken = dialog.colorToken,
                     reminderDefault = dialog.reminderDefault
-                ).map { Unit }
+                ).onSuccess { created ->
+                    if (dialog.isBiometricLocked) {
+                        spaceUseCases.setBiometricLocked(created.id, true)
+                    }
+                }.map { Unit }
             } else {
                 spaceUseCases.updateSpace(
                     id = dialog.editingSpaceId,
@@ -212,7 +224,9 @@ class SpacesViewModel(
                     icon = dialog.icon,
                     colorToken = dialog.colorToken,
                     reminderDefault = dialog.reminderDefault
-                )
+                ).onSuccess {
+                    spaceUseCases.setBiometricLocked(dialog.editingSpaceId, dialog.isBiometricLocked)
+                }
             }
             result.onSuccess {
                 _uiState.update { it.copy(editorDialog = null) }

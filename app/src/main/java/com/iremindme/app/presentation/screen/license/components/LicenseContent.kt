@@ -110,7 +110,7 @@ fun LicenseContent(
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Text(
-                            text = "Copyright © 2026 dheeraz · Licensed under the MIT License",
+                            text = "Copyright © 2026 Dheeraz · Licensed under the MIT License",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )

@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -52,6 +54,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iremindme.app.R
 import com.iremindme.app.domain.model.SpaceModel
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.iremindme.app.common.lock.AppLockManager
+import com.iremindme.app.common.lock.BiometricResult
+import com.iremindme.app.common.lock.LocalAppLockManagerOrNull
+import com.iremindme.app.common.lock.LocalBiometricManagerOrNull
 import com.iremindme.app.domain.model.SpaceReminderDefault
 import com.iremindme.app.presentation.components.HintTooltip
 import com.iremindme.app.presentation.components.status_scaffold.LocalStatusController
@@ -75,6 +83,9 @@ fun SpacesScreen(
     onOpenCamera: () -> Unit = {},
     onOpenImagePreview: (String) -> Unit = {},
     onStatisticsClick: () -> Unit = {},
+    onReviewClick: () -> Unit = {},
+    todayDueCount: Int? = null,
+    todayOverdueCount: Int = 0,
     onSettingsClick: () -> Unit = {},
     onRemindersClick: () -> Unit = {},
     onNavigateToOnboarding: () -> Unit = {},
@@ -83,10 +94,36 @@ fun SpacesScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val statusController = LocalStatusController.current
+    val biometricManager = LocalBiometricManagerOrNull.current
+    val appLockManager = LocalAppLockManagerOrNull.current
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+
+    val openSpaceWithLockCheck: (SpaceModel) -> Unit = { space ->
+        val lockKey = AppLockManager.Keys.spaceKey(space.id)
+        if (
+            space.isBiometricLocked &&
+            biometricManager != null &&
+            appLockManager != null &&
+            !appLockManager.isUnlocked(lockKey)
+        ) {
+            biometricManager.authenticate(
+                titleRes = R.string.auth_title,
+                subtitleRes = R.string.auth_subtitle,
+                onResult = { result ->
+                    if (result is BiometricResult.Success) {
+                        appLockManager.setUnlocked(lockKey)
+                        onOpenSpace(space.id)
+                    }
+                }
+            )
+        } else {
+            onOpenSpace(space.id)
+        }
+    }
 
     var isSearchVisible by remember { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
+    val quickCaptureLabel = stringResource(R.string.spaces_quick_capture)
     var reminderDefaultsTarget by remember { mutableStateOf<SpaceModel?>(null) }
     var hasDisplayedStatus by remember { mutableStateOf(false) }
 
@@ -155,11 +192,11 @@ fun SpacesScreen(
                         }
                     }
 
-                    HintTooltip("Create Space") {
+                    HintTooltip(stringResource(R.string.spaces_create)) {
                         IconButton(onClick = { viewModel.openCreateSpaceDialog() }) {
                             Icon(
                                 painter = painterResource(R.drawable.round_add_24),
-                                contentDescription = "Create Space"
+                                contentDescription = stringResource(R.string.spaces_create)
                             )
                         }
                     }
@@ -179,7 +216,7 @@ fun SpacesScreen(
                             onDismissRequest = { showOverflowMenu = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Vault & Library") },
+                                text = { Text(stringResource(R.string.spaces_menu_library)) },
                                 leadingIcon = {
                                     Icon(
                                         painter = painterResource(R.drawable.round_docs_24),
@@ -193,7 +230,7 @@ fun SpacesScreen(
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Statistics") },
+                                text = { Text(stringResource(R.string.spaces_menu_statistics)) },
                                 leadingIcon = {
                                     Icon(
                                         painter = painterResource(R.drawable.round_insert_chart_outlined_24),
@@ -207,7 +244,7 @@ fun SpacesScreen(
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Settings") },
+                                text = { Text(stringResource(R.string.nav_settings)) },
                                 leadingIcon = {
                                     Icon(
                                         painter = painterResource(R.drawable.round_settings_24),
@@ -229,14 +266,16 @@ fun SpacesScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { viewModel.openQuickCaptureSheet() },
-                modifier = Modifier.padding(bottom = 84.dp),
+                modifier = Modifier
+                    .padding(bottom = 96.dp)
+                    .semantics { contentDescription = quickCaptureLabel },
                 icon = {
                     Icon(
                         painter = painterResource(R.drawable.round_add_24),
                         contentDescription = null
                     )
                 },
-                text = { Text("Quick Capture") }
+                text = { Text(quickCaptureLabel) }
             )
         }
     ) { innerPadding ->
@@ -249,7 +288,7 @@ fun SpacesScreen(
                 OutlinedTextField(
                     value = uiState.searchQuery,
                     onValueChange = viewModel::onSearchQueryChange,
-                    placeholder = { Text("Search spaces by name, description, or latest note…") },
+                    placeholder = { Text(stringResource(R.string.spaces_search_placeholder)) },
                     singleLine = true,
                     leadingIcon = {
                         Icon(
@@ -311,11 +350,11 @@ fun SpacesScreen(
                         )
                         if (uiState.searchQuery.isNotBlank()) {
                             TextButton(onClick = { viewModel.onSearchQueryChange("") }) {
-                                Text("Clear search")
+                                Text(stringResource(R.string.spaces_clear_search))
                             }
                         } else {
                             TextButton(onClick = { viewModel.openCreateSpaceDialog() }) {
-                                Text("Create your first space")
+                                Text(stringResource(R.string.spaces_create_first))
                             }
                         }
                     }
@@ -325,8 +364,18 @@ fun SpacesScreen(
                     uiState.allSpaces.map { it.id }
                 }
                 val isFiltering = uiState.searchQuery.isNotBlank()
+                val listState = rememberLazyListState()
+                var didSnapToToday by remember { mutableStateOf(false) }
+
+                LaunchedEffect(todayDueCount != null, isFiltering) {
+                    if (!isFiltering && todayDueCount != null && !didSnapToToday) {
+                        didSnapToToday = true
+                        listState.scrollToItem(0)
+                    }
+                }
 
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = Spacing.lg,
@@ -336,9 +385,57 @@ fun SpacesScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm)
                 ) {
+                    if (!isFiltering && todayDueCount != null) {
+                        item(key = "today_focus") {
+                            Surface(
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                shape = MaterialTheme.shapes.extraLarge,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.spaces_today_focus_title),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            text = if (todayDueCount > 0) {
+                                                stringResource(
+                                                    R.string.spaces_today_focus_count,
+                                                    todayDueCount,
+                                                    todayOverdueCount
+                                                )
+                                            } else {
+                                                stringResource(R.string.spaces_today_focus_clear)
+                                            },
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                    }
+                                    TextButton(
+                                        onClick = onReviewClick,
+                                        modifier = Modifier.heightIn(min = Spacing.minTouchTarget)
+                                    ) {
+                                        Text(stringResource(R.string.spaces_today_review))
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     if (uiState.pinnedSpaces.isNotEmpty()) {
                         item(key = "header_pinned") {
-                            SectionHeader(title = "Pinned Spaces")
+                            SectionHeader(title = stringResource(R.string.spaces_section_pinned))
                         }
                         items(
                             items = uiState.pinnedSpaces,
@@ -349,7 +446,7 @@ fun SpacesScreen(
                                 space = space,
                                 canMoveUp = !isFiltering && orderIndex > 0,
                                 canMoveDown = !isFiltering && orderIndex in 0 until activeOrderIds.lastIndex,
-                                onClick = { onOpenSpace(space.id) },
+                                onClick = { openSpaceWithLockCheck(space) },
                                 onEdit = { viewModel.openEditSpaceDialog(space) },
                                 onEditReminderDefaults = { reminderDefaultsTarget = space },
                                 onTogglePin = { viewModel.togglePinSpace(space.id) },
@@ -366,7 +463,7 @@ fun SpacesScreen(
 
                     if (uiState.recentSpaces.isNotEmpty()) {
                         item(key = "header_recent") {
-                            SectionHeader(title = "Recent Conversations")
+                            SectionHeader(title = stringResource(R.string.spaces_section_recent))
                         }
                         items(
                             items = uiState.recentSpaces,
@@ -377,7 +474,7 @@ fun SpacesScreen(
                                 space = space,
                                 canMoveUp = !isFiltering && orderIndex > 0,
                                 canMoveDown = !isFiltering && orderIndex in 0 until activeOrderIds.lastIndex,
-                                onClick = { onOpenSpace(space.id) },
+                                onClick = { openSpaceWithLockCheck(space) },
                                 onEdit = { viewModel.openEditSpaceDialog(space) },
                                 onEditReminderDefaults = { reminderDefaultsTarget = space },
                                 onTogglePin = { viewModel.togglePinSpace(space.id) },
@@ -394,7 +491,7 @@ fun SpacesScreen(
 
                     if (uiState.allSpaces.isNotEmpty()) {
                         item(key = "header_all") {
-                            SectionHeader(title = "All Spaces")
+                            SectionHeader(title = stringResource(R.string.spaces_section_all))
                         }
                         items(
                             items = uiState.allSpaces,
@@ -405,7 +502,7 @@ fun SpacesScreen(
                                 space = space,
                                 canMoveUp = !isFiltering && orderIndex > 0,
                                 canMoveDown = !isFiltering && orderIndex in 0 until activeOrderIds.lastIndex,
-                                onClick = { onOpenSpace(space.id) },
+                                onClick = { openSpaceWithLockCheck(space) },
                                 onEdit = { viewModel.openEditSpaceDialog(space) },
                                 onEditReminderDefaults = { reminderDefaultsTarget = space },
                                 onTogglePin = { viewModel.togglePinSpace(space.id) },
@@ -463,7 +560,7 @@ fun SpacesScreen(
                                     space = space,
                                     canMoveUp = false,
                                     canMoveDown = false,
-                                    onClick = { onOpenSpace(space.id) },
+                                    onClick = { openSpaceWithLockCheck(space) },
                                     onEdit = { viewModel.openEditSpaceDialog(space) },
                                     onEditReminderDefaults = { reminderDefaultsTarget = space },
                                     onTogglePin = { viewModel.togglePinSpace(space.id) },
@@ -494,6 +591,7 @@ fun SpacesScreen(
             onDescriptionChange = viewModel::updateEditorDescription,
             onIconSelect = viewModel::updateEditorIcon,
             onColorSelect = viewModel::updateEditorColor,
+            onBiometricLockChange = viewModel::updateEditorBiometricLock,
             onReminderDefaultChange = viewModel::updateEditorReminderDefault,
             onDismiss = viewModel::dismissSpaceEditor,
             onSave = viewModel::saveSpaceEditor
@@ -522,9 +620,9 @@ fun SpacesScreen(
                     tint = MaterialTheme.colorScheme.error
                 )
             },
-            title = { Text("Delete \"${spaceToDelete.name}\"?") },
+            title = { Text(stringResource(R.string.spaces_delete_title, spaceToDelete.name)) },
             text = {
-                Text("Items inside this space will be moved safely to Inbox. This space cannot be restored.")
+                Text(stringResource(R.string.spaces_delete_message))
             },
             confirmButton = {
                 Button(

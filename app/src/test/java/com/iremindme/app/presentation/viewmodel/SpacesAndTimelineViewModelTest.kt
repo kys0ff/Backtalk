@@ -102,6 +102,7 @@ class SpacesAndTimelineViewModelTest {
             every { isPlaying } returns MutableStateFlow(false)
             every { currentPath } returns MutableStateFlow(null)
             every { progress } returns MutableStateFlow(0f)
+            every { playbackSpeed } returns MutableStateFlow(1.0f)
         }
 
         spaceRepository = SpaceRepositoryImpl(

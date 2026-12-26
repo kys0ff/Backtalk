@@ -10,32 +10,25 @@ import com.iremindme.app.data.local.dao.BackupManifestDao
 import com.iremindme.app.data.local.dao.DraftDao
 import com.iremindme.app.data.local.dao.InformationItemDao
 import com.iremindme.app.data.local.dao.ItemTagDao
-import com.iremindme.app.data.local.dao.MessagesDao
 import com.iremindme.app.data.local.dao.NoteContentDao
 import com.iremindme.app.data.local.dao.ReminderPolicyDao
 import com.iremindme.app.data.local.dao.ReviewEventDao
-import com.iremindme.app.data.local.dao.ScheduledMessagesDao
 import com.iremindme.app.data.local.dao.SpaceDao
 import com.iremindme.app.data.local.dao.SyncStateDao
 import com.iremindme.app.data.local.dao.TagDao
+import com.iremindme.app.data.local.attachments.AttachmentEncryptionCoordinator
+import com.iremindme.app.data.local.attachments.AttachmentEncryptionStore
+import com.iremindme.app.data.local.attachments.AttachmentFileStore
+import com.iremindme.app.data.local.database.DatabaseEncryptionCoordinator
+import com.iremindme.app.data.local.database.DatabaseKeyStore
 import com.iremindme.app.data.local.database.MessagesDatabase
-import com.iremindme.app.data.local.migrations.MIGRATION_1_2
-import com.iremindme.app.data.local.migrations.MIGRATION_2_3
-import com.iremindme.app.data.local.migrations.MIGRATION_3_4
-import com.iremindme.app.data.local.migrations.MIGRATION_4_5
-import com.iremindme.app.data.local.migrations.MIGRATION_5_6
-import com.iremindme.app.data.local.migrations.MIGRATION_6_7
-import com.iremindme.app.data.local.migrations.MIGRATION_7_8
-import com.iremindme.app.data.local.migrations.MIGRATION_8_9
-import com.iremindme.app.data.local.migrations.MIGRATION_9_10
-import com.iremindme.app.data.local.migrations.MIGRATION_10_11
+import com.iremindme.app.data.local.migrations.MessagesDatabaseMigrations
 import com.iremindme.app.data.repository.AttachmentStorageRepositoryImpl
 import com.iremindme.app.data.repository.BackupRepositoryImpl
 import com.iremindme.app.data.repository.ChangelogRepositoryImpl
 import com.iremindme.app.data.repository.DraftRepositoryImpl
 import com.iremindme.app.data.repository.InformationItemRepositoryImpl
 import com.iremindme.app.data.repository.MediaRepositoryImpl
-import com.iremindme.app.data.repository.MessagesRepositoryImpl
 import com.iremindme.app.data.repository.SpaceRepositoryImpl
 import com.iremindme.app.data.share.ShareIntentParser
 import com.iremindme.app.domain.repository.AttachmentStorageRepository
@@ -44,46 +37,38 @@ import com.iremindme.app.domain.repository.ChangelogRepository
 import com.iremindme.app.domain.repository.DraftRepository
 import com.iremindme.app.domain.repository.InformationItemRepository
 import com.iremindme.app.domain.repository.MediaRepository
-import com.iremindme.app.domain.repository.MessagesRepository
 import com.iremindme.app.domain.repository.SpaceRepository
-import com.iremindme.app.domain.use_case.CancelScheduledMessage
 import com.iremindme.app.domain.use_case.CaptureUseCases
 import com.iremindme.app.domain.use_case.CheckAppUpdate
-import com.iremindme.app.domain.use_case.CopyMessagesByIds
-import com.iremindme.app.domain.use_case.DeleteMessageById
 import com.iremindme.app.domain.use_case.ExportBackup
-import com.iremindme.app.domain.use_case.GetAllMessages
-import com.iremindme.app.domain.use_case.GetAllScheduledMessages
-import com.iremindme.app.domain.use_case.GetMessageById
 import com.iremindme.app.domain.use_case.ImportBackup
-import com.iremindme.app.domain.use_case.InsertMessage
 import com.iremindme.app.domain.use_case.OrganizationUseCases
-import com.iremindme.app.domain.use_case.RemoveImageFromMessage
-import com.iremindme.app.domain.use_case.RemoveImagesFromMessage
-import com.iremindme.app.domain.use_case.ScheduleMessageUseCase
 import com.iremindme.app.domain.use_case.SpaceUseCases
-import com.iremindme.app.domain.use_case.TogglePinMessage
 import com.iremindme.app.domain.use_case.WipeAppData
 import com.iremindme.app.domain.use_case_bundle.BackupUseCases
-import com.iremindme.app.domain.use_case_bundle.MessagesUseCases
 import com.iremindme.app.presentation.viewmodel.ChangelogViewModel
+import com.iremindme.app.presentation.viewmodel.GoogleSyncViewModel
 import com.iremindme.app.presentation.viewmodel.InputBarViewModel
 import com.iremindme.app.presentation.viewmodel.LibraryViewModel
 import com.iremindme.app.presentation.viewmodel.MainViewModel
 import com.iremindme.app.presentation.viewmodel.MediaPickerViewModel
-import com.iremindme.app.presentation.viewmodel.MessagesViewModel
+import com.iremindme.app.presentation.viewmodel.MessagesHubViewModel
 import com.iremindme.app.presentation.viewmodel.NoteEditorViewModel
 import com.iremindme.app.presentation.viewmodel.OnboardingViewModel
-import com.iremindme.app.presentation.viewmodel.RemindersViewModel
+import com.iremindme.app.presentation.viewmodel.PastItemsViewModel
+import com.iremindme.app.presentation.viewmodel.PaymentsViewModel
 import com.iremindme.app.presentation.viewmodel.ReviewViewModel
 import com.iremindme.app.presentation.viewmodel.SettingsViewModel
 import com.iremindme.app.presentation.viewmodel.ShareCaptureViewModel
-import com.iremindme.app.presentation.viewmodel.SharedMediaViewModel
 import com.iremindme.app.presentation.viewmodel.SpaceTimelineViewModel
 import com.iremindme.app.presentation.viewmodel.SpacesViewModel
 import com.iremindme.app.presentation.viewmodel.StatisticsViewModel
 import com.iremindme.app.util.AudioPlayer
 import com.iremindme.app.util.DateFormatter
+import com.iremindme.app.App
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
@@ -113,32 +98,37 @@ val appModule = module {
  * Handles Room database creation, seeding, and migration configurations.
  */
 private fun Module.databaseModule() {
+    single { AttachmentFileStore(androidContext()) }
+    single<AttachmentEncryptionStore> { get<AttachmentFileStore>() }
+    single { AttachmentEncryptionCoordinator(androidContext(), get()) }
+
+    single {
+        (androidApplication() as App).databaseEncryptionCoordinator
+    }
+
     single {
         @Suppress("SpellCheckingInspection")
+        val databaseKey = runBlocking(Dispatchers.IO) {
+            get<DatabaseEncryptionCoordinator>().awaitReady()
+        }
+        val passphrase = DatabaseKeyStore(androidContext()).sqlCipherPassphrase(databaseKey)
+        databaseKey.fill(0)
+
         Room.databaseBuilder(
             androidContext(),
             MessagesDatabase::class.java,
-            "msgs_db"
+            MessagesDatabase.DATABASE_NAME
         )
+            .openHelperFactory(SupportOpenHelperFactory(passphrase))
             .addMigrations(
-                MIGRATION_1_2,
-                MIGRATION_2_3,
-                MIGRATION_3_4,
-                MIGRATION_4_5,
-                MIGRATION_5_6,
-                MIGRATION_6_7,
-                MIGRATION_7_8,
-                MIGRATION_8_9,
-                MIGRATION_9_10,
-                MIGRATION_10_11
+                *MessagesDatabaseMigrations.all
             )
             .addCallback(MessagesDatabase.seedCallback())
             .build()
     }
 
-    single<MessagesDao> { get<MessagesDatabase>().messagesDao() }
-    single<ScheduledMessagesDao> { get<MessagesDatabase>().scheduledMessagesDao() }
     single<SpaceDao> { get<MessagesDatabase>().spaceDao() }
+    single<com.iremindme.app.data.local.dao.SpacePolicyDao> { get<MessagesDatabase>().spacePolicyDao() }
     single<InformationItemDao> { get<MessagesDatabase>().informationItemDao() }
     single<NoteContentDao> { get<MessagesDatabase>().noteContentDao() }
     single<AttachmentDao> { get<MessagesDatabase>().attachmentDao() }
@@ -150,15 +140,16 @@ private fun Module.databaseModule() {
     single<BackupManifestDao> { get<MessagesDatabase>().backupManifestDao() }
     single<SyncStateDao> { get<MessagesDatabase>().syncStateDao() }
     single<com.iremindme.app.data.local.dao.CapturedMessageDao> { get<MessagesDatabase>().capturedMessageDao() }
+    single<com.iremindme.app.data.local.dao.MessageRuleDao> { get<MessagesDatabase>().messageRuleDao() }
+    single<com.iremindme.app.data.local.dao.CommandRouteDao> { get<MessagesDatabase>().commandRouteDao() }
+    single<com.iremindme.app.data.local.dao.RecurringPaymentDao> { get<MessagesDatabase>().recurringPaymentDao() }
+    single<com.iremindme.app.data.local.dao.GoogleSyncDao> { get<MessagesDatabase>().googleSyncDao() }
 }
 
 /**
- * Configures repository dependencies.
- *
- * Provides the [MessagesRepository] implementation used by the domain layer.
+ * Configures repository dependencies for the vault domain layer.
  */
 private fun Module.repositoryModule() {
-    single<MessagesRepository> { MessagesRepositoryImpl(get(), get()) }
     single<BackupRepository> { BackupRepositoryImpl(get()) }
     single<ChangelogRepository> { ChangelogRepositoryImpl(androidContext()) }
     single<MediaRepository> { MediaRepositoryImpl(androidContext()) }
@@ -174,29 +165,13 @@ private fun Module.repositoryModule() {
 }
 
 /**
- * Configures use case dependencies.
- *
- * Provides individual business logic use cases and a [MessagesUseCases]
- * wrapper class for simplified injection into ViewModels.
+ * Configures use case dependencies for the vault domain layer.
  */
 private fun Module.useCaseModule() {
-    single { GetAllMessages(get()) }
-    single { GetMessageById(get()) }
-    single { InsertMessage(get()) }
-    single { DeleteMessageById(get()) }
-    single { CopyMessagesByIds(get(), get()) }
-    single { ScheduleMessageUseCase(get(), get()) }
-    single { TogglePinMessage(get()) }
-    single { RemoveImageFromMessage(get()) }
-    single { RemoveImagesFromMessage(get()) }
-    single { GetAllScheduledMessages(get()) }
-    single { CancelScheduledMessage(get(), get()) }
     single { CheckAppUpdate() }
     single {
         WipeAppData(
             context = androidContext(),
-            messagesDao = get(),
-            scheduledMessagesDao = get(),
             alarmScheduler = get(),
             preferences = get(),
             database = get(),
@@ -206,21 +181,36 @@ private fun Module.useCaseModule() {
     single { SpaceUseCases(get()) }
     single { CaptureUseCases(get(), get(), get()) }
     single { OrganizationUseCases(get()) }
-    single { ExportBackup(get(), get(), get()) }
-    single { ImportBackup(get(), get(), get(), get()) }
     single {
-        MessagesUseCases(
-            getAllMessages = get(),
-            getMessageById = get(),
-            insertMessage = get(),
-            deleteMessageById = get(),
-            copyMessagesByIds = get(),
-            scheduleMessage = get(),
-            getAllScheduledMessages = get(),
-            cancelScheduledMessage = get(),
-            togglePinMessage = get(),
-            removeImageFromMessage = get(),
-            removeImagesFromMessage = get()
+        ExportBackup(
+            spaceDao = get(),
+            informationItemDao = get(),
+            tagDao = get(),
+            itemTagDao = get(),
+            reminderPolicyDao = get(),
+            reviewEventDao = get(),
+            capturedMessageDao = get(),
+            preferences = get(),
+            backupRepository = get(),
+            attachmentStorageRepository = get()
+        )
+    }
+    single {
+        ImportBackup(
+            context = androidContext(),
+            database = get(),
+            spaceDao = get(),
+            informationItemDao = get(),
+            noteContentDao = get(),
+            attachmentDao = get(),
+            tagDao = get(),
+            itemTagDao = get(),
+            reminderPolicyDao = get(),
+            reviewEventDao = get(),
+            capturedMessageDao = get(),
+            preferences = get(),
+            backupRepository = get(),
+            attachmentStorageRepository = get()
         )
     }
     single {
@@ -240,20 +230,31 @@ private fun Module.useCaseModule() {
  */
 private fun Module.viewModelModule() {
     viewModel { MainViewModel(get(), get(), get()) }
-    viewModel { MessagesViewModel(get(), get(), androidApplication()) }
     viewModel { SettingsViewModel(androidApplication(), get(), get(), get()) }
     viewModel { OnboardingViewModel(androidApplication(), get(), get()) }
-    viewModel { StatisticsViewModel(get(), androidApplication()) }
-    viewModel { RemindersViewModel(get()) }
-    viewModel { ReviewViewModel(get(), get(), get()) }
+    viewModel { StatisticsViewModel(get(), get(), androidApplication()) }
+    viewModel { ReviewViewModel(get(), get(), get(), spacePolicyDao = get(), informationItemDao = get()) }
     viewModel { ChangelogViewModel(get()) }
-    viewModel { SharedMediaViewModel(get(), get()) }
     viewModel { MediaPickerViewModel(get(), get()) }
     viewModel { SpacesViewModel(androidApplication(), get(), get(), get()) }
-    viewModel { LibraryViewModel(get(), get()) }
+    viewModel { LibraryViewModel(get(), get(), capturedMessageDao = get()) }
     viewModel { SpaceTimelineViewModel(it.get(), androidApplication(), get(), get(), get(), get()) }
     viewModel { NoteEditorViewModel(it.get(), get(), get()) }
     viewModel { ShareCaptureViewModel(get(), get()) }
+    viewModel {
+        MessagesHubViewModel(
+            application = androidApplication(),
+            capturedMessageDao = get(),
+            captureUseCases = get(),
+            alarmScheduler = get(),
+            messageRuleDao = get(),
+            commandRouteDao = get(),
+            informationItemDao = get()
+        )
+    }
+    viewModel { PaymentsViewModel(get(), informationItemDao = get(), reminderPolicyDao = get()) }
+    viewModel { PastItemsViewModel(get()) }
+    viewModel { GoogleSyncViewModel(get(), get()) }
     viewModel {
         InputBarViewModel(
             application = androidApplication(),
@@ -278,7 +279,7 @@ private fun Module.viewModelModule() {
  */
 private fun Module.systemModule() {
     singleOf(::CaptionWordsRegistry)
-    single { AudioPlayer() }
+    single { AudioPlayer(androidContext()) }
     single { AppPreferences(get()) }
     single { DateFormatter(get(), get()) }
     single { AppLockManager(androidContext(), get()) }

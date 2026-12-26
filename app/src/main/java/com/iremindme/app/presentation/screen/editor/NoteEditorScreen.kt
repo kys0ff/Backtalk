@@ -84,6 +84,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import com.iremindme.app.R
 import com.iremindme.app.common.lock.LocalDateFormatter
 import com.iremindme.app.domain.model.AttachmentImportState
@@ -972,6 +974,7 @@ private fun EditorAttachmentStrip(
     onInsertInline: (AttachmentModel) -> Unit,
     onRemove: (String) -> Unit
 ) {
+    val context = LocalContext.current
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(vertical = 4.dp)
@@ -994,7 +997,17 @@ private fun EditorAttachmentStrip(
                 ) {
                     if (attachment.kind == AttachmentKind.IMAGE) {
                         AsyncImage(
-                            model = File(attachment.localPath),
+                            model = runCatching {
+                                ImageRequest.Builder(context)
+                                    .data(
+                                        com.iremindme.app.util.AttachmentContentUris.forPath(
+                                            context,
+                                            attachment.localPath
+                                        )
+                                    )
+                                    .diskCachePolicy(CachePolicy.DISABLED)
+                                    .build()
+                            }.getOrNull(),
                             contentDescription = attachment.displayName ?: "Image",
                             modifier = Modifier
                                 .size(44.dp)

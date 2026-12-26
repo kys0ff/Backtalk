@@ -28,7 +28,8 @@ import kotlinx.serialization.Serializable
     indices = [
         Index(value = ["itemId"]),
         Index(value = ["policyId"]),
-        Index(value = ["occurredAt"])
+        Index(value = ["occurredAt"]),
+        Index(value = ["idempotencyKey"], unique = true)
     ]
 )
 data class ReviewEventEntity(
@@ -41,5 +42,6 @@ data class ReviewEventEntity(
     val newPriority: String? = null,
     val scheduledForAt: Long? = null,
     val occurredAt: Long,
-    val note: String? = null
+    val note: String? = null,
+    val idempotencyKey: String? = null
 )

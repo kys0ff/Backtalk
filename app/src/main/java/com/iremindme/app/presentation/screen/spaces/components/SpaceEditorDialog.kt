@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -52,6 +53,7 @@ import com.iremindme.app.R
 import com.iremindme.app.domain.model.SpaceReminderDefault
 import com.iremindme.app.domain.model.SpaceReminderFrequency
 import com.iremindme.app.presentation.state.spaces.SpaceEditorDialogState
+import com.iremindme.app.presentation.theme.LocalAppHaptics
 import com.iremindme.app.presentation.theme.Spacing
 import java.util.Locale
 
@@ -63,11 +65,13 @@ fun SpaceEditorDialog(
     onDescriptionChange: (String) -> Unit,
     onIconSelect: (String) -> Unit,
     onColorSelect: (String) -> Unit,
+    onBiometricLockChange: (Boolean) -> Unit = {},
     onReminderDefaultChange: (SpaceReminderDefault) -> Unit,
     onDismiss: () -> Unit,
     onSave: () -> Unit
 ) {
     val isEditing = state.editingSpaceId != null
+    val haptics = LocalAppHaptics.current
     var showTimePicker by remember { mutableStateOf(false) }
 
     AlertDialog(
@@ -88,7 +92,7 @@ fun SpaceEditorDialog(
                 OutlinedTextField(
                     value = state.name,
                     onValueChange = onNameChange,
-                    label = { Text("Name") },
+                    label = { Text(stringResource(R.string.space_editor_name_label)) },
                     singleLine = true,
                     isError = state.nameError != null,
                     supportingText = state.nameError?.let { error -> { Text(error) } },
@@ -98,7 +102,7 @@ fun SpaceEditorDialog(
                 OutlinedTextField(
                     value = state.description,
                     onValueChange = onDescriptionChange,
-                    label = { Text("Description (optional)") },
+                    label = { Text(stringResource(R.string.space_editor_description_label)) },
                     maxLines = 2,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -178,6 +182,55 @@ fun SpaceEditorDialog(
                     onReminderDefaultChange = onReminderDefaultChange,
                     onPickTimeClick = { showTimePicker = true }
                 )
+
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                haptics.performToggle()
+                                onBiometricLockChange(!state.isBiometricLocked)
+                            }
+                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.round_lock_24),
+                            contentDescription = null,
+                            tint = if (state.isBiometricLocked) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Biometric lock",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Require unlock to open this space",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = state.isBiometricLocked,
+                            onCheckedChange = { enabled ->
+                                haptics.performToggle()
+                                onBiometricLockChange(enabled)
+                            }
+                        )
+                    }
+                }
             }
         },
         confirmButton = {
@@ -237,7 +290,7 @@ fun SpaceReminderDefaultsDialog(
         },
         confirmButton = {
             Button(onClick = { onSave(draft) }) {
-                Text("Apply")
+                Text(stringResource(R.string.space_editor_apply))
             }
         },
         dismissButton = {
@@ -345,7 +398,7 @@ private fun ReminderDefaultSection(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(Spacing.sm))
-                Text("Preferred time: $formattedTime")
+                Text(stringResource(R.string.space_editor_preferred_time, formattedTime))
             }
         }
     }

@@ -37,6 +37,7 @@ object LibraryProvider {
         LibraryInfo("Navigation Compose", "2.9.8", "Apache License 2.0"),
         LibraryInfo("Robolectric", "4.17", "MIT License"),
         LibraryInfo("Room", "2.8.4", "Apache License 2.0"),
+        LibraryInfo("SQLCipher for Android", "4.22.0", "BSD 3-Clause License"),
         LibraryInfo("Splashscreen", "1.2.0", "Apache License 2.0"),
         LibraryInfo("WorkManager", "2.11.2", "Apache License 2.0"),
         LibraryInfo("Backtalk (Core Upstream Origin)", "MIT Baseline", "MIT License — © 2026 kys0ff")

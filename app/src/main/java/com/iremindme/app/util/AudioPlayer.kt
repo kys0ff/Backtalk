@@ -1,6 +1,8 @@
 package com.iremindme.app.util
 
+import android.content.Context
 import android.media.MediaPlayer
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -9,12 +11,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.io.File
 
 /**
  * Utility class for playing audio files.
  */
-class AudioPlayer {
+class AudioPlayer(private val context: Context? = null) {
 
     private var player: MediaPlayer? = null
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -36,7 +37,12 @@ class AudioPlayer {
         stop()
         val mediaPlayer = MediaPlayer()
         try {
-            mediaPlayer.setDataSource(file.absolutePath)
+            val appContext = context
+            if (appContext == null) {
+                mediaPlayer.setDataSource(file.absolutePath)
+            } else {
+                mediaPlayer.setDataSource(appContext, AttachmentContentUris.forFile(appContext, file))
+            }
             mediaPlayer.prepare()
         } catch (e: Exception) {
             // A truncated or unreadable voice note must not crash the tap handler, and the
@@ -113,23 +119,31 @@ class AudioPlayer {
 
     fun stop() {
         stopProgressUpdate()
-        player?.stop()
-        player?.release()
+        val mp = player
         player = null
+        if (mp != null) {
+            runCatching { mp.stop() }
+            runCatching { mp.release() }
+        }
         _isPlaying.value = false
         _progress.value = 0f
         _currentPath.value = null
     }
-    
+
     fun pause() {
-        player?.pause()
+        runCatching { player?.pause() }
         _isPlaying.value = false
         stopProgressUpdate()
     }
-    
+
     fun resume() {
-        player?.start()
-        _isPlaying.value = true
-        startProgressUpdate()
+        player?.let { mp ->
+            runCatching {
+                mp.start()
+                applyPlaybackSpeed(_playbackSpeed.value)
+                _isPlaying.value = true
+                startProgressUpdate()
+            }
+        }
     }
 }

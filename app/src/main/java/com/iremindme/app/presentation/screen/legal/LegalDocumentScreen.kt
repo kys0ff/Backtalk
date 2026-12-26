@@ -123,7 +123,7 @@ fun LegalDocumentScreen(
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "dheeraz",
+                        text = "Dheeraz",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

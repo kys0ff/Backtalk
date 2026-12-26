@@ -15,9 +15,13 @@ val LocalBiometricManager = staticCompositionLocalOf<BiometricPromptManager> {
     error("BiometricPromptManager not provided. Did you use setBiometricContent?")
 }
 
+val LocalBiometricManagerOrNull = staticCompositionLocalOf<BiometricPromptManager?> { null }
+
 val LocalAppLockManager = staticCompositionLocalOf<AppLockManager> {
     error("AppLockManager not provided. Did you use setBiometricContent?")
 }
+
+val LocalAppLockManagerOrNull = staticCompositionLocalOf<AppLockManager?> { null }
 
 val LocalDateFormatter = staticCompositionLocalOf<DateFormatter> {
     error("DateFormatter not provided. Did you use setBiometricContent?")
@@ -50,7 +54,9 @@ fun FragmentActivity.setBiometricContent(
 
         CompositionLocalProvider(
             LocalBiometricManager provides biometricManager,
+            LocalBiometricManagerOrNull provides biometricManager,
             LocalAppLockManager provides appLockManager,
+            LocalAppLockManagerOrNull provides appLockManager,
             LocalDateFormatter provides dateFormatter
         ) {
             content()

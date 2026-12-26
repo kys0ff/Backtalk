@@ -34,18 +34,12 @@ import com.iremindme.app.common.lock.LocalAppLockManager
 import com.iremindme.app.common.lock.LocalDateFormatter
 import com.iremindme.app.common.pref.AppPreferences
 import com.iremindme.app.data.util.LibraryProvider
-import com.iremindme.app.domain.repository.MessagesRepository
-import com.iremindme.app.domain.use_case.GetAllMessages
-import com.iremindme.app.domain.use_case_bundle.MessagesUseCases
 import com.iremindme.app.presentation.components.status_scaffold.GlobalStatusHost
 import com.iremindme.app.presentation.screen.library.LibraryScreen
 import com.iremindme.app.presentation.screen.preferences.components.SettingsScreenContent
-import com.iremindme.app.presentation.screen.reminders.RemindersScreen
 import com.iremindme.app.presentation.screen.review.ReviewScreen
 import com.iremindme.app.presentation.state.preferences.SettingsUiState
 import com.iremindme.app.presentation.theme.IRemindMeTheme
-import com.iremindme.app.presentation.viewmodel.RemindersViewModel
-import com.iremindme.app.presentation.viewmodel.SharedMediaViewModel
 import com.iremindme.app.presentation.viewmodel.StatisticsViewModel
 import com.iremindme.app.util.AudioPlayer
 import com.iremindme.app.util.DateFormatter
@@ -168,9 +162,7 @@ class NavigationAcceptanceTest {
     }
 
     @Test
-    fun `ReviewScreen hides back arrow as primary tab and RemindersScreen toggles it via showBackButton`() {
-        val useCases = mockk<MessagesUseCases>(relaxed = true)
-        every { useCases.getAllScheduledMessages() } returns flowOf(emptyList())
+    fun `ReviewScreen hides back arrow as primary tab`() {
         val itemRepository = mockk<com.iremindme.app.domain.repository.InformationItemRepository>(relaxed = true)
         every { itemRepository.observeAllItemsWithDetails() } returns flowOf(emptyList())
         val reminderPolicyDao = mockk<com.iremindme.app.data.local.dao.ReminderPolicyDao>(relaxed = true)
@@ -182,7 +174,6 @@ class NavigationAcceptanceTest {
         startKoin {
             modules(
                 module {
-                    viewModel { RemindersViewModel(useCases) }
                     viewModel {
                         com.iremindme.app.presentation.viewmodel.ReviewViewModel(
                             itemRepository,
@@ -206,31 +197,6 @@ class NavigationAcceptanceTest {
 
         composeRule.onNodeWithText(context.getString(R.string.nav_review)).assertIsDisplayed()
         composeRule.onNodeWithContentDescription(backDesc).assertDoesNotExist()
-    }
-
-    @Test
-    fun `RemindersScreen shows back arrow and invokes callback only when showBackButton is true`() {
-        val useCases = mockk<MessagesUseCases>(relaxed = true)
-        every { useCases.getAllScheduledMessages() } returns flowOf(emptyList())
-        val viewModel = RemindersViewModel(useCases)
-        val dateFormatter = DateFormatter(context, AppPreferences(context))
-        var backClicks = 0
-
-        composeRule.setContent {
-            IRemindMeTheme(darkTheme = false, dynamicColor = false) {
-                CompositionLocalProvider(LocalDateFormatter provides dateFormatter) {
-                    RemindersScreen(
-                        showBackButton = true,
-                        onNavigateBack = { backClicks++ },
-                        viewModel = viewModel
-                    )
-                }
-            }
-        }
-
-        val backDesc = context.getString(R.string.common_back)
-        composeRule.onNodeWithContentDescription(backDesc).assertIsDisplayed().performClick()
-        assertEquals(1, backClicks)
     }
 
     @Test

@@ -129,6 +129,10 @@ class ReviewViewModelTest {
             vm.batchMarkDueReviewed()
             coVerify(exactly = 1) { reminderPolicyDao.recordReviewAndUpdatePolicy(any(), match { it.itemId == "item_overdue" && it.reviewCount == 1 }) }
             verify(exactly = 1) { alarmScheduler.cancelItemReminder("item_overdue") }
+
+            vm.undoLastDecision()
+            coVerify(exactly = 1) { reminderPolicyDao.upsertPolicies(listOf(overduePolicy)) }
+            verify(exactly = 1) { alarmScheduler.scheduleItemReminder("item_overdue", overduePolicy.nextTriggerAt!!) }
         } finally {
             vm.viewModelScope.cancel()
         }

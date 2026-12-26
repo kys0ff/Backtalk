@@ -1,8 +1,10 @@
 package com.iremindme.app.data.local.entity
 
+import androidx.annotation.Keep
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 
 object CapturedMessageSource {
     const val WHATSAPP = "WHATSAPP"
@@ -15,6 +17,8 @@ object CapturedMessageSource {
  * Local consent-based record of a captured WhatsApp/SMS notification, imported WhatsApp
  * chat transcript line, or optional READ_SMS inbox message.
  */
+@Keep
+@Serializable
 @Entity(
     tableName = "captured_messages",
     indices = [
@@ -33,5 +37,9 @@ data class CapturedMessageEntity(
     val isSavedToVault: Boolean = false,
     val savedItemId: String? = null,
     val reminderItemId: String? = null,
-    val rawPackage: String? = null
+    val rawPackage: String? = null,
+    val isStarred: Boolean = false,
+    val matchedRuleId: String? = null,
+    val matchReason: String? = null,
+    val commandTier: String? = null
 )

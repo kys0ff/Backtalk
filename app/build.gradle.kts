@@ -187,6 +187,8 @@ dependencies {
     implementation(libs.koin.androidx.compose)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
+    implementation(libs.sqlcipher.android)
+    implementation(libs.androidx.sqlite)
     ksp(libs.room.compiler)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.core.splashscreen)

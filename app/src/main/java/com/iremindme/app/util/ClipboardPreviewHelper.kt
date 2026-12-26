@@ -36,5 +36,5 @@ object ClipboardPreviewHelper {
         MessageDigest.getInstance("SHA-256")
             .digest(value.toByteArray(Charsets.UTF_8))
             .take(8)
-            .joinToString("") { "%02x".format(it) }
+            .joinToString("") { String.format(java.util.Locale.ROOT, "%02x", it) }
 }

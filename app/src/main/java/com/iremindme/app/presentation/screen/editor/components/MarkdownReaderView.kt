@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
@@ -37,12 +38,14 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import com.iremindme.app.R
 import com.iremindme.app.domain.model.AttachmentKind
 import com.iremindme.app.domain.model.AttachmentModel
 import com.iremindme.app.presentation.screen.messages.components.SmartText
 import com.iremindme.app.presentation.screen.messages.components.VoiceMessageBubbleContent
-import java.io.File
+import com.iremindme.app.util.AttachmentContentUris
 import java.util.Locale
 import kotlinx.collections.immutable.toPersistentList
 
@@ -359,6 +362,7 @@ private fun ReaderAttachmentCard(
     onToggleAudio: (String) -> Unit,
     onOpenAttachment: (AttachmentModel) -> Unit
 ) {
+    val context = LocalContext.current
     when (attachment.kind) {
         AttachmentKind.IMAGE -> {
             Surface(
@@ -372,7 +376,12 @@ private fun ReaderAttachmentCard(
             ) {
                 Column {
                     AsyncImage(
-                        model = File(attachment.localPath),
+                        model = runCatching {
+                            ImageRequest.Builder(context)
+                                .data(AttachmentContentUris.forPath(context, attachment.localPath))
+                                .diskCachePolicy(CachePolicy.DISABLED)
+                                .build()
+                        }.getOrNull(),
                         contentDescription = attachment.displayName ?: "Image attachment",
                         modifier = Modifier
                             .fillMaxWidth()

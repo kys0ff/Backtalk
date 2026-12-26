@@ -105,6 +105,12 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <provider
+            android:name=".util.AttachmentContentProvider"
+            android:authorities="${applicationId}.attachments"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <receiver
             android:name=".common.manager.AlarmReceiver"
             android:enabled="true"

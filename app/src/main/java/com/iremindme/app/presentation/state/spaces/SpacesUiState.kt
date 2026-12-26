@@ -17,6 +17,7 @@ data class SpaceEditorDialogState(
     val description: String = "",
     val icon: String = "folder",
     val colorToken: String = "primary",
+    val isBiometricLocked: Boolean = false,
     val reminderDefault: SpaceReminderDefault = SpaceReminderDefault(),
     val nameError: String? = null,
     val isSaving: Boolean = false

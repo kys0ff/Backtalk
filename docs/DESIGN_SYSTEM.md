@@ -8,5 +8,7 @@ iRemindMe uses **Material 3 Expressive** (`androidx.compose.material3:material3:
 3. **Shapes (`Shape.kt`)**: Standard `Shapes` (`extraSmall 4dp` to `extraLarge 28dp`) plus `expressiveGroupShape(index, count)` for asymmetric grouped card lists.
 4. **Motion & Haptics (`Spacing.kt`, `Haptics.kt`, `Theme.kt`)**: `MotionScheme.expressive()` paired with `MotionTokens` and `AppHaptics`, collapsing motion cleanly when `LocalReducedMotion.current` is true.
 5. **Adaptive Navigation (`AppNavHost.kt`)**: `NavigationSuiteScaffold` switching automatically between bottom `NavigationBar`, `NavigationRail`, and `NavigationDrawer`.
+6. **Permission & Source Transparency**: Message-source actions pair the permission or import control with a concise explanation of what is captured, when it happens, and whether it is user-triggered. Keep these explanations visible independently of empty states and localized with the rest of the screen.
+7. **Actionable Counts**: Show counts alongside message filters and unsaved-thread status so users can choose the next action before drilling into a conversation. Derive counts from the active source/search result set and keep labels localized.
 
 See also: [DESIGN_TOKENS.md](DESIGN_TOKENS.md), [COMPONENT_LIBRARY.md](COMPONENT_LIBRARY.md), [MOTION_SYSTEM.md](MOTION_SYSTEM.md), [ACCESSIBILITY.md](ACCESSIBILITY.md), and [UI_MIGRATION_CHECKLIST.md](UI_MIGRATION_CHECKLIST.md).

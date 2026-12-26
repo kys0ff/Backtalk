@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import androidx.core.content.edit
 import androidx.lifecycle.viewModelScope
+import androidx.room.Room
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.WorkManager
@@ -20,33 +22,27 @@ import com.iremindme.app.data.local.dao.BackupManifestDao
 import com.iremindme.app.data.local.dao.DraftDao
 import com.iremindme.app.data.local.dao.InformationItemDao
 import com.iremindme.app.data.local.dao.ItemTagDao
-import com.iremindme.app.data.local.dao.MessagesDao
 import com.iremindme.app.data.local.dao.NoteContentDao
 import com.iremindme.app.data.local.dao.ReminderPolicyDao
 import com.iremindme.app.data.local.dao.ReviewEventDao
-import com.iremindme.app.data.local.dao.ScheduledMessagesDao
 import com.iremindme.app.data.local.dao.SpaceDao
 import com.iremindme.app.data.local.dao.SyncStateDao
 import com.iremindme.app.data.local.dao.TagDao
 import com.iremindme.app.data.local.database.MessagesDatabase
+import com.iremindme.app.data.local.migrations.MessagesDatabaseMigrations
 import com.iremindme.app.di.appModule
 import com.iremindme.app.domain.repository.BackupRepository
 import com.iremindme.app.domain.repository.ChangelogRepository
 import com.iremindme.app.domain.repository.MediaRepository
-import com.iremindme.app.domain.repository.MessagesRepository
 import com.iremindme.app.domain.use_case.CheckAppUpdate
 import com.iremindme.app.domain.use_case.WipeAppData
 import com.iremindme.app.domain.use_case_bundle.BackupUseCases
-import com.iremindme.app.domain.use_case_bundle.MessagesUseCases
 import com.iremindme.app.presentation.viewmodel.ChangelogViewModel
 import com.iremindme.app.presentation.viewmodel.InputBarViewModel
 import com.iremindme.app.presentation.viewmodel.MainViewModel
 import com.iremindme.app.presentation.viewmodel.MediaPickerViewModel
-import com.iremindme.app.presentation.viewmodel.MessagesViewModel
 import com.iremindme.app.presentation.viewmodel.OnboardingViewModel
-import com.iremindme.app.presentation.viewmodel.RemindersViewModel
 import com.iremindme.app.presentation.viewmodel.SettingsViewModel
-import com.iremindme.app.presentation.viewmodel.SharedMediaViewModel
 import com.iremindme.app.presentation.viewmodel.StatisticsViewModel
 import com.iremindme.app.util.AudioPlayer
 import com.iremindme.app.util.DateFormatter
@@ -70,6 +66,7 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.core.parameter.parametersOf
+import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.Locale
@@ -194,9 +191,24 @@ class Phase1RegressionTest {
 
     @Test
     fun `Koin appModule resolves all Phase 1 singletons, DAOs, repositories, use cases, and ViewModels`() {
+        val testDatabaseModule = module {
+            single<MessagesDatabase> {
+                Room.databaseBuilder(
+                    context,
+                    MessagesDatabase::class.java,
+                    TEST_DATABASE_NAME
+                )
+                    .openHelperFactory(FrameworkSQLiteOpenHelperFactory())
+                    .addMigrations(*MessagesDatabaseMigrations.all)
+                    .addCallback(MessagesDatabase.seedCallback())
+                    .allowMainThreadQueries()
+                    .build()
+            }
+        }
         val koinApp = startKoin {
+            allowOverride(true)
             androidContext(context)
-            modules(appModule)
+            modules(appModule, testDatabaseModule)
         }
         val koin = koinApp.koin
         var database: MessagesDatabase? = null
@@ -206,9 +218,7 @@ class Phase1RegressionTest {
             database = koin.get<MessagesDatabase>()
             assertNotNull(database)
 
-            // All 13 DAOs
-            assertNotNull(koin.get<MessagesDao>())
-            assertNotNull(koin.get<ScheduledMessagesDao>())
+            // Active vault DAOs
             assertNotNull(koin.get<SpaceDao>())
             assertNotNull(koin.get<InformationItemDao>())
             assertNotNull(koin.get<NoteContentDao>())
@@ -222,11 +232,9 @@ class Phase1RegressionTest {
             assertNotNull(koin.get<SyncStateDao>())
 
             // Repositories & UseCases
-            assertNotNull(koin.get<MessagesRepository>())
             assertNotNull(koin.get<BackupRepository>())
             assertNotNull(koin.get<ChangelogRepository>())
             assertNotNull(koin.get<MediaRepository>())
-            assertNotNull(koin.get<MessagesUseCases>())
             assertNotNull(koin.get<BackupUseCases>())
             assertNotNull(koin.get<CheckAppUpdate>())
             assertNotNull(koin.get<WipeAppData>())
@@ -239,15 +247,12 @@ class Phase1RegressionTest {
             assertNotNull(koin.get<AppLockManager>())
             assertNotNull(koin.get<AlarmScheduler>())
 
-            // All ViewModels
+            // Active ViewModels
             createdViewModels += koin.get<MainViewModel>()
-            createdViewModels += koin.get<MessagesViewModel>()
             createdViewModels += koin.get<SettingsViewModel>()
             createdViewModels += koin.get<OnboardingViewModel>()
             createdViewModels += koin.get<StatisticsViewModel>()
-            createdViewModels += koin.get<RemindersViewModel>()
             createdViewModels += koin.get<ChangelogViewModel>()
-            createdViewModels += koin.get<SharedMediaViewModel>()
             createdViewModels += koin.get<MediaPickerViewModel>()
             createdViewModels += koin.get<InputBarViewModel> {
                 parametersOf(
@@ -260,10 +265,15 @@ class Phase1RegressionTest {
                     {}
                 )
             }
-            assertEquals(10, createdViewModels.size)
+            assertEquals(7, createdViewModels.size)
         } finally {
             createdViewModels.forEach { it.viewModelScope.cancel() }
             database?.close()
+            context.deleteDatabase(TEST_DATABASE_NAME)
         }
+    }
+
+    private companion object {
+        const val TEST_DATABASE_NAME = "phase1_koin_test_database"
     }
 }

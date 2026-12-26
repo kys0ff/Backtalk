@@ -5,6 +5,8 @@ import com.iremindme.app.domain.model.AttachmentImportResult
 import com.iremindme.app.domain.model.AttachmentImportState
 import com.iremindme.app.domain.model.AttachmentModel
 import java.io.File
+import java.io.OutputStream
+import java.io.InputStream
 import kotlinx.coroutines.flow.StateFlow
 
 interface AttachmentStorageRepository {
@@ -20,6 +22,17 @@ interface AttachmentStorageRepository {
         durationMs: Long,
         amplitudes: List<Float>
     ): Result<AttachmentModel>
+
+    suspend fun storeBackupAttachment(
+        fileName: String,
+        kind: String,
+        content: InputStream
+    ): String
+
+    fun copyDecryptedAttachmentTo(
+        localPath: String,
+        output: OutputStream
+    )
 
     fun cancelActiveImport()
 

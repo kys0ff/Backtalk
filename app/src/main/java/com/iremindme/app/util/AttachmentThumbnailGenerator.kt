@@ -1,6 +1,7 @@
 package com.iremindme.app.util
 
 import android.content.Context
+import android.net.Uri
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -9,8 +10,11 @@ import android.media.MediaMetadataRetriever
 import android.os.ParcelFileDescriptor
 import com.iremindme.app.domain.model.AttachmentKind
 import com.iremindme.app.domain.model.AttachmentModel
+import com.iremindme.app.data.local.attachments.AttachmentFileStore
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -32,31 +36,46 @@ object AttachmentThumbnailGenerator {
         }
         val source = File(attachment.localPath)
         if (!source.exists()) return@withContext null
+        val sourceUri = runCatching {
+            AttachmentContentUris.forPath(context, attachment.localPath)
+        }.getOrNull() ?: return@withContext null
 
         val dir = File(context.cacheDir, THUMB_DIR).apply { mkdirs() }
         val key = attachment.sha256?.takeIf { it.isNotBlank() } ?: attachment.id
         val outFile = File(dir, "$key.png")
-        if (outFile.exists() && outFile.length() > 0L) return@withContext outFile
+        val fileStore = AttachmentFileStore(context)
+        if (outFile.exists() && outFile.length() > 0L) {
+            if (!fileStore.isEncrypted(outFile)) fileStore.migrateInPlace(outFile)
+            return@withContext outFile
+        }
 
         val bitmap = runCatching {
             when (attachment.kind) {
-                AttachmentKind.PDF -> renderPdfFirstPage(source)
-                AttachmentKind.VIDEO -> extractVideoFrame(source)
+                AttachmentKind.PDF -> renderPdfFirstPage(context, sourceUri)
+                AttachmentKind.VIDEO -> extractVideoFrame(context, sourceUri)
                 else -> null
             }
         }.getOrNull() ?: return@withContext null
 
-        return@withContext runCatching {
-            FileOutputStream(outFile).use { fos ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, 90, fos)
+        val staging = File(dir, ".$key.${UUID.randomUUID()}.thumbnail.part")
+        try {
+            FileOutputStream(staging).use { output ->
+                if (!bitmap.compress(Bitmap.CompressFormat.PNG, 90, output)) {
+                    throw IOException("Unable to create the attachment thumbnail.")
+                }
             }
-            bitmap.recycle()
+            fileStore.encryptFile(staging, outFile)
             outFile
-        }.getOrNull()
+        } finally {
+            bitmap.recycle()
+            if (staging.exists() && !staging.delete()) {
+                throw IOException("Unable to remove a temporary attachment thumbnail.")
+            }
+        }
     }
 
-    private fun renderPdfFirstPage(file: File): Bitmap? {
-        val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+    private fun renderPdfFirstPage(context: Context, uri: Uri): Bitmap? {
+        val pfd = context.contentResolver.openFileDescriptor(uri, "r") ?: return null
         pfd.use { fd ->
             PdfRenderer(fd).use { renderer ->
                 if (renderer.pageCount <= 0) return null
@@ -77,10 +96,10 @@ object AttachmentThumbnailGenerator {
         }
     }
 
-    private fun extractVideoFrame(file: File): Bitmap? {
+    private fun extractVideoFrame(context: Context, uri: Uri): Bitmap? {
         val retriever = MediaMetadataRetriever()
         return try {
-            retriever.setDataSource(file.absolutePath)
+            retriever.setDataSource(context, uri)
             retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
         } finally {
             runCatching { retriever.release() }

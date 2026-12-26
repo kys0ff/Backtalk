@@ -1,6 +1,7 @@
 package com.iremindme.app.presentation.screen.timeline.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -66,7 +67,10 @@ import com.iremindme.app.presentation.screen.messages.components.VoiceMessageBub
 import com.iremindme.app.presentation.screen.spaces.components.SpaceIconMapper
 import com.iremindme.app.presentation.theme.Spacing
 import com.iremindme.app.util.AttachmentThumbnailGenerator
+import com.iremindme.app.util.AttachmentContentUris
 import coil.compose.AsyncImage
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -91,6 +95,8 @@ fun TimelineItemCard(
     searchQuery: String,
     playingAudioPath: String?,
     audioPlaybackProgress: Float,
+    audioPlaybackSpeed: Float = 1.0f,
+    reactions: List<String> = emptyList(),
     hapticFeedbackEnabled: Boolean,
     externalLinkWarningEnabled: Boolean,
     onClick: () -> Unit,
@@ -100,6 +106,9 @@ fun TimelineItemCard(
     onOpenImagePreview: (String) -> Unit,
     onOpenAttachment: (AttachmentModel) -> Unit,
     onToggleAudioPlayback: (String) -> Unit,
+    onCycleAudioSpeed: (() -> Unit)? = null,
+    onSeekAudioToFraction: ((String, Float) -> Unit)? = null,
+    onToggleReaction: (String) -> Unit = {},
     onToggleChecklistItem: (Int) -> Unit,
     onTagClick: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -268,7 +277,8 @@ fun TimelineItemCard(
                             PriorityPill(priority = item.priority)
                         }
 
-                        item.reminderPolicy?.takeIf { it.isEnabled && it.nextTriggerAt != null }?.let { policy ->
+                        item.reminderPolicy?.takeIf { it.isEnabled }?.let { policy ->
+                            val nextTrigger = policy.nextTriggerAt ?: return@let
                             Surface(
                                 color = MaterialTheme.colorScheme.tertiaryContainer,
                                 shape = MaterialTheme.shapes.small
@@ -285,7 +295,7 @@ fun TimelineItemCard(
                                         modifier = Modifier.size(12.dp)
                                     )
                                     Text(
-                                        text = dateFormatter.formatDateTime(policy.nextTriggerAt!!),
+                                        text = dateFormatter.formatDateTime(nextTrigger),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onTertiaryContainer,
                                         maxLines = 1
@@ -300,7 +310,7 @@ fun TimelineItemCard(
                             Icon(
                                 painter = painterResource(R.drawable.round_star_24),
                                 contentDescription = "Favorite",
-                                tint = Color(0xFFD97706),
+                                tint = MaterialTheme.colorScheme.tertiary,
                                 modifier = Modifier.size(15.dp)
                             )
                         }
@@ -549,7 +559,12 @@ fun TimelineItemCard(
                             contentColor = MaterialTheme.colorScheme.onSurface,
                             isPlaying = isPlaying,
                             progress = if (isPlaying) audioPlaybackProgress else 0f,
-                            onTogglePlay = { onToggleAudioPlayback(audioAttachment.localPath) }
+                            onTogglePlay = { onToggleAudioPlayback(audioAttachment.localPath) },
+                            playbackSpeed = audioPlaybackSpeed,
+                            onCycleSpeed = onCycleAudioSpeed,
+                            onSeekToFraction = onSeekAudioToFraction?.let { callback ->
+                                { fraction -> callback(audioAttachment.localPath, fraction) }
+                            }
                         )
                     }
                 }
@@ -611,6 +626,74 @@ fun TimelineItemCard(
                                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                                 )
                             }
+                        }
+                    }
+                }
+
+                // Emoji / status reaction pills
+                if (!isSelectionMode) {
+                    var showReactionPicker by remember(item.id) { mutableStateOf(false) }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.animateContentSize()
+                    ) {
+                        reactions.forEach { key ->
+                            val option = com.iremindme.app.common.pref.ItemReactionsStore.optionFor(key)
+                                ?: return@forEach
+                            Surface(
+                                onClick = {
+                                    appHaptics.performSelection()
+                                    onToggleReaction(key)
+                                },
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                shape = androidx.compose.foundation.shape.CircleShape
+                            ) {
+                                Text(
+                                    text = "${option.emoji} ${option.label}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+
+                        if (showReactionPicker) {
+                            com.iremindme.app.common.pref.ItemReactionsStore.presets
+                                .filter { it.key !in reactions }
+                                .forEach { option ->
+                                    Surface(
+                                        onClick = {
+                                            appHaptics.performSelection()
+                                            onToggleReaction(option.key)
+                                            showReactionPicker = false
+                                        },
+                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        shape = androidx.compose.foundation.shape.CircleShape
+                                    ) {
+                                        Text(
+                                            text = option.emoji,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+                        }
+
+                        Surface(
+                            onClick = {
+                                appHaptics.performSelection()
+                                showReactionPicker = !showReactionPicker
+                            },
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            shape = androidx.compose.foundation.shape.CircleShape
+                        ) {
+                            Text(
+                                text = if (showReactionPicker) "×" else "＋",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
                         }
                     }
                 }
@@ -706,9 +789,15 @@ private fun FileAttachmentRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
-            if (thumbnailFile != null) {
+            val currentThumbnail = thumbnailFile
+            if (currentThumbnail != null) {
                 AsyncImage(
-                    model = thumbnailFile,
+                    model = runCatching {
+                        ImageRequest.Builder(context)
+                            .data(AttachmentContentUris.forFile(context, currentThumbnail))
+                            .diskCachePolicy(CachePolicy.DISABLED)
+                            .build()
+                    }.getOrNull(),
                     contentDescription = attachment.displayName ?: attachment.kind,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier

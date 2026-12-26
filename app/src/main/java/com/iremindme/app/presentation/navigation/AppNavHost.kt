@@ -4,21 +4,28 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import com.iremindme.app.presentation.components.expressive.FloatingExpressiveNavBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -39,12 +46,16 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.iremindme.app.presentation.screen.camera.CameraCaptureScreen
+import com.iremindme.app.presentation.screen.compatibility.UpcomingAppsScreen
 import com.iremindme.app.presentation.screen.bug.CrashLogHistoryScreen
 import com.iremindme.app.presentation.screen.changelog.ChangelogScreen
 import com.iremindme.app.presentation.screen.editor.NoteEditorScreen
 import com.iremindme.app.presentation.screen.legal.LegalDocumentScreen
 import com.iremindme.app.presentation.screen.library.LibraryScreen
 import com.iremindme.app.presentation.screen.messageshub.MessagesHubScreen
+import com.iremindme.app.presentation.screen.past.PastItemsScreen
+import com.iremindme.app.presentation.screen.payments.PaymentsScreen
+import com.iremindme.app.presentation.screen.security.GoogleSyncScreen
 import com.iremindme.app.presentation.screen.security.RecoveryAndDriveScreen
 import com.iremindme.app.presentation.screen.license.LicenseScreen
 import com.iremindme.app.presentation.screen.onboarding.OnboardingScreen
@@ -61,6 +72,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private const val CAPTURED_IMAGE_URI_KEY = "captured_image_uri"
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppNavHost(
     isFirstLaunch: Boolean,
@@ -123,6 +135,8 @@ fun AppNavHost(
     val startDestination: Route = remember {
         if (isFirstLaunch) Route.Onboarding else Route.Spaces
     }
+    var isSpacesDetailOpen by remember { mutableStateOf(false) }
+    val isImeVisible = WindowInsets.isImeVisible
     val reducedMotion = LocalReducedMotion.current
     val haptics = LocalAppHaptics.current
     val transitionDuration = MotionTokens.durationMillis(MotionTokens.MediumDurationMillis, reducedMotion)
@@ -179,6 +193,7 @@ fun AppNavHost(
                         )
                     },
                     onSettingsClick = { navController.navigateToTopLevel(Route.Settings) },
+                    onReviewClick = { navController.navigateToTopLevel(Route.Review) },
                     onRemindersClick = { navController.navigateToTopLevel(Route.Library) },
                     onStatisticsClick = { navController.navigate(Route.Statistics) },
                     onOpenCamera = { navController.navigate(Route.CameraCapture) },
@@ -189,6 +204,9 @@ fun AppNavHost(
                         navController.navigate(Route.Onboarding) {
                             popUpTo(0) { inclusive = true }
                         }
+                    },
+                    onDetailPaneVisibilityChanged = { isOpen ->
+                        isSpacesDetailOpen = isOpen
                     }
                 )
             }
@@ -250,7 +268,18 @@ fun AppNavHost(
             }
 
             composable<Route.Review> {
-                ReviewScreen()
+                ReviewScreen(
+                    onOpenItem = { spaceId, itemId ->
+                        navController.navigate(
+                            Route.SpaceTimeline(
+                                spaceId = spaceId,
+                                highlightItemId = itemId
+                            )
+                        ) {
+                            launchSingleTop = true
+                        }
+                    }
+                )
             }
 
             composable<Route.Library> {
@@ -258,13 +287,17 @@ fun AppNavHost(
                     onOpenStatistics = { navController.navigate(Route.Statistics) },
                     onOpenImagePreview = { imagePath ->
                         navController.navigate(Route.ImagePreview(imagePath))
-                    }
+                    },
+                    onNavigateBack = { navController.popBackStack() },
+                    onOpenPayments = { navController.navigate(Route.Payments) },
+                    onOpenPastItems = { navController.navigate(Route.PastItems) },
+                    onOpenUpcomingApps = { navController.navigate(Route.UpcomingApps) }
                 )
             }
 
             composable<Route.Settings> {
                 SettingsScreen(
-                    showBackButton = false,
+                    showBackButton = true,
                     useHubMode = true,
                     onOpenCategory = { category ->
                         if (category == com.iremindme.app.presentation.screen.preferences.components.SettingsCategoryKey.MESSAGES_HUB) {
@@ -285,7 +318,10 @@ fun AppNavHost(
                     onTermsOfUseClicked = { navController.navigate(Route.TermsOfUse) },
                     onSecurityRecoveryClicked = { navController.navigate(Route.SecurityRecovery) },
                     onMessagesHubClicked = { navController.navigate(Route.MessagesHub) },
-                    onCrashLogHistoryClicked = { navController.navigate(Route.CrashLogHistory) }
+                    onCrashLogHistoryClicked = { navController.navigate(Route.CrashLogHistory) },
+                    onOpenPastItems = { navController.navigate(Route.PastItems) },
+                    onOpenUpcomingApps = { navController.navigate(Route.UpcomingApps) },
+                    onOpenGoogleSync = { navController.navigate(Route.GoogleSync) }
                 )
             }
 
@@ -309,7 +345,10 @@ fun AppNavHost(
                     onTermsOfUseClicked = { navController.navigate(Route.TermsOfUse) },
                     onSecurityRecoveryClicked = { navController.navigate(Route.SecurityRecovery) },
                     onMessagesHubClicked = { navController.navigate(Route.MessagesHub) },
-                    onCrashLogHistoryClicked = { navController.navigate(Route.CrashLogHistory) }
+                    onCrashLogHistoryClicked = { navController.navigate(Route.CrashLogHistory) },
+                    onOpenPastItems = { navController.navigate(Route.PastItems) },
+                    onOpenUpcomingApps = { navController.navigate(Route.UpcomingApps) },
+                    onOpenGoogleSync = { navController.navigate(Route.GoogleSync) }
                 )
             }
 
@@ -381,6 +420,13 @@ fun AppNavHost(
 
             composable<Route.MessagesHub> {
                 MessagesHubScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onOpenUpcomingApps = { navController.navigate(Route.UpcomingApps) }
+                )
+            }
+
+            composable<Route.GoogleSync> {
+                GoogleSyncScreen(
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
@@ -396,6 +442,27 @@ fun AppNavHost(
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
+
+            composable<Route.Payments> {
+                PaymentsScreen(
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<Route.UpcomingApps> {
+                UpcomingAppsScreen(
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            composable<Route.PastItems> {
+                PastItemsScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onOpenItem = { spaceId, itemId ->
+                        navController.navigate(Route.SpaceTimeline(spaceId = spaceId, highlightItemId = itemId))
+                    }
+                )
+            }
         }
     }
 
@@ -403,16 +470,26 @@ fun AppNavHost(
         val selectedTopLevel = TopLevelDestination.entries.firstOrNull { destination ->
             currentDestination?.hierarchy?.any { it.hasRoute(destination.route::class) } == true
         }
+        val showFloatingNavBar = !isImeVisible && !(
+            currentDestination?.hierarchy?.any { it.hasRoute(Route.Spaces::class) } == true &&
+                isSpacesDetailOpen
+            )
         Box(modifier = modifier.fillMaxSize()) {
             navContent(Modifier.fillMaxSize())
-            FloatingExpressiveNavBar(
-                destinations = TopLevelDestination.entries,
-                selectedDestination = selectedTopLevel,
-                onSelect = { destination ->
-                    navController.navigateToTopLevel(destination.route)
-                },
+            AnimatedVisibility(
+                visible = showFloatingNavBar,
+                enter = if (reducedMotion) EnterTransition.None else slideInVertically { it } + fadeIn(),
+                exit = if (reducedMotion) ExitTransition.None else slideOutVertically { it } + fadeOut(),
                 modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
-            )
+            ) {
+                FloatingExpressiveNavBar(
+                    destinations = TopLevelDestination.entries,
+                    selectedDestination = selectedTopLevel,
+                    onSelect = { destination ->
+                        navController.navigateToTopLevel(destination.route)
+                    }
+                )
+            }
         }
     } else {
         Scaffold(

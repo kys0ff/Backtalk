@@ -48,8 +48,16 @@ fun IRemindMeTheme(
     }
 
     val reducedMotion = rememberReducedMotion()
+    val perfProfile = androidx.compose.runtime.remember(context, reducedMotion) {
+        com.iremindme.app.common.perf.AdaptivePerformanceEngine.getProfile(context)
+            .copy(isReducedMotion = reducedMotion)
+    }
     val appHaptics = rememberAppHaptics(enabled = hapticsEnabled)
-    val motionScheme = if (reducedMotion) MotionScheme.standard() else MotionScheme.expressive()
+    val motionScheme = if (reducedMotion || !perfProfile.enableExpressiveSprings) {
+        MotionScheme.standard()
+    } else {
+        MotionScheme.expressive()
+    }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -66,9 +74,10 @@ fun IRemindMeTheme(
     }
 
     CompositionLocalProvider(
-        LocalReducedMotion provides reducedMotion,
+        LocalReducedMotion provides (reducedMotion || !perfProfile.enableExpressiveSprings),
         LocalSpacing provides Spacing,
         LocalAppHaptics provides appHaptics,
+        LocalPerformanceProfile provides perfProfile,
     ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
@@ -78,4 +87,8 @@ fun IRemindMeTheme(
             content = content,
         )
     }
+}
+
+val LocalPerformanceProfile = androidx.compose.runtime.staticCompositionLocalOf {
+    com.iremindme.app.common.perf.DevicePerformanceProfile.Default
 }

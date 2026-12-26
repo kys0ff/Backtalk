@@ -35,7 +35,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -288,22 +287,13 @@ private data class CodeColors(
 
 @Composable
 private fun getCodeColors(): CodeColors {
-    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    return if (isDark) {
-        CodeColors(
-            appCode = Color(0xFFE5C07B),
-            systemCode = Color(0xFF61AFEF),
-            errorTrace = Color(0xFFE06C75),
-            defaultText = Color(0xFFABB2BF)
-        )
-    } else {
-        CodeColors(
-            appCode = Color(0xFFB03060),
-            systemCode = Color(0xFF006699),
-            errorTrace = Color(0xFFD32F2F),
-            defaultText = Color(0xFF24292E)
-        )
-    }
+    val colorScheme = MaterialTheme.colorScheme
+    return CodeColors(
+        appCode = colorScheme.tertiary,
+        systemCode = colorScheme.primary,
+        errorTrace = colorScheme.error,
+        defaultText = colorScheme.onSurfaceVariant
+    )
 }
 
 private fun formatStackTrace(trace: String, colors: CodeColors): AnnotatedString {

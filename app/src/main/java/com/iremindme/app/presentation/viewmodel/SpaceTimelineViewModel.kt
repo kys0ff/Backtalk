@@ -74,6 +74,7 @@ class SpaceTimelineViewModel(
         observeTimelineItems()
         observeAttachmentImport()
         observeAudio()
+        observeReactions()
         restoreComposerDraft()
     }
 
@@ -143,6 +144,21 @@ class SpaceTimelineViewModel(
                     _uiState.update { it.copy(audioPlaybackProgress = progress) }
                 }
             }
+        }
+        viewModelScope.launch {
+            audioPlayer.playbackSpeed.collect { speed ->
+                _uiState.update { it.copy(audioPlaybackSpeed = speed) }
+            }
+        }
+    }
+
+    private fun observeReactions() {
+        viewModelScope.launch {
+            com.iremindme.app.common.pref.ItemReactionsStore
+                .observeReactions(preferences)
+                .collect { map ->
+                    _uiState.update { it.copy(itemReactions = map) }
+                }
         }
     }
 
@@ -344,6 +360,25 @@ class SpaceTimelineViewModel(
         } else {
             audioPlayer.playFile(File(localPath))
         }
+    }
+
+    fun cycleAudioPlaybackSpeed() {
+        audioPlayer.cyclePlaybackSpeed()
+    }
+
+    fun seekAudioTo(localPath: String, fraction: Float) {
+        if (audioPlayer.currentPath.value == localPath) {
+            audioPlayer.seekToFraction(fraction)
+        }
+    }
+
+    fun toggleItemReaction(itemId: String, reactionKey: String) {
+        val updated = com.iremindme.app.common.pref.ItemReactionsStore.toggleReaction(
+            preferences = preferences,
+            itemId = itemId,
+            reactionKey = reactionKey
+        )
+        _uiState.update { it.copy(itemReactions = updated) }
     }
 
     fun sendQuickCapture() {

@@ -28,17 +28,30 @@ interface ReminderPolicyDao {
     @Query("SELECT * FROM reminder_policies WHERE isEnabled = 1")
     suspend fun getEnabledPoliciesSync(): List<ReminderPolicyEntity>
 
+    @Query("SELECT * FROM reminder_policies")
+    suspend fun getAllPoliciesSync(): List<ReminderPolicyEntity>
+
     @Upsert
     suspend fun upsertPolicy(policy: ReminderPolicyEntity)
 
     @Upsert
+    suspend fun upsertPolicies(policies: List<ReminderPolicyEntity>)
+
+    @Upsert
     suspend fun insertReviewEvent(event: ReviewEventEntity)
+
+    @Query("SELECT COUNT(*) FROM review_events WHERE idempotencyKey = :idempotencyKey")
+    suspend fun countEventsWithIdempotencyKey(idempotencyKey: String): Int
 
     @Transaction
     suspend fun recordReviewAndUpdatePolicy(
         event: ReviewEventEntity,
         updatedPolicy: ReminderPolicyEntity
     ) {
+        val key = event.idempotencyKey
+        if (key != null && countEventsWithIdempotencyKey(key) > 0) {
+            return
+        }
         upsertPolicy(updatedPolicy)
         insertReviewEvent(event)
     }

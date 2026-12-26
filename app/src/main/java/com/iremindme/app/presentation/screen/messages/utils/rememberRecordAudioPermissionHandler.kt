@@ -37,8 +37,9 @@ fun rememberRecordAudioPermissionHandler(
         if (isGranted) {
             onPermissionGranted()
         } else {
-            val showRationale = ActivityCompat.shouldShowRequestPermissionRationale(
-                context as Activity,
+            val activity = context.findActivityOrNull()
+            val showRationale = activity != null && ActivityCompat.shouldShowRequestPermissionRationale(
+                activity,
                 Manifest.permission.RECORD_AUDIO
             )
 
@@ -78,4 +79,10 @@ fun rememberRecordAudioPermissionHandler(
             }
         }
     }
+}
+
+private tailrec fun android.content.Context.findActivityOrNull(): Activity? = when (this) {
+    is Activity -> this
+    is android.content.ContextWrapper -> baseContext?.findActivityOrNull()
+    else -> null
 }

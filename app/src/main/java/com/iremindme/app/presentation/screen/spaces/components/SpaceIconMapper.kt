@@ -9,8 +9,6 @@ import com.iremindme.app.R
 import com.iremindme.app.domain.model.SpaceReminderDefault
 import com.iremindme.app.domain.model.SpaceReminderFrequency
 import java.util.Locale
-import kotlin.math.ln
-import kotlin.math.pow
 
 @Immutable
 data class SpaceIconOption(
@@ -139,13 +137,17 @@ object SpaceIconMapper {
 
     fun formatFileSize(bytes: Long?): String {
         if (bytes == null || bytes <= 0L) return "0 B"
-        val units = arrayOf("B", "KB", "MB", "GB")
-        val digitGroup = (ln(bytes.toDouble()) / ln(1024.0)).toInt().coerceIn(0, units.lastIndex)
-        val value = bytes / 1024.0.pow(digitGroup.toDouble())
-        return if (digitGroup == 0) {
+        val units = arrayOf("B", "KB", "MB", "GB", "TB")
+        var value = bytes.toDouble()
+        var unitIndex = 0
+        while (value >= 1024.0 && unitIndex < units.lastIndex) {
+            value /= 1024.0
+            unitIndex++
+        }
+        return if (unitIndex == 0) {
             "$bytes B"
         } else {
-            String.format(Locale.getDefault(), "%.1f %s", value, units[digitGroup])
+            String.format(Locale.getDefault(), "%.1f %s", value, units[unitIndex])
         }
     }
 }

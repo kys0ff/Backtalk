@@ -48,6 +48,9 @@ class SpaceUseCases(
         spaceRepository.togglePinSpace(id)
     }
 
+    suspend fun setBiometricLocked(id: String, locked: Boolean): Result<Unit> =
+        spaceRepository.setBiometricLocked(id = id, locked = locked)
+
     suspend fun setArchived(id: String, archived: Boolean): Result<Unit> =
         spaceRepository.setArchived(id = id, archived = archived)
 

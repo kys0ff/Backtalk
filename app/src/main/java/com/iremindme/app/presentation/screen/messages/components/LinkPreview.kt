@@ -131,7 +131,7 @@ private fun pruneDiskCacheIfNeeded(dir: File) {
 private fun urlCacheKey(url: String): String =
     MessageDigest.getInstance("SHA-256")
         .digest(url.toByteArray())
-        .joinToString("") { "%02x".format(it) }
+        .joinToString("") { String.format(java.util.Locale.ROOT, "%02x", it) }
 
 private fun cacheFile(context: Context, url: String): File {
     val dir = File(context.cacheDir, CACHE_DIR_NAME).also { it.mkdirs() }

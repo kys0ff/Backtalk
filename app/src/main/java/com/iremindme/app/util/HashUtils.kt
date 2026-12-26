@@ -20,7 +20,7 @@ object HashUtils {
                 digest.update(buffer, 0, bytesRead)
                 bytesRead = input.read(buffer)
             }
-            digest.digest().joinToString("") { "%02x".format(it) }
+            digest.digest().joinToString("") { String.format(java.util.Locale.ROOT, "%02x", it) }
         }
     }
 }

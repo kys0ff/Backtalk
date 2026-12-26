@@ -64,6 +64,8 @@ data class SpaceTimelineUiState(
     val recordingAmplitudes: PersistentList<Float> = persistentListOf(),
     val playingAudioPath: String? = null,
     val audioPlaybackProgress: Float = 0f,
+    val audioPlaybackSpeed: Float = 1.0f,
+    val itemReactions: Map<String, List<String>> = emptyMap(),
     // Preferences & status
     val externalLinkWarningEnabled: Boolean = true,
     val hapticFeedbackEnabled: Boolean = true,

@@ -28,6 +28,8 @@ interface SpaceRepository {
 
     suspend fun togglePinSpace(id: String)
 
+    suspend fun setBiometricLocked(id: String, locked: Boolean): Result<Unit>
+
     suspend fun setArchived(id: String, archived: Boolean): Result<Unit>
 
     suspend fun reorderSpaces(orderedIds: List<String>)

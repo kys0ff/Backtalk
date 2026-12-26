@@ -130,6 +130,7 @@ class Phase2UiTest {
             every { isPlaying } returns MutableStateFlow(false)
             every { currentPath } returns MutableStateFlow(null)
             every { progress } returns MutableStateFlow(0f)
+            every { playbackSpeed } returns MutableStateFlow(1.0f)
         }
 
         spaceRepository = SpaceRepositoryImpl(
@@ -175,12 +176,18 @@ class Phase2UiTest {
     fun `SpacesScreen renders default spaces, filters via search, creates space, and opens quick capture sheet`() {
         val vm = SpacesViewModel(context, spaceUseCases, captureUseCases, audioPlayer)
         activeViewModels += vm
+        var reviewClicked = false
 
         composeRule.setContent {
             IRemindMeTheme(darkTheme = false, dynamicColor = false) {
                 GlobalStatusHost {
                     CompositionLocalProvider(LocalDateFormatter provides dateFormatter) {
-                        SpacesScreen(viewModel = vm)
+                        SpacesScreen(
+                            viewModel = vm,
+                            todayDueCount = 3,
+                            todayOverdueCount = 1,
+                            onReviewClick = { reviewClicked = true }
+                        )
                     }
                 }
             }
@@ -190,6 +197,9 @@ class Phase2UiTest {
         composeRule.onNodeWithText("Inbox").assertIsDisplayed()
         composeRule.onNodeWithText("Personal").assertIsDisplayed()
         composeRule.onNodeWithText("Work").assertIsDisplayed()
+        composeRule.onNodeWithText("3 due · 1 overdue").assertIsDisplayed()
+        composeRule.onNodeWithText("Review").performClick()
+        assertTrue(reviewClicked)
 
         // Search filter
         composeRule.onNodeWithContentDescription("Search").performClick()

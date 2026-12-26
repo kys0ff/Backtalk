@@ -164,6 +164,15 @@ class SpaceRepositoryImpl(
         }
     }
 
+    override suspend fun setBiometricLocked(id: String, locked: Boolean): Result<Unit> {
+        spaceDao.getSpaceById(id)
+            ?: return Result.failure(IllegalArgumentException("Space not found"))
+        updateSpaceSettings(id) { current ->
+            current.copy(isBiometricLocked = locked)
+        }
+        return Result.success(Unit)
+    }
+
     override suspend fun setArchived(id: String, archived: Boolean): Result<Unit> {
         val existing = spaceDao.getSpaceById(id)
             ?: return Result.failure(IllegalArgumentException("Space not found"))
@@ -221,7 +230,7 @@ class SpaceRepositoryImpl(
     ) {
         val map = decodeSettings(preferences.spaceSettingsJson ?: "{}").toMutableMap()
         val updated = transform(map[spaceId] ?: SpaceSettingsEntry())
-        if (!updated.isPinned && updated.reminderDefault == null) {
+        if (!updated.isPinned && !updated.isBiometricLocked && updated.reminderDefault == null) {
             map.remove(spaceId)
         } else {
             map[spaceId] = updated
@@ -252,6 +261,7 @@ class SpaceRepositoryImpl(
         isDefault = isDefault,
         isArchived = isArchived,
         isPinned = settings?.isPinned ?: false,
+        isBiometricLocked = settings?.isBiometricLocked ?: false,
         reminderDefault = settings?.reminderDefault,
         itemCount = itemCount,
         pendingReviewCount = pendingReviewCount,

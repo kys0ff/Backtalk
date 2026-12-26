@@ -13,6 +13,7 @@ import com.iremindme.app.common.ThemeMode
 import com.iremindme.app.common.pref.base.PreferenceItem
 import com.iremindme.app.common.pref.model.BooleanPreferenceItem
 import com.iremindme.app.common.pref.model.EnumPreferenceItem
+import com.iremindme.app.common.pref.model.IntPreferenceItem
 import com.iremindme.app.common.pref.model.LongPreferenceItem
 import com.iremindme.app.common.pref.model.StringPreferenceItem
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -91,6 +92,31 @@ class AppPreferences(private val context: Context) {
     /** The interval at which reminders should occur. */
     var reminderInterval by preference(
         EnumPreferenceItem(prefs, KEY_REMINDER_INTERVAL, RepeatFrequency.DAILY, RepeatFrequency::class.java)
+    )
+
+    /** Whether reminder notifications use neutral/redacted previews on the lock screen. */
+    var neutralReminderPreviews by preference(
+        BooleanPreferenceItem(prefs, KEY_NEUTRAL_REMINDER_PREVIEWS, true)
+    )
+
+    /** Whether quiet hours defer non-critical reminder notifications. */
+    var quietHoursEnabled by preference(
+        BooleanPreferenceItem(prefs, KEY_QUIET_HOURS_ENABLED, false)
+    )
+
+    /** Quiet hours start time in minutes since midnight (default 22:00). */
+    var quietHoursStartMinute by preference(
+        IntPreferenceItem(prefs, KEY_QUIET_HOURS_START_MINUTE, 22 * 60)
+    )
+
+    /** Quiet hours end time in minutes since midnight (default 07:00). */
+    var quietHoursEndMinute by preference(
+        IntPreferenceItem(prefs, KEY_QUIET_HOURS_END_MINUTE, 7 * 60)
+    )
+
+    /** Optional daily reminder cap; 0 disables the cap (off by default). */
+    var dailyReminderCap by preference(
+        IntPreferenceItem(prefs, KEY_DAILY_REMINDER_CAP, 0)
     )
 
     /** The date format for displaying dates throughout the app. */
@@ -183,6 +209,14 @@ class AppPreferences(private val context: Context) {
     /** Reactive stream of the JSON-serialized per-space settings map. */
     val spaceSettingsFlow: StateFlow<String> = _spaceSettingsFlow.asStateFlow()
 
+    /** JSON-serialized map of itemId -> list of reaction keys. */
+    var itemReactionsJson by preference(StringPreferenceItem(prefs, KEY_ITEM_REACTIONS_JSON, "{}"))
+
+    private val _itemReactionsFlow = MutableStateFlow(itemReactionsJson ?: "{}")
+
+    /** Reactive stream of the JSON-serialized item reactions map. */
+    val itemReactionsFlow: StateFlow<String> = _itemReactionsFlow.asStateFlow()
+
     // --- Initialization Logic and Listeners ---
 
     private val internalListener = SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
@@ -193,6 +227,9 @@ class AppPreferences(private val context: Context) {
         }
         if (key == null || key == KEY_SPACE_SETTINGS_JSON) {
             _spaceSettingsFlow.value = spaceSettingsJson ?: "{}"
+        }
+        if (key == null || key == KEY_ITEM_REACTIONS_JSON) {
+            _itemReactionsFlow.value = itemReactionsJson ?: "{}"
         }
         listener?.onSharedPreferenceChanged(p, key)
     }
@@ -242,6 +279,11 @@ class AppPreferences(private val context: Context) {
         const val KEY_AUTO_EXPORT_ENABLED = "auto_export_enabled"
         const val KEY_REMINDERS_ENABLED = "reminders_enabled"
         const val KEY_REMINDER_INTERVAL = "reminder_interval"
+        const val KEY_NEUTRAL_REMINDER_PREVIEWS = "neutral_reminder_previews"
+        const val KEY_QUIET_HOURS_ENABLED = "quiet_hours_enabled"
+        const val KEY_QUIET_HOURS_START_MINUTE = "quiet_hours_start_minute"
+        const val KEY_QUIET_HOURS_END_MINUTE = "quiet_hours_end_minute"
+        const val KEY_DAILY_REMINDER_CAP = "daily_reminder_cap"
         const val KEY_DATE_FORMAT = "date_format"
         const val KEY_TIME_FORMAT = "time_format"
         const val KEY_CUSTOM_DATE_FORMAT = "custom_date_format"
@@ -266,6 +308,7 @@ class AppPreferences(private val context: Context) {
         const val KEY_FIRST_LAUNCH = "first_launch"
         const val KEY_LAST_SEEN_CHANGELOG_VERSION = "last_seen_changelog_version"
         const val KEY_SPACE_SETTINGS_JSON = "space_settings_json"
+        const val KEY_ITEM_REACTIONS_JSON = "item_reactions_json"
     }
 
     fun getExportablePreferences(): Map<String, String> {
@@ -285,11 +328,13 @@ class AppPreferences(private val context: Context) {
             registry[key]?.deserialize(value)
         }
         _spaceSettingsFlow.value = spaceSettingsJson ?: "{}"
+        _itemReactionsFlow.value = itemReactionsJson ?: "{}"
     }
 
     fun clearAll() {
         prefs.edit { clear() }
         refreshAll()
         _spaceSettingsFlow.value = spaceSettingsJson ?: "{}"
+        _itemReactionsFlow.value = itemReactionsJson ?: "{}"
     }
 }

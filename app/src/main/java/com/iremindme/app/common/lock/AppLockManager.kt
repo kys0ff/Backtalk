@@ -36,7 +36,7 @@ class AppLockManager(
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == Intent.ACTION_SCREEN_OFF && preferences.lockOnScreenOff) {
-                lock(Keys.MAIN)
+                lockAll()
             }
         }
     }
@@ -57,7 +57,7 @@ class AppLockManager(
                     if (backgroundTimestamp != 0L) {
                         val backgroundDuration = System.currentTimeMillis() - backgroundTimestamp
                         if (backgroundDuration > preferences.lockTimeoutMillis) {
-                            lock(Keys.MAIN)
+                            lockAll()
                         }
                     }
                     backgroundTimestamp = 0L
@@ -102,6 +102,10 @@ class AppLockManager(
      */
     fun lock(key: String) {
         _unlockedKeys.update { current -> current - key }
+    }
+
+    fun lockAll() {
+        _unlockedKeys.value = emptyMap()
     }
 
     private fun validateTimeouts() {

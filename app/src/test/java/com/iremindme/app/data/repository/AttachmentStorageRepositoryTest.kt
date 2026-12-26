@@ -14,6 +14,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.iremindme.app.common.ImageCompressionLevel
 import com.iremindme.app.common.pref.AppPreferences
+import com.iremindme.app.data.local.attachments.TestAttachmentEncryptionStore
 import com.iremindme.app.data.local.database.MessagesDatabase
 import com.iremindme.app.data.local.entity.AttachmentEntity
 import com.iremindme.app.data.local.entity.DraftEntity
@@ -24,10 +25,8 @@ import com.iremindme.app.domain.model.DraftAttachment
 import com.iremindme.app.domain.model.ItemPriority
 import com.iremindme.app.domain.model.ItemStatus
 import com.iremindme.app.domain.model.ItemType
-import com.iremindme.app.domain.repository.MessagesRepository
 import com.iremindme.app.util.HashUtils
 import com.iremindme.app.util.MediaUtils
-import io.mockk.coEvery
 import io.mockk.mockk
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -64,7 +63,6 @@ class AttachmentStorageRepositoryTest {
     private lateinit var context: Application
     private lateinit var database: MessagesDatabase
     private lateinit var preferences: AppPreferences
-    private lateinit var messagesRepository: MessagesRepository
     private lateinit var repository: AttachmentStorageRepositoryImpl
     private lateinit var tempSourceDir: File
 
@@ -78,15 +76,13 @@ class AttachmentStorageRepositoryTest {
             .addCallback(MessagesDatabase.seedCallback())
             .allowMainThreadQueries()
             .build()
-        messagesRepository = mockk(relaxed = true)
-        coEvery { messagesRepository.isPathReferenced(any()) } returns false
 
         repository = AttachmentStorageRepositoryImpl(
             context = context,
             attachmentDao = database.attachmentDao(),
             draftDao = database.draftDao(),
-            messagesRepository = messagesRepository,
-            preferences = preferences
+            preferences = preferences,
+            fileStore = TestAttachmentEncryptionStore()
         )
         tempSourceDir = File(context.cacheDir, "attachment_test_src_${System.nanoTime()}").apply { mkdirs() }
         File(context.filesDir, "attachments").deleteRecursively()
@@ -293,11 +289,10 @@ class AttachmentStorageRepositoryTest {
     }
 
     @Test
-    fun `deleteManagedFileIfOrphaned respects AttachmentDao, DraftDao, and MessagesRepository references`() = runTest {
+    fun `deleteManagedFileIfOrphaned respects AttachmentDao and DraftDao references`() = runTest {
         val attachmentsDir = File(context.filesDir, "attachments/files").apply { mkdirs() }
         val itemReferencedFile = File(attachmentsDir, "in_item.bin").apply { writeText("item") }
         val draftReferencedFile = File(attachmentsDir, "in_draft.bin").apply { writeText("draft") }
-        val legacyReferencedFile = File(attachmentsDir, "in_legacy.bin").apply { writeText("legacy") }
         val orphanFile = File(attachmentsDir, "orphan.bin").apply { writeText("orphan") }
         val outsideFilesDir = File(tempSourceDir, "external.bin").apply { writeText("external") }
 
@@ -340,17 +335,14 @@ class AttachmentStorageRepositoryTest {
                 updatedAt = now
             )
         )
-        coEvery { messagesRepository.isPathReferenced(legacyReferencedFile.absolutePath) } returns true
 
         repository.deleteManagedFileIfOrphaned(itemReferencedFile.absolutePath)
         repository.deleteManagedFileIfOrphaned(draftReferencedFile.absolutePath)
-        repository.deleteManagedFileIfOrphaned(legacyReferencedFile.absolutePath)
         repository.deleteManagedFileIfOrphaned(orphanFile.absolutePath)
         repository.deleteManagedFileIfOrphaned(outsideFilesDir.absolutePath)
 
         assertTrue(itemReferencedFile.exists())
         assertTrue(draftReferencedFile.exists())
-        assertTrue(legacyReferencedFile.exists())
         assertFalse("Unreferenced managed file must be deleted", orphanFile.exists())
         assertTrue("Files outside filesDir must never be deleted", outsideFilesDir.exists())
     }

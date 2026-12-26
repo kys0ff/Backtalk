@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -76,7 +77,7 @@ fun SpaceCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(46.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(palette.container),
                 contentAlignment = Alignment.Center
@@ -84,7 +85,7 @@ fun SpaceCard(
                 Icon(
                     painter = painterResource(SpaceIconMapper.iconResFor(space.icon)),
                     contentDescription = null,
-                    tint = palette.accent,
+                    tint = palette.content,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -118,8 +119,17 @@ fun SpaceCard(
                         if (space.isPinned) {
                             Icon(
                                 painter = painterResource(R.drawable.round_push_pin_24),
-                                contentDescription = "Pinned space",
+                                contentDescription = stringResource(R.string.space_card_pinned_cd),
                                 tint = palette.accent,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
+
+                        if (space.isBiometricLocked) {
+                            Icon(
+                                painter = painterResource(R.drawable.round_lock_24),
+                                contentDescription = stringResource(R.string.space_card_locked_cd),
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(14.dp)
                             )
                         }
@@ -146,7 +156,7 @@ fun SpaceCard(
                     } else {
                         MaterialTheme.colorScheme.outline
                     },
-                    maxLines = 1,
+                    maxLines = if (space.latestPreviewText != null) 1 else 2,
                     overflow = TextOverflow.Ellipsis
                 )
 
@@ -155,15 +165,23 @@ fun SpaceCard(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                     modifier = Modifier.padding(top = 2.dp)
                 ) {
-                    Surface(
-                        color = palette.container.copy(alpha = 0.7f),
-                        shape = MaterialTheme.shapes.small
-                    ) {
+                    if (space.itemCount > 0) {
+                        Surface(
+                            color = palette.container.copy(alpha = 0.7f),
+                            shape = MaterialTheme.shapes.small
+                        ) {
+                            Text(
+                                text = if (space.itemCount == 1) "1 item" else "${space.itemCount} items",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = palette.content,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                    } else {
                         Text(
-                            text = if (space.itemCount == 1) "1 item" else "${space.itemCount} items",
+                            text = "No items yet",
                             style = MaterialTheme.typography.labelSmall,
-                            color = palette.content,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            color = MaterialTheme.colorScheme.outline
                         )
                     }
 
@@ -224,7 +242,7 @@ fun SpaceCard(
                 IconButton(onClick = { menuExpanded = true }) {
                     Icon(
                         painter = painterResource(R.drawable.round_more_vert_24),
-                        contentDescription = "Space options for ${space.name}",
+                        contentDescription = stringResource(R.string.space_card_options_cd, space.name),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -234,7 +252,7 @@ fun SpaceCard(
                     onDismissRequest = { menuExpanded = false }
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Edit space") },
+                        text = { Text(stringResource(R.string.space_card_edit)) },
                         leadingIcon = {
                             Icon(
                                 painter = painterResource(R.drawable.round_edit_24),
@@ -248,7 +266,7 @@ fun SpaceCard(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Reminder defaults") },
+                        text = { Text(stringResource(R.string.space_card_reminder_defaults)) },
                         leadingIcon = {
                             Icon(
                                 painter = painterResource(R.drawable.round_access_alarm_24),
@@ -282,7 +300,7 @@ fun SpaceCard(
                     if (!space.isArchived) {
                         if (canMoveUp) {
                             DropdownMenuItem(
-                                text = { Text("Move up") },
+                                text = { Text(stringResource(R.string.space_card_move_up)) },
                                 leadingIcon = {
                                     Icon(
                                         painter = painterResource(R.drawable.round_arrow_upward_24),
@@ -298,7 +316,7 @@ fun SpaceCard(
                         }
                         if (canMoveDown) {
                             DropdownMenuItem(
-                                text = { Text("Move down") },
+                                text = { Text(stringResource(R.string.space_card_move_down)) },
                                 leadingIcon = {
                                     Icon(
                                         painter = painterResource(R.drawable.round_arrow_downward_24),

@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import androidx.core.content.FileProvider
 import com.iremindme.app.domain.model.AttachmentModel
 import java.io.File
 import java.net.URLEncoder
@@ -201,11 +200,7 @@ object ExternalShareLauncher {
         val file = File(attachment.localPath)
         if (!file.exists()) return@mapNotNull null
         runCatching {
-            FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.provider",
-                file
-            )
+            AttachmentContentUris.forPath(context, attachment.localPath)
         }.getOrNull()
     }
 

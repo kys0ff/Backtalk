@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import coil.request.CachePolicy
 import com.iremindme.app.R
 import com.iremindme.app.common.lock.LocalDateFormatter
 import com.iremindme.app.common.manager.AlarmScheduler
@@ -85,7 +86,6 @@ import com.iremindme.app.presentation.screen.messages.utils.rememberRecordAudioP
 import com.iremindme.app.presentation.state.spaces.QuickCaptureSheetState
 import com.iremindme.app.presentation.status.SchedulingStage
 import com.iremindme.app.presentation.theme.Spacing
-import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -664,7 +664,17 @@ internal fun StagedAttachmentChip(
             when (attachment.kind) {
                 AttachmentKind.IMAGE -> {
                     AsyncImage(
-                        model = ImageRequest.Builder(context).data(File(attachment.localPath)).build(),
+                        model = ImageRequest.Builder(context)
+                            .data(
+                                runCatching {
+                                    com.iremindme.app.util.AttachmentContentUris.forPath(
+                                        context,
+                                        attachment.localPath
+                                    )
+                                }.getOrNull()
+                            )
+                            .diskCachePolicy(CachePolicy.DISABLED)
+                            .build(),
                         contentDescription = attachment.displayName,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier

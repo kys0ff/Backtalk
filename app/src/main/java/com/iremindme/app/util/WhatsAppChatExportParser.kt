@@ -90,7 +90,7 @@ object WhatsAppChatExportParser {
     private fun parseTimestamp(combined: String): Long? {
         for (pattern in DATE_FORMATS) {
             val parsed = runCatching {
-                SimpleDateFormat(pattern, Locale.US).apply { isLenient = true }.parse(combined)?.time
+                SimpleDateFormat(pattern, Locale.US).apply { isLenient = false }.parse(combined)?.time
             }.getOrNull()
             if (parsed != null) return parsed
         }
@@ -101,5 +101,5 @@ object WhatsAppChatExportParser {
         MessageDigest.getInstance("SHA-256")
             .digest(seed.toByteArray(Charsets.UTF_8))
             .take(12)
-            .joinToString("") { "%02x".format(it) }
+            .joinToString("") { String.format(Locale.ROOT, "%02x", it) }
 }

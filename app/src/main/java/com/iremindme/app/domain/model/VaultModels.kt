@@ -57,6 +57,7 @@ data class TagWithCount(
 object ItemStatus {
     const val ACTIVE = "ACTIVE"
     const val ARCHIVED = "ARCHIVED"
+    const val PAST = "PAST"
     const val TRASHED = "TRASHED"
 }
 
@@ -118,6 +119,7 @@ data class SpaceModel(
     val isDefault: Boolean,
     val isArchived: Boolean,
     val isPinned: Boolean,
+    val isBiometricLocked: Boolean = false,
     val reminderDefault: SpaceReminderDefault?,
     val itemCount: Int,
     val pendingReviewCount: Int,

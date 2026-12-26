@@ -138,12 +138,17 @@ fun SpaceTimelineScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val statusController = LocalStatusController.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val listState = rememberLazyListState()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+
+    LaunchedEffect(spaceId) {
+        focusManager.clearFocus(force = true)
+    }
 
     var showOverflowMenu by remember { mutableStateOf(false) }
     var showTagFilter by remember { mutableStateOf(false) }
@@ -696,6 +701,8 @@ fun SpaceTimelineScreen(
                                 searchQuery = if (uiState.isSearchActive) uiState.searchQuery else "",
                                 playingAudioPath = uiState.playingAudioPath,
                                 audioPlaybackProgress = uiState.audioPlaybackProgress,
+                                audioPlaybackSpeed = uiState.audioPlaybackSpeed,
+                                reactions = uiState.itemReactions[item.id].orEmpty(),
                                 hapticFeedbackEnabled = uiState.hapticFeedbackEnabled,
                                 externalLinkWarningEnabled = uiState.externalLinkWarningEnabled,
                                 onClick = {
@@ -728,6 +735,9 @@ fun SpaceTimelineScreen(
                                         }
                                 },
                                 onToggleAudioPlayback = viewModel::toggleAudioPlayback,
+                                onCycleAudioSpeed = viewModel::cycleAudioPlaybackSpeed,
+                                onSeekAudioToFraction = viewModel::seekAudioTo,
+                                onToggleReaction = { key -> viewModel.toggleItemReaction(item.id, key) },
                                 onToggleChecklistItem = { lineIndex ->
                                     viewModel.toggleChecklistItem(item.id, lineIndex)
                                 },

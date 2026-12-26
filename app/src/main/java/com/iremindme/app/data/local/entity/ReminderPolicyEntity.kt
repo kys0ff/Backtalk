@@ -41,5 +41,14 @@ data class ReminderPolicyEntity(
     val lastTriggeredAt: Long? = null,
     val lastReviewedAt: Long? = null,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val tier: String? = null,
+    val isUserOverride: Boolean = false,
+    val windowStartMinute: Int? = null,
+    val windowEndMinute: Int? = null,
+    val repeatCountInWindow: Int = 1,
+    val repeatSpacingMinutes: Int = 120,
+    val windowEndAt: Long? = null,
+    val lastDemotedWindowKey: String? = null,
+    val keepInLibrary: Boolean = false
 )

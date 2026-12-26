@@ -3,8 +3,10 @@ package com.iremindme.app.common.manager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import com.iremindme.app.data.local.dao.ReminderPolicyDao
-import com.iremindme.app.domain.repository.MessagesRepository
+import com.iremindme.app.data.local.database.DatabaseEncryptionCoordinator
+import com.iremindme.app.data.local.database.DatabaseEncryptionException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -13,12 +15,12 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
 /**
- * Receiver that reschedules legacy scheduled messages and Room v9 reminder policies
- * after reboot, app update, timezone change, or manual clock adjustment.
+ * Receiver that reschedules Room vault reminder policies after reboot,
+ * app update, timezone change, or manual clock adjustment.
  */
 class BootReceiver : BroadcastReceiver(), KoinComponent {
 
-    private val repository: MessagesRepository by inject()
+    private val databaseEncryptionCoordinator: DatabaseEncryptionCoordinator by inject()
     private val reminderPolicyDao: ReminderPolicyDao by inject()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -30,17 +32,15 @@ class BootReceiver : BroadcastReceiver(), KoinComponent {
         val pendingResult = goAsync()
         scope.launch {
             try {
+                databaseEncryptionCoordinator.awaitReady().fill(0)
                 val now = System.currentTimeMillis()
-                repository.getAllScheduledMessagesSync().forEach { scheduled ->
-                    if (scheduled.scheduledTimestamp > now) {
-                        alarmScheduler.schedule(scheduled)
-                    }
-                }
                 reminderPolicyDao.getEnabledPoliciesSync().forEach { policy ->
                     val triggerAt = policy.nextTriggerAt ?: return@forEach
                     val effectiveTrigger = if (triggerAt <= now) now + OVERDUE_GRACE_MILLIS else triggerAt
                     alarmScheduler.scheduleItemReminder(policy.itemId, effectiveTrigger)
                 }
+            } catch (exception: DatabaseEncryptionException) {
+                Log.e(TAG, "Reminders were not rescheduled because encrypted storage is unavailable.", exception)
             } finally {
                 pendingResult.finish()
             }
@@ -48,6 +48,7 @@ class BootReceiver : BroadcastReceiver(), KoinComponent {
     }
 
     companion object {
+        private const val TAG = "BootReceiver"
         private const val OVERDUE_GRACE_MILLIS = 60_000L
         private val SUPPORTED_ACTIONS = setOf(
             Intent.ACTION_BOOT_COMPLETED,
